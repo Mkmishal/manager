@@ -1,26 +1,21 @@
-"""
-ASGI config for core project.
-
-It exposes the ASGI callable as a module-level variable named ``application``.
-
-For more information on this file, see
-https://docs.djangoproject.com/en/5.1/howto/deployment/asgi/
-"""
-
 import os
 import django
-from channels.routing import get_default_application
 from django.core.asgi import get_asgi_application
 from channels.auth import AuthMiddlewareStack
 from channels.routing import ProtocolTypeRouter, URLRouter
+
+# 1. Tell Python where your settings are
+os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'core.settings')
+
+# 2. Turn on Django FIRST
+django.setup()
+django_asgi_app = get_asgi_application()
+
+# 3. NOW it is safe to import your app routes, because Django is awake!
 import controller.routing
 import live_quiz.routing
 
-os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'core.settings')
-django.setup()
-
-django_asgi_app = get_asgi_application()
-
+# 4. Build the application router
 application = ProtocolTypeRouter({
     "http": django_asgi_app,
     "websocket": AuthMiddlewareStack(
