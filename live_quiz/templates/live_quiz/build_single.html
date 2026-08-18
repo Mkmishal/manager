@@ -1,0 +1,644 @@
+{% extends 'live_quiz/base_quiz.html' %}
+
+{% block content %}
+<div style="padding: 0 0 60px;">
+
+    <!-- ── TOP TOOLBAR ─────────────────────────────────────────── -->
+    <div style="background: var(--bg-surface); border-bottom: 1px solid var(--glass-border); backdrop-filter: blur(12px); padding: 14px 20px; margin-bottom: 24px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; border-radius: 16px;">
+        <div style="display: flex; align-items: center; gap: 12px;">
+            <span style="font-size: 1.3rem;">🎯</span>
+            <div>
+                <div style="font-family: var(--font-display); font-weight: 700; font-size: 1rem; color: var(--text-main);">{{ quiz.title }}</div>
+                <div style="font-size: 0.75rem; color: var(--text-muted);">Single-Round Builder · {{ questions|length }} question{{ questions|length|pluralize }} added</div>
+            </div>
+        </div>
+        <div style="display: flex; gap: 12px;">
+            <a href="{% url 'live_quiz:quiz_list' %}" style="text-decoration: none;">
+                <button class="secondary" style="width: auto; padding: 9px 18px; font-size: 0.85rem;">← Library</button>
+            </a>
+            <a href="{% url 'live_quiz:quiz_list' %}" style="text-decoration: none;">
+                <button class="secondary" style="width: auto; padding: 9px 18px; font-size: 0.85rem;">✅ Done Building</button>
+            </a>
+        </div>
+    </div>
+
+    <div style="max-width: 900px; margin: 0 auto;">
+
+        <!-- ── ADD A QUESTION CARD ──────────────────────────────────── -->
+        <div class="card" style="margin-bottom: 28px;" id="type-selector-card">
+            <div class="card-header" style="padding: 16px 20px;">
+                <h3 style="font-size: 1rem; display: flex; align-items: center; gap: 8px; margin: 0;">
+                    <span>➕</span> Add a Question
+                </h3>
+                <span class="badge" id="selected-type-badge" style="display: none;"></span>
+            </div>
+            <div class="card-body" style="padding: 20px; gap: 16px;">
+
+                <!-- Type selector grid -->
+                <div>
+                    <p style="font-size: 0.82rem; color: var(--text-muted); margin: 0 0 12px; font-weight: 500;">Step 1 — Select question type:</p>
+                    <div class="single-type-grid">
+                        <div class="single-type-card" data-type="MCQ" onclick="selectSingleType('MCQ')">
+                            <span class="stc-icon">📝</span>
+                            <span class="stc-label">Multiple Choice</span>
+                            <span class="stc-sub">Single correct</span>
+                        </div>
+                        <div class="single-type-card" data-type="MULTI" onclick="selectSingleType('MULTI')">
+                            <span class="stc-icon">☑️</span>
+                            <span class="stc-label">Multi-Select</span>
+                            <span class="stc-sub">Multiple correct</span>
+                        </div>
+                        <div class="single-type-card" data-type="TF" onclick="selectSingleType('TF')">
+                            <span class="stc-icon">🔄</span>
+                            <span class="stc-label">True / False</span>
+                            <span class="stc-sub">Binary choice</span>
+                        </div>
+                        <div class="single-type-card" data-type="WORD" onclick="selectSingleType('WORD')">
+                            <span class="stc-icon">✍️</span>
+                            <span class="stc-label">Word Answer</span>
+                            <span class="stc-sub">Short text</span>
+                        </div>
+                        <div class="single-type-card" data-type="TEXT" onclick="selectSingleType('TEXT')">
+                            <span class="stc-icon">📄</span>
+                            <span class="stc-label">Long Text</span>
+                            <span class="stc-sub">Teacher-graded</span>
+                        </div>
+                        <div class="single-type-card" data-type="TABLE" onclick="selectSingleType('TABLE')">
+                            <span class="stc-icon">🗃️</span>
+                            <span class="stc-label">Table Entry</span>
+                            <span class="stc-sub">Grid data</span>
+                        </div>
+                        <div class="single-type-card" data-type="HINT" onclick="selectSingleType('HINT')">
+                            <span class="stc-icon">💡</span>
+                            <span class="stc-label">Hinting</span>
+                            <span class="stc-sub">Step-by-step</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ── FORM (hidden until type selected) ───────────────────── -->
+                <div id="single-form-wrapper" style="display: none;">
+                    <div style="height: 1px; background: var(--glass-border); margin: 8px 0 20px;"></div>
+                    <form method="POST" action="{% url 'live_quiz:add_question_single' quiz.id %}" id="single-q-form" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        <input type="hidden" name="question_type" id="single_q_type_input" value="">
+                        <input type="hidden" name="question_id" id="edit_question_id_single" value="">
+
+                        <div style="display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 20px; align-items: start;" class="single-q-form-grid">
+
+                            <!-- Left column: question text + options -->
+                            <div>
+                                <div class="form-group" style="margin-bottom: 16px;">
+                                    <label style="font-weight: 600; margin-bottom: 6px; font-size: 0.9rem;">Question Text <span style="color: var(--danger);">*</span></label>
+                                    <textarea name="text" id="single_q_text" rows="3" class="form-control" placeholder="Enter your question here..." required style="resize: vertical; font-size: 0.95rem;"></textarea>
+                                </div>
+
+                                <!-- MCQ / MULTI Options -->
+                                <div id="fields-mcq" class="type-fields" style="display: none;">
+                                    <div class="form-group">
+                                        <label style="font-weight: 600; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; font-size: 0.9rem;">
+                                            Answer Options
+                                            <button type="button" onclick="addSingleOption()" style="background: var(--glass-bg); border: 1px solid var(--glass-border); color: var(--text-muted); padding: 4px 10px; font-size: 0.75rem; border-radius: 6px; box-shadow: none; width: auto; cursor: pointer;">+ Add Option</button>
+                                        </label>
+                                        <p class="mcq-hint" style="font-size: 0.75rem; color: var(--text-muted); margin: 0 0 8px;">Check the correct answer(s).</p>
+                                        <div id="single-options-container">
+                                            <div class="single-opt-row" style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
+                                                <input type="text" name="option_text[]" placeholder="Option A" class="form-control" style="flex: 1;">
+                                                <label style="display: flex; align-items: center; gap: 4px; cursor: pointer; flex-shrink: 0; font-size: 0.8rem; color: var(--success); white-space: nowrap;">
+                                                    <input type="checkbox" name="is_correct_0" style="accent-color: var(--success); width: 15px; height: 15px;"> Correct
+                                                </label>
+                                                <button type="button" onclick="removeSingleOption(this)" class="opt-del-btn">✕</button>
+                                            </div>
+                                            <div class="single-opt-row" style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
+                                                <input type="text" name="option_text[]" placeholder="Option B" class="form-control" style="flex: 1;">
+                                                <label style="display: flex; align-items: center; gap: 4px; cursor: pointer; flex-shrink: 0; font-size: 0.8rem; color: var(--success); white-space: nowrap;">
+                                                    <input type="checkbox" name="is_correct_1" style="accent-color: var(--success); width: 15px; height: 15px;"> Correct
+                                                </label>
+                                                <button type="button" onclick="removeSingleOption(this)" class="opt-del-btn">✕</button>
+                                            </div>
+                                            <div class="single-opt-row" style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
+                                                <input type="text" name="option_text[]" placeholder="Option C" class="form-control" style="flex: 1;">
+                                                <label style="display: flex; align-items: center; gap: 4px; cursor: pointer; flex-shrink: 0; font-size: 0.8rem; color: var(--success); white-space: nowrap;">
+                                                    <input type="checkbox" name="is_correct_2" style="accent-color: var(--success); width: 15px; height: 15px;"> Correct
+                                                </label>
+                                                <button type="button" onclick="removeSingleOption(this)" class="opt-del-btn">✕</button>
+                                            </div>
+                                            <div class="single-opt-row" style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
+                                                <input type="text" name="option_text[]" placeholder="Option D" class="form-control" style="flex: 1;">
+                                                <label style="display: flex; align-items: center; gap: 4px; cursor: pointer; flex-shrink: 0; font-size: 0.8rem; color: var(--success); white-space: nowrap;">
+                                                    <input type="checkbox" name="is_correct_3" style="accent-color: var(--success); width: 15px; height: 15px;"> Correct
+                                                </label>
+                                                <button type="button" onclick="removeSingleOption(this)" class="opt-del-btn">✕</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- TF -->
+                                <div id="fields-tf" class="type-fields" style="display: none;">
+                                    <div class="form-group">
+                                        <label style="font-weight: 600; margin-bottom: 10px; font-size: 0.9rem;">Which answer is correct?</label>
+                                        <div style="display: flex; gap: 12px;">
+                                            <label class="single-tf-label">
+                                                <input type="radio" name="tf_answer" value="true" checked> ✅ True
+                                            </label>
+                                            <label class="single-tf-label">
+                                                <input type="radio" name="tf_answer" value="false"> ❌ False
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- WORD -->
+                                <div id="fields-word" class="type-fields" style="display: none;">
+                                    <div class="form-group">
+                                        <label style="font-weight: 600; margin-bottom: 6px; font-size: 0.9rem;">Correct Answer</label>
+                                        <input type="text" name="correct_answer" class="form-control" placeholder="The exact solution...">
+                                        <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 5px;">Matching is case-insensitive during grading.</p>
+                                    </div>
+                                </div>
+
+                                <!-- HINT -->
+                                <div id="fields-hint" class="type-fields" style="display: none;">
+                                    <div class="form-group" style="margin-bottom: 12px;">
+                                        <label style="font-weight: 600; margin-bottom: 6px; font-size: 0.9rem;">Hints (one per line)</label>
+                                        <textarea name="hints" rows="3" class="form-control" placeholder="Each line is a separate hint..."></textarea>
+                                    </div>
+                                    <div class="form-group">
+                                        <label style="font-weight: 600; margin-bottom: 6px; font-size: 0.9rem;">Correct Answer</label>
+                                        <input type="text" name="correct_answer" class="form-control" placeholder="The solution...">
+                                    </div>
+                                </div>
+
+                                <!-- TEXT / TABLE -->
+                                <div id="fields-text" class="type-fields" style="display: none;">
+                                    <div style="padding: 12px 14px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 8px;">
+                                        <p style="font-size: 0.8rem; color: var(--text-muted); margin: 0;">📄 Long text answers are graded manually on the Teacher Remote's Grading Desk.</p>
+                                    </div>
+                                </div>
+                                <div id="fields-table" class="type-fields" style="display: none;">
+                                    <div style="padding: 12px 14px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 8px;">
+                                        <p style="font-size: 0.8rem; color: var(--text-muted); margin: 0;">🗃️ Table questions prompt participants for structured grid input. Teacher-graded.</p>
+                                    </div>
+                                </div>
+
+                                <!-- Image Upload -->
+                                <div class="form-group" style="margin-top: 16px; border-top: 1px solid var(--glass-border); padding-top: 14px;">
+                                    <label style="font-weight: 600; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; font-size: 0.85rem;">
+                                        🖼️ Question Image <span style="font-weight: 400; color: var(--text-muted);">(optional)</span>
+                                    </label>
+                                    <div class="img-upload-zone" id="single-upload-zone" onclick="document.getElementById('single-media-file').click()">
+                                        <div class="img-upload-placeholder" id="single-upload-placeholder">
+                                            <span style="font-size: 1.8rem; line-height: 1;">📷</span>
+                                            <span style="font-size: 0.82rem; font-weight: 600; color: var(--text-muted); margin-top: 4px;">Click to upload image</span>
+                                            <span style="font-size: 0.72rem; color: var(--text-muted); opacity: 0.7;">JPG, PNG, GIF, WebP</span>
+                                        </div>
+                                        <img id="single-upload-preview" src="" alt="Preview" class="img-upload-preview" style="display: none;">
+                                    </div>
+                                    <input type="file" name="media_file" id="single-media-file" accept="image/*" style="display: none;"
+                                           onchange="previewImage(this, 'single-upload-preview', 'single-upload-placeholder', 'single-upload-zone')">
+                                </div>
+                            </div>
+
+                            <!-- Right column: Question Settings -->
+                            <div>
+                                <div style="background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 14px;">
+                                    <div style="font-family: var(--font-display); font-weight: 700; font-size: 0.9rem; color: var(--text-light);">⚙️ Settings</div>
+
+                                    <div class="form-group">
+                                        <label style="font-weight: 600; margin-bottom: 6px; font-size: 0.85rem;">⏱️ Time Limit <span style="font-weight: 400; color: var(--text-muted);">(sec)</span></label>
+                                        <input type="number" name="time_limit_seconds" value="30" min="5" max="600" class="form-control">
+                                    </div>
+                                    <div class="form-group">
+                                        <label style="font-weight: 600; margin-bottom: 6px; font-size: 0.85rem;">🏅 Points</label>
+                                        <input type="number" name="points" value="1000" min="0" class="form-control">
+                                    </div>
+                                    <div class="form-group">
+                                        <label style="font-weight: 600; margin-bottom: 6px; font-size: 0.85rem;">📉 Negative Points</label>
+                                        <input type="number" name="negative_points" value="0" min="0" class="form-control">
+                                    </div>
+
+                                    <button type="submit" id="single_submit_btn" style="width: 100%; padding: 12px; font-size: 0.9rem; margin-top: 6px; background: linear-gradient(135deg, var(--success) 0%, #059669 100%); box-shadow: 0 4px 18px var(--success-glow);">
+                                        ➕ Add Question
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── QUESTIONS LIST ───────────────────────────────────────── -->
+        {% if questions %}
+        <div class="card" style="padding: 0;">
+            <div class="card-header" style="background: rgba(255,255,255,0.02); padding: 16px 20px;">
+                <h3 style="font-size: 1rem; margin: 0; display: flex; align-items: center; gap: 8px;">
+                    <span>📋</span> Questions Added
+                </h3>
+                <span class="badge success">{{ questions|length }} total</span>
+            </div>
+            <div class="card-body" style="padding: 16px; gap: 16px;">
+                {% for q in questions %}
+                <div class="card" id="question-{{ q.id }}" style="padding: 0; background: var(--glass-bg); border-radius: 12px;" data-question-id="{{ q.id }}" data-question-type="{{ q.question_type }}">
+
+                    <!-- ── DISPLAY LAYER ─────────────────────────────────── -->
+                    <div class="question-display" id="display-{{ q.id }}" style="padding: 14px 16px; display: flex; gap: 14px; align-items: flex-start;">
+                        {% if q.media_file %}
+                        <div style="flex-shrink: 0; width: 70px; height: 70px; border-radius: 8px; overflow: hidden; background: rgba(0,0,0,0.2); display: flex; align-items: center; justify-content: center; border: 1px solid var(--glass-border);">
+                            {% if q.media_type == 'image' %}
+                            <img src="{{ q.media_file.url }}" style="max-width: 100%; max-height: 100%; object-fit: contain;">
+                            {% else %}
+                            <span style="font-size: 1.4rem;">📎</span>
+                            {% endif %}
+                        </div>
+                        {% endif %}
+                        <div style="flex: 1; min-width: 0;">
+                            <h4 style="margin: 0 0 8px; font-size: 1rem; color: var(--text-light); line-height: 1.4;">{{ q.text }}</h4>
+                            <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                                <span class="badge info" style="font-size: 0.7rem;">{{ q.get_question_type_display }}</span>
+                                <span class="badge warning" style="font-size: 0.7rem;">⏱ {{ q.time_limit_seconds }}s</span>
+                                <span class="badge success" style="font-size: 0.7rem;">🏅 {{ q.points }}pts</span>
+                                {% if q.negative_points > 0 %}
+                                <span class="badge danger" style="font-size: 0.7rem;">-{{ q.negative_points }}pts</span>
+                                {% endif %}
+
+                                {% if q.options.count %}
+                                <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; width: 100%;">
+                                    {% for opt in q.options.all %}
+                                    <span style="font-size: 0.72rem; padding: 3px 8px; border-radius: 4px; background: {% if opt.is_correct %}var(--success-glow){% else %}rgba(255,255,255,0.05){% endif %}; color: {% if opt.is_correct %}var(--success){% else %}var(--text-muted){% endif %}; border: 1px solid {% if opt.is_correct %}var(--success-glow){% else %}var(--glass-border){% endif %};">
+                                        {{ opt.text|truncatechars:20 }}{% if opt.is_correct %} ✓{% endif %}
+                                    </span>
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                            </div>
+                            <div style="display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; border-top: 1px solid var(--glass-border); padding-top: 10px;">
+                                <button type="button" class="secondary" style="padding: 5px 12px; font-size: 0.8rem;" onclick="toggleEdit({{ q.id }})">✏️ Edit</button>
+                                <a href="{% url 'live_quiz:question_delete' quiz.id q.id %}" onclick="return confirm('Delete this question?')">
+                                    <button type="button" style="padding: 5px 12px; font-size: 0.8rem; background: var(--danger-glow); border: 1px solid var(--danger); color: var(--danger); box-shadow: none;">🗑</button>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ── EDIT LAYER ────────────────────────────────────── -->
+                    <div class="question-edit-form" id="edit-{{ q.id }}" style="display: none; padding: 16px; background: rgba(0,0,0,0.2); border-radius: 12px;">
+                        <h4 style="font-size: 0.95rem; margin: 0 0 12px; color: var(--text-light); display: flex; align-items: center; gap: 6px;">
+                            <span>✏️</span> Edit Question
+                        </h4>
+                        <form method="POST" action="{% url 'live_quiz:add_question_single' quiz.id %}" enctype="multipart/form-data">
+                            {% csrf_token %}
+                            <input type="hidden" name="question_id" value="{{ q.id }}">
+                            <input type="hidden" name="question_type" value="{{ q.question_type }}">
+
+                            <div style="display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 16px; align-items: start;" class="single-q-form-grid">
+                                <div>
+                                    <div class="form-group">
+                                        <label style="font-weight: 600; margin-bottom: 6px; font-size: 0.85rem;">Question Text</label>
+                                        <textarea name="text" rows="3" class="form-control" required style="resize: vertical; font-size: 0.9rem; padding: 8px;">{{ q.text }}</textarea>
+                                    </div>
+
+                                    {% if q.question_type == 'MCQ' or q.question_type == 'MULTI' %}
+                                    <div class="form-group" style="margin-top: 12px;">
+                                        <label style="font-weight: 600; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem;">
+                                            Answer Options
+                                            <button type="button" onclick="addInlineSingleOption({{ q.id }})" style="background: var(--glass-bg); border: 1px solid var(--glass-border); color: var(--text-muted); padding: 2px 8px; font-size: 0.72rem; border-radius: 4px; cursor: pointer;">+ Add Option</button>
+                                        </label>
+                                        <div id="inline-single-options-container-{{ q.id }}">
+                                            {% for opt in q.options.all %}
+                                            <div class="option-row" style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
+                                                <input type="text" name="option_text[]" value="{{ opt.text }}" class="form-control" style="flex: 1; padding: 6px; font-size: 0.85rem;">
+                                                <label style="display: flex; align-items: center; gap: 4px; cursor: pointer; flex-shrink: 0; font-size: 0.78rem; color: var(--success); white-space: nowrap;">
+                                                    <input type="checkbox" name="is_correct_{{ forloop.counter0 }}" {% if opt.is_correct %}checked{% endif %} style="accent-color: var(--success); width: 15px; height: 15px;"> Correct
+                                                </label>
+                                                <button type="button" onclick="removeSingleOption(this)" class="opt-del-btn">✕</button>
+                                            </div>
+                                            {% endfor %}
+                                        </div>
+                                    </div>
+
+                                    {% elif q.question_type == 'TF' %}
+                                    <div class="form-group" style="margin-top: 12px;">
+                                        <label style="font-weight: 600; margin-bottom: 8px; font-size: 0.85rem;">Which answer is correct?</label>
+                                        <div style="display: flex; gap: 12px;">
+                                            {% for opt in q.options.all %}{% if opt.text|lower == 'true' %}
+                                            <label class="single-tf-label">
+                                                <input type="radio" name="tf_answer" value="true" {% if opt.is_correct %}checked{% endif %}> ✅ True
+                                            </label>
+                                            {% endif %}{% endfor %}
+                                            {% for opt in q.options.all %}{% if opt.text|lower == 'false' %}
+                                            <label class="single-tf-label">
+                                                <input type="radio" name="tf_answer" value="false" {% if opt.is_correct %}checked{% endif %}> ❌ False
+                                            </label>
+                                            {% endif %}{% endfor %}
+                                        </div>
+                                    </div>
+
+                                    {% elif q.question_type == 'WORD' %}
+                                    <div class="form-group" style="margin-top: 12px;">
+                                        <label style="font-weight: 600; margin-bottom: 6px; font-size: 0.85rem;">Correct Answer</label>
+                                        <input type="text" name="correct_answer" value="{% for o in q.options.all %}{% if o.is_correct %}{{ o.text }}{% endif %}{% endfor %}" class="form-control" style="padding: 6px; font-size: 0.85rem;">
+                                    </div>
+
+                                    {% elif q.question_type == 'HINT' %}
+                                    <div class="form-group" style="margin-top: 12px;">
+                                        <label style="font-weight: 600; margin-bottom: 6px; font-size: 0.85rem;">Hints</label>
+                                        <textarea name="hints" rows="2" class="form-control" style="padding: 6px; font-size: 0.85rem;">{{ q.hints|default:'' }}</textarea>
+                                    </div>
+                                    {% endif %}
+                                </div>
+
+                                <!-- Right: Settings -->
+                                <div style="background: rgba(255,255,255,0.02); padding: 14px; border-radius: 10px; border: 1px solid var(--glass-border);">
+                                    <div class="form-group" style="margin-bottom: 10px;">
+                                        <label style="font-weight: 600; margin-bottom: 4px; font-size: 0.8rem;">⏱️ Time Limit (sec)</label>
+                                        <input type="number" name="time_limit_seconds" value="{{ q.time_limit_seconds }}" min="5" max="600" class="form-control" style="padding: 6px; font-size: 0.85rem;">
+                                    </div>
+                                    <div class="form-group" style="margin-bottom: 10px;">
+                                        <label style="font-weight: 600; margin-bottom: 4px; font-size: 0.8rem;">🏅 Points</label>
+                                        <input type="number" name="points" value="{{ q.points }}" min="0" class="form-control" style="padding: 6px; font-size: 0.85rem;">
+                                    </div>
+                                    <div class="form-group" style="margin-bottom: 10px;">
+                                        <label style="font-weight: 600; margin-bottom: 4px; font-size: 0.8rem;">📉 Negative Points</label>
+                                        <input type="number" name="negative_points" value="{{ q.negative_points }}" min="0" class="form-control" style="padding: 6px; font-size: 0.85rem;">
+                                    </div>
+                                    <div class="form-group">
+                                        <label style="font-weight: 600; margin-bottom: 4px; display: flex; align-items: center; gap: 6px; font-size: 0.8rem;">🖼️ Update Image</label>
+                                        <input type="file" name="media_file" accept="image/*" style="font-size: 0.75rem; color: var(--text-muted);">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div style="display: flex; gap: 10px; margin-top: 16px;">
+                                <button type="submit" style="flex: 1; padding: 10px; font-size: 0.85rem;">✅ Save Changes</button>
+                                <button type="button" class="secondary" style="flex: 1; padding: 10px; font-size: 0.85rem;" onclick="cancelEdit({{ q.id }})">Cancel</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% else %}
+        <div style="text-align: center; padding: 40px 20px; background: var(--glass-bg); border: 1px dashed var(--glass-border); border-radius: 16px; color: var(--text-muted);">
+            <div style="font-size: 2.5rem; margin-bottom: 12px;">📭</div>
+            <p style="font-size: 0.9rem; margin: 0;">No questions yet. Select a type above to add your first question!</p>
+        </div>
+        {% endif %}
+
+    </div>
+</div>
+
+<!-- ── STYLES ──────────────────────────────────────────────────────── -->
+<style>
+/* Image upload zone */
+.img-upload-zone {
+    border: 2px dashed var(--glass-border);
+    border-radius: 12px;
+    min-height: 90px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: var(--transition-normal);
+    overflow: hidden;
+    background: var(--glass-bg);
+}
+.img-upload-zone:hover {
+    border-color: var(--accent-primary);
+    background: var(--accent-primary-glow);
+}
+.img-upload-zone.has-image {
+    border-style: solid;
+    border-color: var(--accent-primary);
+    min-height: 140px;
+}
+.img-upload-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 14px;
+    pointer-events: none;
+    text-align: center;
+}
+.img-upload-preview {
+    max-width: 100%;
+    max-height: 180px;
+    object-fit: contain;
+    border-radius: 8px;
+    display: block;
+    padding: 8px;
+}
+
+/* Single-round type card grid */
+.single-type-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 8px;
+}
+@media (max-width: 800px) { .single-type-grid { grid-template-columns: repeat(4, 1fr); } }
+@media (max-width: 500px) { .single-type-grid { grid-template-columns: repeat(2, 1fr); } }
+
+.single-type-card {
+    background: var(--glass-bg);
+    border: 2px solid var(--glass-border);
+    border-radius: 12px;
+    padding: 12px 6px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    text-align: center;
+    transition: var(--transition-normal);
+    user-select: none;
+}
+.single-type-card:hover {
+    border-color: var(--accent-primary-glow);
+    background: var(--table-row-hover);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px var(--accent-primary-glow);
+}
+.single-type-card.selected {
+    border-color: var(--accent-primary);
+    background: var(--accent-primary-glow);
+    box-shadow: 0 0 18px var(--accent-primary-glow);
+    transform: translateY(-2px);
+}
+.stc-icon  { font-size: 1.5rem; line-height: 1; }
+.stc-label { font-family: var(--font-display); font-weight: 700; font-size: 0.72rem; color: var(--text-main); }
+.stc-sub   { font-size: 0.62rem; color: var(--text-muted); line-height: 1.2; }
+.single-type-card.selected .stc-label { color: var(--accent-primary-hover); }
+
+.opt-del-btn {
+    background: var(--danger-glow);
+    border: 1px solid var(--danger-glow);
+    color: var(--danger);
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    box-shadow: none;
+    width: auto;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.single-tf-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 20px;
+    border: 2px solid var(--glass-border);
+    border-radius: 12px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text-light);
+    transition: var(--transition-fast);
+    flex: 1;
+    justify-content: center;
+    background: var(--glass-bg);
+}
+.single-tf-label:has(input:checked) {
+    border-color: var(--success);
+    background: var(--success-glow);
+    color: var(--success);
+}
+
+#single-form-wrapper {
+    animation: fadeSlideIn 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+@keyframes fadeSlideIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 600px) {
+    .single-q-form-grid { grid-template-columns: 1fr !important; }
+}
+</style>
+
+{% block extra_js %}
+{{ block.super }}
+<script>
+    function toggleEdit(questionId) {
+        document.getElementById('display-' + questionId).style.display = 'none';
+        document.getElementById('edit-' + questionId).style.display = 'block';
+    }
+
+    function cancelEdit(questionId) {
+        document.getElementById('edit-' + questionId).style.display = 'none';
+        document.getElementById('display-' + questionId).style.display = 'flex';
+    }
+
+    function addInlineSingleOption(questionId) {
+        const container = document.getElementById('inline-single-options-container-' + questionId);
+        if (!container) return;
+        const optionCount = container.children.length;
+        
+        const div = document.createElement('div');
+        div.className = 'option-row';
+        div.style.cssText = 'display: flex; align-items: center; gap: 8px; margin-bottom: 8px;';
+        
+        div.innerHTML = `
+            <input type="text" name="option_text[]" placeholder="New Option" class="form-control" style="flex: 1; padding: 6px; font-size: 0.85rem;">
+            <label style="display: flex; align-items: center; gap: 4px; cursor: pointer; flex-shrink: 0; font-size: 0.75rem; color: var(--success); white-space: nowrap;">
+                <input type="checkbox" name="is_correct_${optionCount}" style="accent-color: var(--success); width: 14px; height: 14px;"> Correct
+            </label>
+            <button type="button" onclick="removeSingleOption(this)" class="opt-del-btn">✕</button>
+        `;
+        container.appendChild(div);
+    }
+
+    function previewImage(input, previewId, placeholderId, zoneId) {
+        var file = input.files[0];
+        if (!file) return;
+        var preview = document.getElementById(previewId);
+        var placeholder = document.getElementById(placeholderId);
+        var zone = document.getElementById(zoneId);
+        var url = URL.createObjectURL(file);
+        preview.src = url;
+        preview.style.display = 'block';
+        if (placeholder) placeholder.style.display = 'none';
+        zone.classList.add('has-image');
+    }
+
+    var TYPE_NAMES = {
+        'MCQ': '📝 Multiple Choice', 'MULTI': '☑️ Multi-Select',
+        'TF': '🔄 True / False',     'WORD': '✍️ Word Answer',
+        'TEXT': '📄 Long Text',       'TABLE': '🗃️ Table Entry',
+        'HINT': '💡 Hinting'
+    };
+
+    function selectSingleType(type) {
+        document.getElementById('single_q_type_input').value = type;
+
+        document.querySelectorAll('.single-type-card').forEach(function(card) {
+            card.classList.toggle('selected', card.dataset.type === type);
+        });
+
+        var badge = document.getElementById('selected-type-badge');
+        badge.textContent = TYPE_NAMES[type] || type;
+        badge.style.display = 'inline-flex';
+
+        var wrapper = document.getElementById('single-form-wrapper');
+        wrapper.style.display = 'block';
+
+        document.querySelectorAll('.type-fields').forEach(function(el) {
+            el.style.display = 'none';
+        });
+
+        if (type === 'MCQ' || type === 'MULTI') {
+            document.getElementById('fields-mcq').style.display = 'block';
+            var hint = document.querySelector('.mcq-hint');
+            if (hint) {
+                hint.textContent = type === 'MCQ' ? 'Check the single correct answer.' : 'Check all correct answers.';
+            }
+        } else if (type === 'TF') {
+            document.getElementById('fields-tf').style.display = 'block';
+        } else if (type === 'WORD') {
+            document.getElementById('fields-word').style.display = 'block';
+        } else if (type === 'HINT') {
+            document.getElementById('fields-hint').style.display = 'block';
+        } else if (type === 'TEXT') {
+            document.getElementById('fields-text').style.display = 'block';
+        } else if (type === 'TABLE') {
+            document.getElementById('fields-table').style.display = 'block';
+        }
+    }
+
+    function addSingleOption() {
+        var container = document.getElementById('single-options-container');
+        var idx = container.querySelectorAll('.single-opt-row').length;
+        var row = document.createElement('div');
+        row.className = 'single-opt-row';
+        row.style.cssText = 'display: flex; align-items: center; gap: 8px; margin-bottom: 8px;';
+        row.innerHTML = `
+            <input type="text" name="option_text[]" placeholder="Option ${String.fromCharCode(65 + idx)}" class="form-control" style="flex: 1;">
+            <label style="display: flex; align-items: center; gap: 4px; cursor: pointer; flex-shrink: 0; font-size: 0.8rem; color: var(--success); white-space: nowrap;">
+                <input type="checkbox" name="is_correct_${idx}" style="accent-color: var(--success); width: 15px; height: 15px;"> Correct
+            </label>
+            <button type="button" onclick="removeSingleOption(this)" class="opt-del-btn">✕</button>
+        `;
+        container.appendChild(row);
+        reindexSingleOptions();
+    }
+
+    function removeSingleOption(btn) {
+        btn.closest('.single-opt-row, .option-row').remove();
+        reindexSingleOptions();
+    }
+
+    function reindexSingleOptions() {
+        var container = document.getElementById('single-options-container');
+        if (!container) return;
+        container.querySelectorAll('.single-opt-row').forEach(function(row, idx) {
+            var cb = row.querySelector('input[type="checkbox"]');
+            if (cb) cb.name = 'is_correct_' + idx;
+        });
+    }
+</script>
+{% endblock %}
+{% endblock %}

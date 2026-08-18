@@ -1,0 +1,38 @@
+{% extends 'settings_templates/base_settings.html' %}
+{% block settings_content %}
+
+<!-- Candidate Registration Controls Card -->
+<div class="dashboard-contents-container" style="grid-column: 1 / -1; margin-top: 10px;">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 20px;">
+        <div>
+            <h3 style="font-family: var(--font-display); font-size: 1.3rem; font-weight: 700; color: var(--text-main); margin: 0; border: none; padding: 0;">
+                📝 Candidate Registration Controls
+            </h3>
+            <p style="color: var(--text-muted); font-size: 0.88rem; margin: 4px 0 0 0;">
+                Enable or disable student candidate self-registration and house program enrollments.
+            </p>
+        </div>
+        
+        <div style="display: flex; align-items: center; gap: 20px; flex-wrap: wrap;">
+            <span style="color: var(--text-muted); font-size: 0.95rem; font-weight: 500;">
+                Registration Status: <strong>{% if candidate_registration_active %}<span style="color: #10B981;">ACTIVE (ON)</span>{% else %}<span style="color: #EF4444;">INACTIVE (OFF)</span>{% endif %}</strong>
+            </span>
+            <form method="POST" action="{% url 'settings_registration' %}" style="display: flex; gap: 10px; margin: 0; min-width: 240px;">
+                {% csrf_token %}
+                <input type="hidden" name="toggle_candidate_registration" value="1">
+                <button type="submit" name="candidate_registration_active" value="on" class="btn-submit"
+                    {% if candidate_registration_active %}disabled{% endif %}
+                    style="margin: 0; flex: 1; padding: 10px 15px; font-size: 0.9rem; {% if candidate_registration_active %}opacity: 0.5; cursor: not-allowed; background: #374151;{% else %}background: linear-gradient(135deg, #10B981 0%, #059669 100%);{% endif %}">
+                    Turn On
+                </button>
+                <button type="submit" name="candidate_registration_active" value="off" class="btn-submit"
+                    {% if not candidate_registration_active %}disabled{% endif %}
+                    style="margin: 0; flex: 1; padding: 10px 15px; font-size: 0.9rem; {% if not candidate_registration_active %}opacity: 0.5; cursor: not-allowed; background: #374151;{% else %}background: linear-gradient(135deg, #EF4444 0%, #DC2626 100%);{% endif %}">
+                    Turn Off
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,252 @@
+{% extends 'settings_templates/base_settings.html' %}
+{% block settings_content %}
+
+<div class="dashboard-contents-container" style="grid-column: 1 / -1; margin-top: 10px;">
+    
+    <!-- Top Header -->
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; border-bottom: 1px solid var(--glass-border); padding-bottom: 16px; flex-wrap: wrap; gap: 15px;">
+        <div>
+            <h3 style="font-family: var(--font-display); font-size: 1.35rem; font-weight: 700; color: var(--text-main); margin: 0; display: flex; align-items: center; gap: 10px;">
+                <span>📑</span> Content Registration & Anti-Duplication Controls
+            </h3>
+            <p style="color: var(--text-muted); font-size: 0.88rem; margin: 4px 0 0 0;">
+                Configure global student submission deadlines, word limits, and automated similarity matching rules.
+            </p>
+        </div>
+        <div style="display: flex; gap: 10px; align-items: center;">
+            <span class="badge {% if setting.is_registration_open %}success{% else %}danger{% endif %}" style="font-size: 0.85rem; padding: 6px 14px; border-radius: 20px; font-weight: 600;">
+                {% if setting.is_registration_open %}🟢 REGISTRATION OPEN{% else %}🔴 REGISTRATION CLOSED{% endif %}
+            </span>
+        </div>
+    </div>
+
+    <!-- Main Grid Layout -->
+    <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 24px; align-items: start;">
+        
+        <!-- Left: Settings Form Card -->
+        <div class="card" style="padding: 24px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 14px; margin: 0;">
+            <form method="POST" action="{% url 'content_settings' %}" style="display: flex; flex-direction: column; gap: 20px;">
+                {% csrf_token %}
+
+                <!-- Section 1: Registration Status & Deadline -->
+                <div style="background: rgba(15, 23, 42, 0.4); padding: 18px; border-radius: 12px; border: 1px solid var(--glass-border);">
+                    <h4 style="margin: 0 0 14px 0; font-size: 1rem; color: var(--text-main); font-weight: 700; display: flex; align-items: center; gap: 8px;">
+                        <span>⏱️</span> Submission Availability & Window
+                    </h4>
+                    
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                        <!-- On/Off Switch -->
+                        <div>
+                            <label style="display: block; margin-bottom: 8px; font-size: 0.82rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;">Registration Portal Status *</label>
+                            <select name="is_registration_open" class="form-select"
+                                style="width: 100%; box-sizing: border-box; padding: 10px 14px; background: rgba(15, 23, 42, 0.7); border: 1px solid var(--glass-border); color: var(--text-main); border-radius: 8px; font-size: 0.95rem; outline: none;">
+                                <option value="true" {% if setting.is_registration_open %}selected{% endif %}>🟢 Open (Accepting Submissions)</option>
+                                <option value="false" {% if not setting.is_registration_open %}selected{% endif %}>🔴 Closed (Locked for Submissions)</option>
+                            </select>
+                            <small style="color: var(--text-muted); font-size: 0.74rem; display: block; margin-top: 4px;">Master switch controlling all content submissions</small>
+                        </div>
+
+                        <!-- Deadline Picker -->
+                        <div>
+                            <label style="display: block; margin-bottom: 8px; font-size: 0.82rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;">Hard Deadline (Optional)</label>
+                            <input type="datetime-local" name="registration_deadline" value="{{ deadline_formatted }}"
+                                style="width: 100%; box-sizing: border-box; padding: 10px 14px; background: rgba(15, 23, 42, 0.7); border: 1px solid var(--glass-border); color: var(--text-main); border-radius: 8px; font-size: 0.95rem; outline: none;">
+                            <small style="color: var(--text-muted); font-size: 0.74rem; display: block; margin-top: 4px;">Submissions automatically lock after this date/time</small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section 2: Similarity & Anti-Duplication Engine Settings -->
+                <div style="background: rgba(15, 23, 42, 0.4); padding: 18px; border-radius: 12px; border: 1px solid var(--glass-border);">
+                    <h4 style="margin: 0 0 14px 0; font-size: 1rem; color: var(--text-main); font-weight: 700; display: flex; align-items: center; gap: 8px;">
+                        <span>🛡️</span> Content Similarity & Anti-Duplication Engine
+                    </h4>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                        
+                        <!-- Similarity Scope -->
+                        <div>
+                            <label style="display: block; margin-bottom: 8px; font-size: 0.82rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;">Similarity Checking Scope *</label>
+                            <select name="similarity_scope" class="form-select"
+                                style="width: 100%; box-sizing: border-box; padding: 10px 14px; background: rgba(15, 23, 42, 0.7); border: 1px solid var(--glass-border); color: var(--text-main); border-radius: 8px; font-size: 0.95rem; outline: none;">
+                                <option value="PROGRAM" {% if setting.similarity_scope == 'PROGRAM' %}selected{% endif %}>🎭 Same Program Only (Standard)</option>
+                                <option value="CATEGORY" {% if setting.similarity_scope == 'CATEGORY' %}selected{% endif %}>🏷️ Entire Category (Broad)</option>
+                                <option value="SECTION" {% if setting.similarity_scope == 'SECTION' %}selected{% endif %}>👥 Same Section (e.g. Senior/Junior)</option>
+                            </select>
+                            <small style="color: var(--text-muted); font-size: 0.74rem; display: block; margin-top: 4px;">Range of existing submissions compared against new uploads</small>
+                        </div>
+
+                        <!-- Similarity Threshold -->
+                        <div>
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                                <label style="font-size: 0.82rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin: 0;">Rejection Threshold *</label>
+                                <span id="thresholdDisplay" class="badge warning" style="font-size: 0.82rem; font-weight: 700;">{{ setting.similarity_threshold }}%</span>
+                            </div>
+                            <div style="display: flex; gap: 10px; align-items: center;">
+                                <input type="range" id="similarityRange" min="1" max="100" value="{{ setting.similarity_threshold }}"
+                                    oninput="document.getElementById('similarityInput').value = this.value; document.getElementById('thresholdDisplay').textContent = this.value + '%';"
+                                    style="flex: 1; accent-color: var(--accent-primary); cursor: pointer;">
+                                <input type="number" id="similarityInput" name="similarity_threshold" min="1" max="100" value="{{ setting.similarity_threshold }}"
+                                    oninput="document.getElementById('similarityRange').value = this.value; document.getElementById('thresholdDisplay').textContent = this.value + '%';"
+                                    style="width: 70px; padding: 7px 10px; background: rgba(15, 23, 42, 0.7); border: 1px solid var(--glass-border); color: var(--text-main); border-radius: 6px; font-size: 0.9rem; text-align: center;">
+                            </div>
+                            <small style="color: var(--text-muted); font-size: 0.74rem; display: block; margin-top: 4px;">Submissions with similarity &ge; this percentage will be rejected</small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section 3: Word Count Limits -->
+                <div style="background: rgba(15, 23, 42, 0.4); padding: 18px; border-radius: 12px; border: 1px solid var(--glass-border);">
+                    <h4 style="margin: 0 0 14px 0; font-size: 1rem; color: var(--text-main); font-weight: 700; display: flex; align-items: center; gap: 8px;">
+                        <span>📝</span> Word Count Boundaries
+                    </h4>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                        <div>
+                            <label style="display: block; margin-bottom: 8px; font-size: 0.82rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;">Minimum Word Count *</label>
+                            <input type="number" name="min_words" min="0" value="{{ setting.min_words }}" required
+                                style="width: 100%; box-sizing: border-box; padding: 10px 14px; background: rgba(15, 23, 42, 0.7); border: 1px solid var(--glass-border); color: var(--text-main); border-radius: 8px; font-size: 0.95rem; outline: none;">
+                            <small style="color: var(--text-muted); font-size: 0.74rem; display: block; margin-top: 4px;">Submissions with fewer words will be blocked (0 for none)</small>
+                        </div>
+
+                        <div>
+                            <label style="display: block; margin-bottom: 8px; font-size: 0.82rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;">Maximum Word Count *</label>
+                            <input type="number" name="max_words" min="1" value="{{ setting.max_words }}" required
+                                style="width: 100%; box-sizing: border-box; padding: 10px 14px; background: rgba(15, 23, 42, 0.7); border: 1px solid var(--glass-border); color: var(--text-main); border-radius: 8px; font-size: 0.95rem; outline: none;">
+                            <small style="color: var(--text-muted); font-size: 0.74rem; display: block; margin-top: 4px;">Upper boundary to prevent excessively long scripts</small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section 4: Programs Requiring Content Submission -->
+                <div style="background: rgba(15, 23, 42, 0.4); padding: 18px; border-radius: 12px; border: 1px solid var(--glass-border);">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 10px;">
+                        <div>
+                            <h4 style="margin: 0; font-size: 1rem; color: var(--text-main); font-weight: 700; display: flex; align-items: center; gap: 8px;">
+                                <span>🎭</span> Programs Requiring Content Submission
+                            </h4>
+                            <small style="color: var(--text-muted); font-size: 0.74rem;">Check the programs where candidates or leaders must submit scripts/lyrics (e.g. Solo Song, Speech, Essay)</small>
+                        </div>
+                        <div style="display: flex; gap: 8px;">
+                            <button type="button" class="secondary" onclick="toggleAllPrograms(true)"
+                                style="padding: 4px 10px; font-size: 0.75rem; border-radius: 6px; height: auto; margin: 0; width: auto;">Select All</button>
+                            <button type="button" class="secondary" onclick="toggleAllPrograms(false)"
+                                style="padding: 4px 10px; font-size: 0.75rem; border-radius: 6px; height: auto; margin: 0; width: auto;">Deselect All</button>
+                        </div>
+                    </div>
+
+                    <!-- Search Input -->
+                    <input type="text" id="programSearchInput" placeholder="🔍 Filter programs by name, code, category..."
+                        oninput="filterProgramChecklist(this.value)"
+                        style="width: 100%; box-sizing: border-box; padding: 8px 12px; background: rgba(15, 23, 42, 0.7); border: 1px solid var(--glass-border); color: var(--text-main); border-radius: 6px; font-size: 0.85rem; margin-bottom: 12px; outline: none;">
+
+                    <input type="hidden" name="update_programs" value="1">
+                    <div id="programsChecklistContainer" style="max-height: 280px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 4px;">
+                        {% for p in all_programs %}
+                        <label class="program-check-item" data-search="{{ p.code|lower }} {{ p.name|lower }} {{ p.category.name|lower|default:'' }}"
+                            style="display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; background: rgba(255,255,255,0.03); border: 1px solid var(--glass-border); border-radius: 8px; cursor: pointer; transition: background 0.15s; margin: 0;">
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                <input type="checkbox" name="required_programs" value="{{ p.id }}" class="program-checkbox"
+                                    {% if p.requires_content_registration %}checked{% endif %}
+                                    style="width: 16px; height: 16px; accent-color: var(--accent-primary); cursor: pointer;">
+                                <div>
+                                    <span style="color: #fff; font-weight: 600; font-size: 0.88rem;">
+                                        {% if p.code %}<span style="color: var(--accent-primary-hover); font-family: monospace;">#{{ p.code }}</span>{% endif %}
+                                        {{ p.name }}
+                                    </span>
+                                </div>
+                            </div>
+                            <div style="display: flex; gap: 6px; align-items: center;">
+                                {% if p.category %}
+                                <span class="badge" style="background: rgba(99, 102, 241, 0.15); color: #a5b4fc; font-size: 0.72rem; padding: 2px 6px;">{{ p.category.name }}</span>
+                                {% endif %}
+                                {% if p.mode %}
+                                <span class="badge {% if p.mode|lower == 'stage' %}success{% else %}warning{% endif %}" style="font-size: 0.72rem; padding: 2px 6px;">{{ p.mode }}</span>
+                                {% endif %}
+                            </div>
+                        </label>
+                        {% empty %}
+                        <div style="text-align: center; padding: 20px; color: var(--text-muted); font-size: 0.85rem;">
+                            No programs found in the active fest.
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Submit Button -->
+                <div style="display: flex; justify-content: flex-end; margin-top: 6px;">
+                    <button type="submit" class="btn-primary"
+                        style="padding: 12px 28px; font-size: 1rem; font-weight: 600; border-radius: 10px; display: inline-flex; align-items: center; gap: 8px; height: auto; margin: 0; background: linear-gradient(135deg, var(--accent-primary) 0%, #4f46e5 100%);">
+                        <span>💾</span> Save Content Settings
+                    </button>
+                </div>
+
+            </form>
+        </div>
+
+        <!-- Right: Information & Engine Guide Card -->
+        <div style="display: flex; flex-direction: column; gap: 20px;">
+            
+            <div class="card" style="padding: 20px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 14px; margin: 0;">
+                <h4 style="margin: 0 0 12px 0; font-size: 1.05rem; color: var(--text-main); display: flex; align-items: center; gap: 8px;">
+                    <span>💡</span> How the Engine Works
+                </h4>
+                
+                <ul style="margin: 0; padding-left: 20px; color: var(--text-muted); font-size: 0.85rem; line-height: 1.6; display: flex; flex-direction: column; gap: 8px;">
+                    <li>
+                        <strong style="color: var(--text-main);">Anti-Duplication:</strong> Utilizes Python's <code style="background: rgba(255,255,255,0.08); padding: 2px 5px; border-radius: 4px; color: #818cf8;">difflib.SequenceMatcher</code> algorithm to analyze lexical similarity.
+                    </li>
+                    <li>
+                        <strong style="color: var(--text-main);">Dynamic Scope:</strong> Comparisons can be isolated to participants within the same program, entire category, or grade section.
+                    </li>
+                    <li>
+                        <strong style="color: var(--text-main);">Conflict Feedback:</strong> When a duplicate is detected, the student receives the exact match percentage and conflicting title so they can make revisions.
+                    </li>
+                    <li>
+                        <strong style="color: var(--text-main);">Live Word Counter:</strong> The student UI counts words dynamically before submission to ensure compliance.
+                    </li>
+                </ul>
+            </div>
+
+            <div class="card" style="padding: 20px; background: rgba(99, 102, 241, 0.1); border: 1px dashed rgba(99, 102, 241, 0.3); border-radius: 14px; margin: 0;">
+                <h5 style="margin: 0 0 8px 0; font-size: 0.95rem; color: #c7d2fe; display: flex; align-items: center; gap: 6px;">
+                    <span>⚡</span> Instant Validation
+                </h5>
+                <p style="margin: 0; font-size: 0.82rem; color: var(--text-muted); line-height: 1.5;">
+                    Changes saved here take effect immediately across all student submissions without needing a server restart.
+                </p>
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+function toggleAllPrograms(checkState) {
+    const checkboxes = document.querySelectorAll('.program-checkbox');
+    checkboxes.forEach(cb => {
+        // Only toggle visible items if search filter is active
+        const parent = cb.closest('.program-check-item');
+        if (!parent || parent.style.display !== 'none') {
+            cb.checked = checkState;
+        }
+    });
+}
+
+function filterProgramChecklist(query) {
+    const q = (query || '').toLowerCase().trim();
+    const items = document.querySelectorAll('.program-check-item');
+    items.forEach(item => {
+        const text = item.getAttribute('data-search') || '';
+        if (!q || text.includes(q)) {
+            item.style.display = 'flex';
+        } else {
+            item.style.display = 'none';
+        }
+    });
+}
+</script>
+
+{% endblock %}

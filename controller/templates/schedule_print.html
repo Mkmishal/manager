@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ setting.name|default:"Fest" }} - Schedule Printout (Grouped by {{ group_by|title }})</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+            margin: 0;
+            padding: 0;
+            font-size: 11pt;
+            line-height: 1.4;
+        }
+
+        /* Screen Control Bar (Floating) */
+        .no-print-bar {
+            position: sticky;
+            top: 0;
+            background: #1e293b;
+            color: #ffffff;
+            padding: 12px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            z-index: 1000;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        .bar-left {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        .bar-title {
+            font-weight: 700;
+            font-size: 1.05rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .control-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .control-label {
+            font-size: 0.85rem;
+            color: #94a3b8;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        .select-input {
+            background: #334155;
+            color: #ffffff;
+            border: 1px solid #475569;
+            padding: 7px 12px;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            outline: none;
+        }
+        .select-input:focus {
+            border-color: #6366f1;
+        }
+        .btn-action {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            font-weight: 700;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.2s ease;
+            border: none;
+        }
+        .btn-print {
+            background: #4f46e5;
+            color: #ffffff;
+        }
+        .btn-print:hover {
+            background: #4338ca;
+        }
+        .btn-secondary {
+            background: #334155;
+            color: #f1f5f9;
+        }
+        .btn-secondary:hover {
+            background: #475569;
+        }
+
+        /* Printable Document Sheet */
+        .sheet {
+            max-width: 960px;
+            margin: 25px auto;
+            background: #ffffff;
+            padding: 40px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+        }
+
+        .doc-header {
+            border-bottom: 2px solid #0f172a;
+            padding-bottom: 15px;
+            margin-bottom: 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+        }
+        .doc-fest-name {
+            font-size: 1.8rem;
+            font-weight: 800;
+            color: #0f172a;
+            margin: 0;
+            letter-spacing: -0.5px;
+        }
+        .doc-subtitle {
+            font-size: 1rem;
+            color: #475569;
+            margin: 4px 0 0 0;
+            font-weight: 600;
+        }
+        .doc-meta {
+            text-align: right;
+            font-size: 0.85rem;
+            color: #64748b;
+        }
+        .doc-meta strong {
+            color: #0f172a;
+        }
+
+        /* Groups & Tables */
+        .group-section {
+            margin-bottom: 30px;
+            page-break-inside: avoid;
+        }
+        .group-heading {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #0f172a;
+            margin: 0 0 10px 0;
+            padding: 6px 12px;
+            background: #f1f5f9;
+            border-left: 5px solid #4f46e5;
+            border-radius: 0 4px 4px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .group-badge {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #475569;
+            background: #e2e8f0;
+            padding: 2px 8px;
+            border-radius: 12px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 10px;
+        }
+        th, td {
+            border: 1px solid #cbd5e1;
+            padding: 8px 10px;
+            font-size: 9.5pt;
+            text-align: left;
+            vertical-align: middle;
+        }
+        th {
+            background-color: #f8fafc;
+            color: #1e293b;
+            font-weight: 700;
+            text-transform: uppercase;
+            font-size: 8pt;
+            letter-spacing: 0.5px;
+        }
+        tbody tr:nth-child(even) {
+            background-color: #fcfcfd;
+        }
+
+        .prog-name {
+            font-weight: 700;
+            color: #0f172a;
+        }
+        .time-badge {
+            font-weight: 700;
+            color: #0f172a;
+            white-space: nowrap;
+        }
+        .tag-pill {
+            display: inline-block;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 7.5pt;
+            font-weight: 600;
+            background: #f1f5f9;
+            color: #334155;
+            border: 1px solid #cbd5e1;
+        }
+
+        .doc-footer {
+            margin-top: 40px;
+            border-top: 1px dashed #cbd5e1;
+            padding-top: 15px;
+            display: flex;
+            justify-content: space-between;
+            color: #94a3b8;
+            font-size: 8pt;
+        }
+
+        /* Strict Print Styles */
+        @media print {
+            body {
+                background: #ffffff !important;
+                color: #000000 !important;
+                font-size: 10pt !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            .no-print, .no-print-bar {
+                display: none !important;
+            }
+            .sheet {
+                max-width: 100% !important;
+                margin: 0 !important;
+                padding: 10mm 15mm !important;
+                border-radius: 0 !important;
+                box-shadow: none !important;
+            }
+            .doc-header {
+                border-bottom: 2px solid #000000 !important;
+            }
+            .group-heading {
+                background: #f0f0f0 !important;
+                border-left: 5px solid #000000 !important;
+                color: #000000 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            table {
+                width: 100% !important;
+                border-collapse: collapse !important;
+                page-break-inside: auto !important;
+            }
+            th, td {
+                border: 1px solid #222222 !important;
+                color: #000000 !important;
+                padding: 5px 7px !important;
+                font-size: 9pt !important;
+            }
+            th {
+                background-color: #eeeeee !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            tr {
+                page-break-inside: avoid !important;
+                page-break-after: auto !important;
+            }
+            .group-section {
+                page-break-inside: avoid !important;
+                margin-bottom: 20px !important;
+            }
+            .tag-pill {
+                border: 1px solid #666666 !important;
+                color: #000000 !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Floating Print Control Bar (Screen only) -->
+    <div class="no-print-bar no-print">
+        <div class="bar-left">
+            <div class="bar-title">
+                <span>🖨️</span> Schedule Print Center
+            </div>
+            <div class="control-group">
+                <span class="control-label">Group By:</span>
+                <select id="groupBySelect" class="select-input" onchange="location.href='?group_by=' + this.value">
+                    <option value="venue" {% if group_by == 'venue' %}selected{% endif %}>🏢 Venue</option>
+                    <option value="category" {% if group_by == 'category' %}selected{% endif %}>🏷️ Category</option>
+                    <option value="date" {% if group_by == 'date' %}selected{% endif %}>📅 Date</option>
+                </select>
+            </div>
+        </div>
+        <div style="display: flex; gap: 10px; align-items: center;">
+            <a href="{% url 'public_agenda' %}" class="btn-action btn-secondary" title="View Mobile-First Public Agenda">
+                📱 Public Agenda
+            </a>
+            <a href="{% url 'schedule_programs' %}" class="btn-action btn-secondary" title="Back to Schedule Planner">
+                🗓️ Planner
+            </a>
+            <button type="button" onclick="window.print()" class="btn-action btn-print" id="btn-print-doc">
+                🖨️ Print Document
+            </button>
+        </div>
+    </div>
+
+    <!-- Printable Paper Sheet -->
+    <div class="sheet">
+        <!-- Header -->
+        <div class="doc-header">
+            <div>
+                <h1 class="doc-fest-name">{{ setting.name|default:"Fest Schedule" }}</h1>
+                <p class="doc-subtitle">Official Master Schedule &bull; Grouped by {{ group_by|title }}</p>
+            </div>
+            <div class="doc-meta">
+                <div>Total Scheduled: <strong>{{ total_count }}</strong> programs</div>
+                <div>Generated: <strong>{{ generated_at|date:"d M Y, h:i A" }}</strong></div>
+            </div>
+        </div>
+
+        <!-- Grouped Tables -->
+        {% for group in grouped_schedules %}
+        <div class="group-section">
+            <div class="group-heading">
+                <span>
+                    {% if group_by == 'venue' %}🏢
+                    {% elif group_by == 'category' %}🏷️
+                    {% else %}📅
+                    {% endif %}
+                    {{ group.group_name }}
+                </span>
+                <span class="group-badge">{{ group.items|length }} program{{ group.items|length|pluralize }}</span>
+            </div>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 40px; text-align: center;">#</th>
+                        {% if group_by != 'date' %}
+                        <th style="width: 105px;">Date</th>
+                        {% endif %}
+                        <th style="width: 75px;">Start</th>
+                        <th style="width: 75px;">End</th>
+                        <th style="width: 65px;">Dur.</th>
+                        <th>Program Name</th>
+                        <th style="width: 65px; text-align: center;">Round</th>
+                        {% if group_by != 'category' %}
+                        <th style="width: 140px;">Category</th>
+                        {% endif %}
+                        {% if group_by != 'venue' %}
+                        <th style="width: 140px;">Venue</th>
+                        {% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in group.items %}
+                    <tr>
+                        <td style="text-align: center; color: #64748b; font-weight: 600;">{{ forloop.counter }}</td>
+                        {% if group_by != 'date' %}
+                        <td style="font-weight: 600; white-space: nowrap;">{{ item.date|date:"d M Y" }}</td>
+                        {% endif %}
+                        <td class="time-badge">{{ item.start_time|time:"h:i A" }}</td>
+                        <td class="time-badge">{{ item.end_time|time:"h:i A" }}</td>
+                        <td style="color: #64748b;">{{ item.program.event_duration|default:"60" }}m</td>
+                        <td>
+                            <div class="prog-name">{{ item.program.name }}</div>
+                            {% if item.program.code %}
+                            <small style="color: #64748b;">Code: {{ item.program.code }}</small>
+                            {% endif %}
+                        </td>
+                        <td style="text-align: center;">
+                            {% if item.program.total_rounds > 1 %}
+                            <span class="tag-pill">R-{{ item.round }}</span>
+                            {% else %}
+                            <span style="color: #94a3b8;">-</span>
+                            {% endif %}
+                        </td>
+                        {% if group_by != 'category' %}
+                        <td>
+                            {% if item.program.category %}
+                            <span class="tag-pill">{{ item.program.category.name }}</span>
+                            {% else %}
+                            <span style="color: #94a3b8;">-</span>
+                            {% endif %}
+                        </td>
+                        {% endif %}
+                        {% if group_by != 'venue' %}
+                        <td>
+                            {% if item.venue %}
+                            <strong>{{ item.venue.name }}</strong>
+                            {% else %}
+                            <span style="color: #94a3b8;">TBD</span>
+                            {% endif %}
+                        </td>
+                        {% endif %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% empty %}
+        <div style="text-align: center; padding: 60px 20px; color: #64748b;">
+            <div style="font-size: 2.5rem; margin-bottom: 10px;">📋</div>
+            <h3 style="margin: 0; color: #0f172a;">No Scheduled Programs Found</h3>
+            <p style="margin: 5px 0 0 0;">Programs must have an assigned date, start time, and venue to appear on the printout.</p>
+        </div>
+        {% endfor %}
+
+        <!-- Document Footer -->
+        <div class="doc-footer">
+            <span>{{ setting.name|default:"Fest Planner" }} &bull; Confidential Event Document</span>
+            <span>Page Generated via Live Fest Portal</span>
+        </div>
+    </div>
+
+</body>
+</html>

@@ -1,0 +1,313 @@
+{% extends 'core_base.html' %}
+{% load static %}
+
+{% block wrapper %}
+    <nav>
+        <h1>Fest Portal</h1>
+        <div class="nav-container">
+            <div style="display: flex; align-items: center; gap: 15px;">
+                {% if not request.session.student_portal_id %}
+                <div class="nav-toggle" id="sidebar-toggle">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </div>
+                {% endif %}
+                <div class="nav-logo">
+                    <img src="{% static 'images/white.png' %}" alt="">
+                </div>
+            </div>
+            
+            {% if ACTIVE_FEST %}
+            <div style="position: absolute; left: 50%; transform: translateX(-50%);">
+                {% if not request.session.student_portal_id and USER_FESTS|length > 1 %}
+                <form action="{% url 'switch_fest' %}" method="POST" style="margin: 0;">
+                    {% csrf_token %}
+                    <select name="fest_id" onchange="this.form.submit()" style="background: var(--input-bg); color: var(--text-main); border: 1px solid var(--glass-border); padding: 5px 15px; border-radius: 20px; font-family: var(--font-display); font-weight: 700; font-size: 1.1rem; cursor: pointer; outline: none; appearance: none; -webkit-appearance: none; padding-right: 30px; background-image: url('data:image/svg+xml;utf8,<svg fill=\"white\" height=\"24\" viewBox=\"0 0 24 24\" width=\"24\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M7 10l5 5 5-5z\"/></svg>'); background-repeat: no-repeat; background-position-x: 100%; background-position-y: 5px;">
+                        {% for f in USER_FESTS %}
+                        <option value="{{ f.id }}" style="color: #000;" {% if f.id == ACTIVE_FEST.id %}selected{% endif %}>{{ f.name }}</option>
+                        {% endfor %}
+                    </select>
+                </form>
+                {% else %}
+                <div style="font-family: var(--font-display); font-weight: 800; font-size: 1.4rem; background: linear-gradient(135deg, var(--text-main) 0%, var(--accent-primary-hover) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+                    {{ ACTIVE_FEST.name }}
+                </div>
+                {% endif %}
+            </div>
+            {% endif %}
+            
+            <div class="nav-user-actions">
+                {% if request.session.student_portal_id %}
+                    <!-- Candidate Student Navbar Actions -->
+                    <div class="theme-switcher">
+                        <button class="theme-switcher-btn" id="themeSwitcherBtn" title="Change Theme">🎨</button>
+                        <div class="theme-dropdown" id="themeDropdown">
+                            <button class="theme-option" data-theme="dark">
+                                <span class="theme-icon">🌙</span>
+                                <span>Dark</span>
+                                <span class="theme-check">✓</span>
+                            </button>
+                            <button class="theme-option" data-theme="light">
+                                <span class="theme-icon">☀️</span>
+                                <span>Light</span>
+                                <span class="theme-check">✓</span>
+                            </button>
+                            <button class="theme-option" data-theme="mixed">
+                                <span class="theme-icon">🌊</span>
+                                <span>Midnight Ocean</span>
+                                <span class="theme-check">✓</span>
+                            </button>
+                        </div>
+                    </div>
+                    <span class="user-greeting">🎓 Candidate Portal</span>
+                    <a href="{% url 'student_portal_logout' %}" title="Logout Candidate Portal">⏻</a>
+                {% else %}
+                    <!-- Staff / Manager Navbar Actions -->
+                    <a href="{% url 'app_launcher' %}" title="App Launcher">🏠</a>
+                    <div class="theme-switcher">
+                        <button class="theme-switcher-btn" id="themeSwitcherBtn" title="Change Theme">🎨</button>
+                        <div class="theme-dropdown" id="themeDropdown">
+                            <button class="theme-option" data-theme="dark">
+                                <span class="theme-icon">🌙</span>
+                                <span>Dark</span>
+                                <span class="theme-check">✓</span>
+                            </button>
+                            <button class="theme-option" data-theme="light">
+                                <span class="theme-icon">☀️</span>
+                                <span>Light</span>
+                                <span class="theme-check">✓</span>
+                            </button>
+                            <button class="theme-option" data-theme="mixed">
+                                <span class="theme-icon">🌊</span>
+                                <span>Midnight Ocean</span>
+                                <span class="theme-check">✓</span>
+                            </button>
+                        </div>
+                    </div>
+                    <span class="user-greeting">👋 Hi, {{user.first_name|default:user.username}}</span>
+                    <a href="#" onclick="openPasswordModal()" title="Change Password">🔑</a>
+                    <a href="{% url 'logout' %}" title="Logout">⏻</a>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+
+    {% if not request.session.student_portal_id %}
+    <!-- Slide-out Sidebar for Staff / Leaders -->
+    <aside class="sidebar animate-fade-in-up" id="dashboard-sidebar">
+        <div class="sidebar-links stagger-children">
+            {% for link in sidebar_links %}
+                <a href="{% url link.url %}">{{ link.icon }} {{ link.name }}</a>
+            {% empty %}
+                {% if user.is_authenticated %}
+                    <span style="color: var(--text-muted); padding: 12px; font-size: 0.85rem;">No menu items available.</span>
+                {% endif %}
+            {% endfor %}
+        </div>
+
+        {% if show_settings_footer %}
+        <div class="sidebar-footer">
+            <a href="{% url 'settings_admin' %}" {% if active_settings_tab %}class="active"{% endif %}>⚙️ Settings</a>
+        </div>
+        {% endif %}
+    </aside>
+    <div id="sidebar-overlay" onclick="toggleSidebar()"></div>
+    {% endif %}
+
+    <main class="main_area animate-fade-in-scale">
+        {% if messages %}
+        <div style="width: 100%; margin: 0 auto 20px auto; padding: 0 15px;">
+            {% for message in messages %}
+            <div
+                style="padding: 14px 20px; border-radius: 10px; margin-bottom: 15px; border: 1px solid {% if 'success' in message.tags %}var(--success){% else %}var(--danger){% endif %}; background: {% if 'success' in message.tags %}var(--success-glow){% else %}var(--danger-glow){% endif %}; color: {% if 'success' in message.tags %}var(--success){% else %}var(--danger){% endif %}; font-family: var(--font-body); font-size: 0.95rem; font-weight: 500; display: flex; align-items: center; gap: 10px;">
+                <span>{% if 'success' in message.tags %}✓{% else %}⚠️{% endif %}</span>
+                <span>{{ message }}</span>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        {% block content %}
+        {% endblock %}
+
+    </main>
+
+    <!-- Modal -->
+    <div id="passwordModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closePasswordModal()">&times;</span>
+            <form id="passwordForm">
+                <label>Current Password:</label>
+                <input type="password" name="current_password" required><br>
+
+                <label>New Password:</label>
+                <input type="password" name="new_password" required><br>
+
+                <label>Confirm Password:</label>
+                <input type="password" name="confirm_password" required><br>
+
+                <button type="submit">Update</button>
+            </form>
+            <div id="passwordMessage" style="margin-top:10px;"></div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function openPasswordModal() {
+        const modal = document.getElementById('passwordModal');
+        const overlay = document.getElementById('sidebar-overlay');
+        if (modal) modal.style.display = 'block';
+        if (overlay) overlay.style.display = 'block'; 
+    }
+
+    function closePasswordModal() {
+        const modal = document.getElementById('passwordModal');
+        const overlay = document.getElementById('sidebar-overlay');
+        const msg = document.getElementById('passwordMessage');
+        if (modal) modal.style.display = 'none';
+        if (overlay) overlay.style.display = 'none';
+        if (msg) msg.innerHTML = '';
+    }
+
+    function toggleSidebar() {
+        const sidebar = document.getElementById('dashboard-sidebar');
+        const overlay = document.getElementById('sidebar-overlay');
+        const toggle = document.getElementById('sidebar-toggle');
+        
+        if (sidebar) {
+            sidebar.classList.toggle('active');
+            if (overlay) {
+                overlay.style.display = sidebar.classList.contains('active') ? 'block' : 'none';
+            }
+            if (toggle) {
+                toggle.classList.toggle('active');
+            }
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        // Sidebar toggle button
+        const navToggle = document.getElementById('sidebar-toggle');
+        if (navToggle) {
+            navToggle.addEventListener('click', toggleSidebar);
+        }
+
+        // Auto close sidebar on link click (mobile)
+        document.querySelectorAll('.sidebar-links a, .sidebar-footer a').forEach(link => {
+            link.addEventListener('click', () => {
+                const sidebar = document.getElementById('dashboard-sidebar');
+                if (sidebar && sidebar.classList.contains('active')) {
+                    toggleSidebar();
+                }
+            });
+        });
+
+        // Active link highlighting: exact match preferred, otherwise longest matching prefix
+        const currentPath = window.location.pathname;
+        const normalize = path => path ? path.replace(/\/+$/, '') : '';
+        const normCurrent = normalize(currentPath);
+
+        const links = Array.from(document.querySelectorAll('.sidebar-links a, .sidebar-footer a'));
+        links.forEach(l => l.classList.remove('active'));
+
+        // 1. Exact match first
+        let matchedLink = links.find(link => {
+            const href = link.getAttribute('href');
+            return href && href !== '#' && normalize(href) === normCurrent;
+        });
+
+        // 2. If no exact match (e.g. subpages), match the longest prefix
+        if (!matchedLink) {
+            let longestLen = 0;
+            links.forEach(link => {
+                const href = link.getAttribute('href');
+                if (!href || href === '#') return;
+                const normHref = normalize(href);
+                if (normHref && normCurrent.startsWith(normHref + '/')) {
+                    if (normHref.length > longestLen) {
+                        longestLen = normHref.length;
+                        matchedLink = link;
+                    }
+                }
+            });
+        }
+
+        if (matchedLink) {
+            matchedLink.classList.add('active');
+        }
+
+        // Password Form Submission
+        const pwForm = document.getElementById('passwordForm');
+        if (pwForm) {
+            pwForm.onsubmit = async function (e) {
+                e.preventDefault();
+                const formData = new FormData(this);
+
+                try {
+                    const response = await fetch("{% url 'edit_password' %}", {
+                        method: "POST",
+                        headers: { 'X-CSRFToken': '{{ csrf_token }}' },
+                        body: formData
+                    });
+
+                    const result = await response.json();
+                    const msgBox = document.getElementById('passwordMessage');
+                    if (msgBox) msgBox.innerHTML = result.message;
+
+                    if (result.status === 'success') {
+                        setTimeout(closePasswordModal, 1500);
+                    }
+                } catch (err) {
+                    const msgBox = document.getElementById('passwordMessage');
+                    if (msgBox) msgBox.innerHTML = '<span style="color:var(--danger)">Error updating password.</span>';
+                }
+            };
+        }
+
+        // Theme Switcher Logic
+        const btn = document.getElementById('themeSwitcherBtn');
+        const dropdown = document.getElementById('themeDropdown');
+        const options = document.querySelectorAll('.theme-option');
+        const currentTheme = localStorage.getItem('app-theme') || 'dark';
+
+        function updateActiveOption(theme) {
+            options.forEach(opt => {
+                opt.classList.toggle('active', opt.dataset.theme === theme);
+            });
+            const icons = { dark: '🌙', light: '☀️', mixed: '🌊' };
+            if (btn) btn.textContent = icons[theme] || '🎨';
+        }
+
+        if (btn && dropdown) {
+            updateActiveOption(currentTheme);
+
+            btn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                dropdown.classList.toggle('show');
+            });
+
+            options.forEach(opt => {
+                opt.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    const theme = this.dataset.theme;
+                    document.documentElement.setAttribute('data-theme', theme);
+                    document.body.setAttribute('data-theme', theme);
+                    localStorage.setItem('app-theme', theme);
+                    updateActiveOption(theme);
+                    dropdown.classList.remove('show');
+                });
+            });
+
+            document.addEventListener('click', function() {
+                dropdown.classList.remove('show');
+            });
+        }
+    });
+</script>
+
+{% include 'includes/universal_import_modal.html' %}
+<script src="{% static 'js/import_wizard.js' %}"></script>
+{% endblock %}

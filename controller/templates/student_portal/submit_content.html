@@ -1,0 +1,290 @@
+{% extends 'student_portal/base_student.html' %}
+{% load static %}
+
+{% block content %}
+
+<div class="student-portal-wrapper" style="display: flex; flex-direction: column; width: 100%; max-width: 1000px; margin: 0 auto; gap: 20px; box-sizing: border-box;">
+
+    <!-- Top Header -->
+    <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--glass-border); padding-bottom: 15px; margin-bottom: 8px; flex-wrap: wrap; gap: 12px;">
+        <div>
+            <h1 style="font-family: var(--font-display); font-size: 1.8rem; font-weight: 800; background: linear-gradient(135deg, var(--text-main) 0%, var(--accent-primary-hover) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin: 0;">
+                🎙️ Program Content Submission
+            </h1>
+            <p style="color: var(--text-muted); font-size: 0.88rem; margin: 4px 0 0 0;">
+                Submit performance lyrics, speech, or scripts for automated verification and anti-duplication screening.
+            </p>
+        </div>
+        <div style="display: flex; gap: 10px; align-items: center;">
+            <a href="{% url 'student_portal_dashboard' %}" class="secondary" style="padding: 8px 16px; border-radius: 8px; font-size: 0.85rem; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; width: auto; height: auto; margin: 0;">
+                <span>⬅️</span> Back to My Programs
+            </a>
+        </div>
+    </div>
+
+    <!-- Student & Program Info Card -->
+    <div class="card" style="padding: 20px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 14px; margin: 0;">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+            
+            <!-- Student Details -->
+            <div style="display: flex; flex-direction: column; gap: 6px; border-right: 1px solid var(--glass-border); padding-right: 15px;">
+                <span style="font-size: 0.75rem; text-transform: uppercase; font-weight: 700; color: var(--text-muted); letter-spacing: 0.5px;">Student Participant</span>
+                <h3 style="margin: 0; font-size: 1.15rem; color: #fff; font-weight: 700; display: flex; align-items: center; gap: 8px;">
+                    <span>👤</span> {{ student.name }}
+                    {% if student.adno %}
+                    <span class="badge" style="background: rgba(255,255,255,0.08); font-size: 0.75rem; font-family: monospace;">#{{ student.adno }}</span>
+                    {% endif %}
+                </h3>
+                <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px;">
+                    {% if student.chest_number %}
+                    <span class="badge info" style="font-size: 0.75rem; padding: 2px 8px;">Chest: {{ student.chest_number }}</span>
+                    {% endif %}
+                    {% if student.display_house_name %}
+                    <span class="badge warning" style="font-size: 0.75rem; padding: 2px 8px;">House: {{ student.display_house_name }}</span>
+                    {% endif %}
+                    {% if student.category %}
+                    <span class="badge" style="background: rgba(99, 102, 241, 0.15); color: #a5b4fc; font-size: 0.75rem; padding: 2px 8px;">{{ student.category.name }}</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Program Details -->
+            <div style="display: flex; flex-direction: column; gap: 6px;">
+                <span style="font-size: 0.75rem; text-transform: uppercase; font-weight: 700; color: var(--text-muted); letter-spacing: 0.5px;">Registered Program</span>
+                <h3 style="margin: 0; font-size: 1.15rem; color: #fff; font-weight: 700; display: flex; align-items: center; gap: 8px;">
+                    <span>🎭</span> {{ program.name }}
+                    {% if program.code %}
+                    <span class="badge" style="background: rgba(255,255,255,0.08); font-size: 0.75rem; font-family: monospace;">#{{ program.code }}</span>
+                    {% endif %}
+                </h3>
+                <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px;">
+                    {% if program.category %}
+                    <span class="badge" style="background: rgba(99, 102, 241, 0.15); color: #a5b4fc; font-size: 0.75rem; padding: 2px 8px;">{{ program.category.name }}</span>
+                    {% endif %}
+                    {% if program.mode %}
+                    <span class="badge {% if program.mode|lower == 'stage' %}success{% else %}warning{% endif %}" style="font-size: 0.75rem; padding: 2px 8px;">{{ program.mode }}</span>
+                    {% endif %}
+                    {% if program.section %}
+                    <span class="badge info" style="font-size: 0.75rem; padding: 2px 8px;">{{ program.section }}</span>
+                    {% endif %}
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Alert / Status Notice when Registration is Closed -->
+    {% if is_closed %}
+    <div style="background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.3); border-radius: 12px; padding: 18px; display: flex; align-items: center; gap: 14px;">
+        <span style="font-size: 1.8rem;">🚫</span>
+        <div>
+            <h4 style="margin: 0; color: #ef4444; font-size: 1rem; font-weight: 700;">Content Registration is Currently Closed</h4>
+            <p style="margin: 3px 0 0 0; color: var(--text-muted); font-size: 0.85rem;">
+                Submissions are locked because the deadline has passed or registration has been closed by the administration.
+            </p>
+        </div>
+    </div>
+    {% else %}
+    <!-- Submission Rules & Deadline Notice -->
+    <div style="background: rgba(99, 102, 241, 0.1); border: 1px solid rgba(99, 102, 241, 0.25); border-radius: 12px; padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+        <div style="display: flex; align-items: center; gap: 10px;">
+            <span style="font-size: 1.2rem;">⏱️</span>
+            <div>
+                <span style="font-size: 0.85rem; color: var(--text-main); font-weight: 600;">Registration Active</span>
+                {% if deadline_display %}
+                <span style="font-size: 0.8rem; color: var(--text-muted); display: block;">Deadline: <strong>{{ deadline_display }}</strong></span>
+                {% endif %}
+            </div>
+        </div>
+        <div style="display: flex; gap: 8px; align-items: center;">
+            <span class="badge" style="background: rgba(255,255,255,0.08); font-size: 0.78rem; padding: 4px 10px;">
+                Allowed: <strong>{{ settings.min_words }}</strong> – <strong>{{ settings.max_words }}</strong> words
+            </span>
+            <span class="badge warning" style="font-size: 0.78rem; padding: 4px 10px;">
+                Similarity Threshold: &lt; {{ settings.similarity_threshold }}%
+            </span>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Submission Form Card -->
+    <div class="card" style="padding: 24px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 14px; margin: 0;">
+        
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; padding-bottom: 12px; border-bottom: 1px solid var(--glass-border);">
+            <h3 style="margin: 0; font-size: 1.1rem; color: var(--text-main); font-weight: 700; display: flex; align-items: center; gap: 8px;">
+                <span>📝</span> Performance Content Details
+            </h3>
+            <span id="wordCountBadge" class="badge" style="background: rgba(255,255,255,0.08); font-size: 0.8rem; padding: 4px 10px;">
+                <span id="currentWordsCount">{{ current_word_count }}</span> Words
+            </span>
+        </div>
+
+        <!-- Dynamic Response Alert Container -->
+        <div id="submissionAlert" style="display: none; padding: 14px 16px; border-radius: 10px; margin-bottom: 18px; font-size: 0.88rem; line-height: 1.5;"></div>
+
+        <form id="contentSubmissionForm" onsubmit="event.preventDefault(); submitContent();" style="display: flex; flex-direction: column; gap: 16px; margin: 0;">
+            {% csrf_token %}
+
+            <!-- Piece Title -->
+            <div>
+                <label style="display: block; margin-bottom: 6px; font-size: 0.82rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;">Piece / Song / Speech Title *</label>
+                <input type="text" id="content-title" required placeholder="e.g. Ode to Freedom / Symphony of Hope"
+                    value="{{ registration.content_title|default:'' }}"
+                    {% if is_closed %}disabled{% endif %}
+                    style="width: 100%; box-sizing: border-box; padding: 11px 14px; background: rgba(15, 23, 42, 0.6); border: 1px solid var(--glass-border); color: var(--text-main); border-radius: 8px; font-size: 0.95rem; outline: none; transition: border-color 0.2s;"
+                    onfocus="this.style.borderColor='var(--accent-primary)'" onblur="this.style.borderColor='var(--glass-border)'">
+            </div>
+
+            <!-- Content Text Body -->
+            <div>
+                <label style="display: block; margin-bottom: 6px; font-size: 0.82rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;">Content Body (Lyrics / Speech / Script) *</label>
+                <textarea id="content-text" rows="12" required placeholder="Paste or type the complete lyrics, speech transcript, or script here..."
+                    oninput="updateWordCount()"
+                    {% if is_closed %}disabled{% endif %}
+                    style="width: 100%; box-sizing: border-box; padding: 14px; background: rgba(15, 23, 42, 0.6); border: 1px solid var(--glass-border); color: var(--text-main); border-radius: 8px; font-size: 0.92rem; font-family: inherit; line-height: 1.6; outline: none; resize: vertical; transition: border-color 0.2s;"
+                    onfocus="this.style.borderColor='var(--accent-primary)'" onblur="this.style.borderColor='var(--glass-border)'">{{ registration.content_text|default:'' }}</textarea>
+                <small style="color: var(--text-muted); font-size: 0.76rem; display: block; margin-top: 5px;">
+                    Anti-duplication engine will analyze this content against existing pieces within scope: <strong>{{ settings.get_similarity_scope_display }}</strong>.
+                </small>
+            </div>
+
+            <!-- Actions -->
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 8px; flex-wrap: wrap; gap: 10px;">
+                <span style="font-size: 0.8rem; color: var(--text-muted);">
+                    Allowed words: {{ settings.min_words }} min / {{ settings.max_words }} max
+                </span>
+                
+                {% if not is_closed %}
+                <button type="submit" id="btn-submit-content" class="btn-primary"
+                    style="padding: 12px 28px; font-size: 0.95rem; font-weight: 600; border-radius: 9px; display: inline-flex; align-items: center; gap: 8px; height: auto; margin: 0; background: linear-gradient(135deg, var(--accent-primary) 0%, #4f46e5 100%); cursor: pointer;">
+                    <span>🚀</span> <span id="submitBtnText">Submit Content</span>
+                </button>
+                {% else %}
+                <button type="button" disabled class="secondary" style="padding: 10px 20px; font-size: 0.9rem; margin: 0; height: auto; opacity: 0.6; cursor: not-allowed;">
+                    🔒 Submissions Closed
+                </button>
+                {% endif %}
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+<script>
+    const MIN_WORDS = {{ settings.min_words }};
+    const MAX_WORDS = {{ settings.max_words }};
+
+    function updateWordCount() {
+        const text = document.getElementById('content-text')?.value || '';
+        const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+        
+        const countEl = document.getElementById('currentWordsCount');
+        const badgeEl = document.getElementById('wordCountBadge');
+        if (countEl) countEl.textContent = words;
+
+        if (badgeEl) {
+            if (words < MIN_WORDS || words > MAX_WORDS) {
+                badgeEl.style.background = 'rgba(239, 68, 68, 0.2)';
+                badgeEl.style.color = '#f87171';
+                badgeEl.style.borderColor = 'rgba(239, 68, 68, 0.4)';
+            } else {
+                badgeEl.style.background = 'rgba(16, 185, 129, 0.2)';
+                badgeEl.style.color = '#34d399';
+                badgeEl.style.borderColor = 'rgba(16, 185, 129, 0.4)';
+            }
+        }
+    }
+
+    function showAlert(type, message) {
+        const alertBox = document.getElementById('submissionAlert');
+        if (!alertBox) return;
+
+        alertBox.style.display = 'block';
+        if (type === 'success') {
+            alertBox.style.background = 'rgba(16, 185, 129, 0.15)';
+            alertBox.style.border = '1px solid rgba(16, 185, 129, 0.4)';
+            alertBox.style.color = '#6ee7b7';
+            alertBox.innerHTML = `<div style="display: flex; align-items: center; gap: 8px;"><span>✅</span> <strong>Success!</strong> ${message}</div>`;
+        } else {
+            alertBox.style.background = 'rgba(239, 68, 68, 0.15)';
+            alertBox.style.border = '1px solid rgba(239, 68, 68, 0.4)';
+            alertBox.style.color = '#fca5a5';
+            alertBox.innerHTML = `<div style="display: flex; align-items: flex-start; gap: 8px;"><span>❌</span> <div><strong>Submission Rejected:</strong> ${message}</div></div>`;
+        }
+        alertBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function submitContent() {
+        const title = (document.getElementById('content-title')?.value || '').trim();
+        const text = (document.getElementById('content-text')?.value || '').trim();
+        const btn = document.getElementById('btn-submit-content');
+        const btnText = document.getElementById('submitBtnText');
+
+        if (!title) {
+            showAlert('error', 'Please provide a piece title.');
+            return;
+        }
+        if (!text) {
+            showAlert('error', 'Please provide the content body / lyrics.');
+            return;
+        }
+
+        const words = text.split(/\s+/).length;
+        if (words < MIN_WORDS) {
+            showAlert('error', `Word count (${words}) is below the required minimum of ${MIN_WORDS} words.`);
+            return;
+        }
+        if (words > MAX_WORDS) {
+            showAlert('error', `Word count (${words}) exceeds the maximum allowed limit of ${MAX_WORDS} words.`);
+            return;
+        }
+
+        if (btn) {
+            btn.disabled = true;
+            if (btnText) btnText.textContent = 'Verifying & Saving...';
+        }
+
+        const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]')?.value || '';
+
+        fetch("{% url 'api_submit_program_content' registration.id %}", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrfToken,
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: JSON.stringify({
+                content_title: title,
+                content_text: text
+            })
+        })
+        .then(async (response) => {
+            const data = await response.json();
+            if (btn) {
+                btn.disabled = false;
+                if (btnText) btnText.textContent = 'Submit Content';
+            }
+
+            if (response.ok && data.status === 'success') {
+                showAlert('success', data.message || 'Content verified and registered successfully!');
+            } else {
+                showAlert('error', data.message || 'Submission rejected by verification engine.');
+            }
+        })
+        .catch(err => {
+            if (btn) {
+                btn.disabled = false;
+                if (btnText) btnText.textContent = 'Submit Content';
+            }
+            showAlert('error', 'A network error occurred while communicating with the server. Please try again.');
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        updateWordCount();
+    });
+</script>
+
+{% endblock %}

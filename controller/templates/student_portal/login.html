@@ -1,0 +1,155 @@
+{% extends 'core_base.html' %}
+{% load static %}
+
+{% block wrapper %}
+<div style="min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; position: relative;">
+    
+    <!-- Top Corner Quick Actions -->
+    <div style="position: absolute; top: 20px; right: 20px; display: flex; align-items: center; gap: 10px;">
+        <div class="theme-switcher" style="position: relative;">
+            <button class="theme-switcher-btn" id="themeSwitcherBtn" title="Change Theme"
+                style="width: 38px; height: 38px; border-radius: 10px; background: rgba(255, 255, 255, 0.06); border: 1px solid var(--glass-border); color: #fff; cursor: pointer; font-size: 1rem; display: flex; align-items: center; justify-content: center;">
+                🎨
+            </button>
+            <div class="theme-dropdown" id="themeDropdown">
+                <button class="theme-option" data-theme="dark">
+                    <span class="theme-icon">🌙</span>
+                    <span>Dark</span>
+                    <span class="theme-check">✓</span>
+                </button>
+                <button class="theme-option" data-theme="light">
+                    <span class="theme-icon">☀️</span>
+                    <span>Light</span>
+                    <span class="theme-check">✓</span>
+                </button>
+                <button class="theme-option" data-theme="mixed">
+                    <span class="theme-icon">🌊</span>
+                    <span>Midnight Ocean</span>
+                    <span class="theme-check">✓</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Login Card -->
+    <div class="card animate-fade-in-up" style="width: 100%; max-width: 440px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 20px; box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.7); overflow: hidden; padding: 36px 30px; margin: 0; backdrop-filter: blur(20px);">
+        
+        <!-- Header -->
+        <div style="text-align: center; margin-bottom: 28px;">
+            <div style="width: 68px; height: 68px; margin: 0 auto 16px auto; background: linear-gradient(135deg, var(--accent-primary) 0%, #4f46e5 100%); border-radius: 18px; display: flex; align-items: center; justify-content: center; font-size: 2.2rem; box-shadow: 0 10px 25px rgba(99, 102, 241, 0.35);">
+                🎓
+            </div>
+            <h1 style="font-family: var(--font-display); font-size: 1.75rem; font-weight: 800; color: #fff; margin: 0; letter-spacing: -0.5px;">
+                Candidate Portal
+            </h1>
+            <p style="color: var(--text-muted); font-size: 0.88rem; margin: 6px 0 0 0;">
+                {% if ACTIVE_FEST %}{{ ACTIVE_FEST.name }} &bull; {% endif %}Sign in to manage your submissions
+            </p>
+        </div>
+
+        {% if error_message %}
+        <div style="background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.35); border-radius: 10px; padding: 12px 16px; margin-bottom: 20px; font-size: 0.85rem; color: #fca5a5; display: flex; align-items: center; gap: 8px;">
+            <span>⚠️</span>
+            <span>{{ error_message }}</span>
+        </div>
+        {% endif %}
+
+        {% if messages %}
+        <div style="margin-bottom: 20px;">
+            {% for message in messages %}
+            <div style="padding: 10px 14px; border-radius: 8px; margin-bottom: 8px; border: 1px solid var(--glass-border); background: rgba(255,255,255,0.05); color: var(--text-main); font-size: 0.85rem;">
+                {{ message }}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <form method="POST" action="{% url 'student_portal_login' %}" style="display: flex; flex-direction: column; gap: 18px; margin: 0;">
+            {% csrf_token %}
+
+            <!-- Admission Number -->
+            <div>
+                <label style="display: block; margin-bottom: 6px; font-size: 0.8rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;">
+                    Admission Number (Adno) *
+                </label>
+                <input type="text" name="adno" required placeholder="e.g. 1024 / U1697" autofocus
+                    style="width: 100%; box-sizing: border-box; padding: 12px 16px; background: rgba(15, 23, 42, 0.7); border: 1px solid var(--glass-border); color: var(--text-main); border-radius: 10px; font-size: 0.95rem; outline: none; transition: border-color 0.2s;"
+                    onfocus="this.style.borderColor='var(--accent-primary)'" onblur="this.style.borderColor='var(--glass-border)'">
+            </div>
+
+            <!-- Chest Number -->
+            <div>
+                <label style="display: block; margin-bottom: 6px; font-size: 0.8rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;">
+                    Chest Number *
+                </label>
+                <input type="text" name="chest_number" required placeholder="e.g. 105 / S18"
+                    style="width: 100%; box-sizing: border-box; padding: 12px 16px; background: rgba(15, 23, 42, 0.7); border: 1px solid var(--glass-border); color: var(--text-main); border-radius: 10px; font-size: 0.95rem; outline: none; transition: border-color 0.2s;"
+                    onfocus="this.style.borderColor='var(--accent-primary)'" onblur="this.style.borderColor='var(--glass-border)'">
+            </div>
+
+            <!-- Submit Button -->
+            <button type="submit" class="btn-primary"
+                style="margin-top: 8px; padding: 14px 20px; font-size: 0.95rem; font-weight: 700; border-radius: 10px; display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: auto; background: linear-gradient(135deg, var(--accent-primary) 0%, #4f46e5 100%); cursor: pointer; box-shadow: 0 4px 15px rgba(99, 102, 241, 0.35);">
+                <span>🚀</span> Access Candidate Dashboard
+            </button>
+
+        </form>
+
+        <div style="margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--glass-border); text-align: center;">
+            <p style="color: var(--text-muted); font-size: 0.8rem; margin: 0; line-height: 1.5;">
+                💡 Don't know your Chest Number? Contact your House Leader or Fest Coordinator.
+            </p>
+        </div>
+
+    </div>
+
+    <!-- Back to Public Site Link -->
+    <div style="margin-top: 20px; text-align: center;">
+        <a href="{% url 'landpage' %}" style="color: var(--text-muted); text-decoration: none; font-size: 0.82rem; display: inline-flex; align-items: center; gap: 5px;">
+            <span>&larr;</span> Return to Home
+        </a>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    (function() {
+        const btn = document.getElementById('themeSwitcherBtn');
+        const dropdown = document.getElementById('themeDropdown');
+        const options = document.querySelectorAll('.theme-option');
+        const currentTheme = localStorage.getItem('app-theme') || 'dark';
+
+        function updateActiveOption(theme) {
+            options.forEach(opt => opt.classList.toggle('active', opt.dataset.theme === theme));
+            const icons = { dark: '🌙', light: '☀️', mixed: '🌊' };
+            if (btn) btn.textContent = icons[theme] || '🎨';
+        }
+
+        updateActiveOption(currentTheme);
+
+        if (btn && dropdown) {
+            btn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                dropdown.classList.toggle('show');
+            });
+
+            options.forEach(opt => {
+                opt.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    const theme = this.dataset.theme;
+                    document.documentElement.setAttribute('data-theme', theme);
+                    localStorage.setItem('app-theme', theme);
+                    updateActiveOption(theme);
+                    dropdown.classList.remove('show');
+                });
+            });
+
+            document.addEventListener('click', function() {
+                dropdown.classList.remove('show');
+            });
+        }
+    })();
+</script>
+{% endblock %}

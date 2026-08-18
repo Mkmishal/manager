@@ -1,0 +1,181 @@
+{% extends 'settings_templates/base_settings.html' %}
+{% block settings_content %}
+
+<!-- Auction Control Panel Card -->
+<div class="dashboard-contents-container" style="grid-column: 1 / -1;">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 20px; border-bottom: 1px solid var(--glass-border); padding-bottom: 15px; margin-bottom: 15px;">
+        <h3 style="font-family: var(--font-display); font-size: 1.25rem; font-weight: 700; color: var(--text-main); margin: 0; border: none; padding: 0;">
+            🔨 Auction Control Panel
+        </h3>
+
+        <form method="POST" action="{% url 'settings_auction' %}" class="control-form" style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0;">
+            {% csrf_token %}
+            <label style="color: rgb(255, 255, 255); margin: 0; font-size: 0.95rem; white-space: nowrap; margin-right: 10px;" class="form-label">Available Grades:</label>
+            
+            <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+                <button type="submit" name="grade" value="All" class="btn-submit"
+                    style="width: auto; padding: 8px 20px; font-size: 0.9rem; margin: 0; height: 38px; border-radius: 8px; transition: all 0.2s; cursor: pointer; color: white; {% if selected_grade == 'All' %}background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 100%); border: none; box-shadow: 0 4px 15px rgba(99, 102, 241, 0.4);{% else %}background: var(--table-row-hover); border: 1px solid var(--glass-border);{% endif %}">
+                    All Classes
+                </button>
+                
+                {% for grade in available_grades %}
+                <button type="submit" name="grade" value="{{ grade }}" class="btn-submit"
+                    style="width: auto; padding: 8px 20px; font-size: 0.9rem; margin: 0; height: 38px; border-radius: 8px; transition: all 0.2s; cursor: pointer; color: white; {% if grade == selected_grade %}background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 100%); border: none; box-shadow: 0 4px 15px rgba(99, 102, 241, 0.4);{% else %}background: var(--table-row-hover); border: 1px solid var(--glass-border);{% endif %}">
+                    {{ grade }}
+                </button>
+                {% endfor %}
+            </div>
+        </form>
+    </div>
+
+    {% if selected_grade %}
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+        <p class="selected-grade" style="margin: 0; font-size: 1rem; color: var(--text-muted);">
+            Currently Selected Grade: <strong>{% if selected_grade == 'All' %}All Classes{% else %}{{ selected_grade }}{% endif %}</strong>
+        </p>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 25px;">
+        
+        <!-- Auction Status Controller -->
+        <div style="background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 12px; padding: 20px; display: flex; flex-direction: column; justify-content: space-between; min-height: 180px; box-sizing: border-box;">
+            <div>
+                <h4 style="margin: 0 0 15px 0; color: var(--text-main); font-size: 1.1rem; font-family: var(--font-display); border-bottom: 1px solid var(--glass-border); padding-bottom: 8px;">📢 Auction Status</h4>
+                <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 20px; font-weight: 500;">
+                    Status: <strong>{% if auction_active %}<span style="color: #10B981;">ACTIVE</span>{% else %}<span style="color: #EF4444;">INACTIVE</span>{% endif %}</strong>
+                </p>
+            </div>
+            <form method="POST" action="{% url 'settings_auction' %}" style="display: flex; gap: 10px; justify-content: center; margin: 0;">
+                {% csrf_token %}
+                <input type="hidden" name="toggle_auction" value="1">
+                <button type="submit" name="auction_active" value="on" class="btn-submit"
+                    {% if auction_active %}disabled{% endif %}
+                    style="margin: 0; flex: 1; padding: 10px 15px; font-size: 0.9rem; {% if auction_active %}opacity: 0.5; cursor: not-allowed; background: #374151;{% else %}background: linear-gradient(135deg, #10B981 0%, #059669 100%);{% endif %}">Turn On</button>
+                <button type="submit" name="auction_active" value="off" class="btn-submit"
+                    {% if not auction_active %}disabled{% endif %}
+                    style="margin: 0; flex: 1; padding: 10px 15px; font-size: 0.9rem; {% if not auction_active %}opacity: 0.5; cursor: not-allowed; background: #374151;{% else %}background: linear-gradient(135deg, #EF4444 0%, #DC2626 100%);{% endif %}">Turn Off</button>
+            </form>
+        </div>
+
+        <!-- Bidding Mode Controller -->
+        <div style="background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 12px; padding: 20px; display: flex; flex-direction: column; justify-content: space-between; min-height: 180px; box-sizing: border-box;">
+            <div>
+                <h4 style="margin: 0 0 15px 0; color: var(--text-main); font-size: 1.1rem; font-family: var(--font-display); border-bottom: 1px solid var(--glass-border); padding-bottom: 8px;">💰 Bidding Mode</h4>
+                <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 20px; font-weight: 500;">
+                    Bidding Mode: <strong>{% if bidding_mode %}<span style="color: #10B981;">ON</span>{% else %}<span style="color: #EF4444;">OFF</span>{% endif %}</strong>
+                </p>
+            </div>
+            <form method="POST" action="{% url 'settings_auction' %}" style="display: flex; gap: 10px; justify-content: center; margin: 0;">
+                {% csrf_token %}
+                <input type="hidden" name="toggle_bidding" value="1">
+                <button type="submit" name="bidding_mode" value="on" class="btn-submit"
+                    {% if bidding_mode %}disabled{% endif %}
+                    style="margin: 0; flex: 1; padding: 10px 15px; font-size: 0.9rem; {% if bidding_mode %}opacity: 0.5; cursor: not-allowed; background: #374151;{% else %}background: linear-gradient(135deg, #10B981 0%, #059669 100%);{% endif %}">Turn On</button>
+                <button type="submit" name="bidding_mode" value="off" class="btn-submit"
+                    {% if not bidding_mode %}disabled{% endif %}
+                    style="margin: 0; flex: 1; padding: 10px 15px; font-size: 0.9rem; {% if not bidding_mode %}opacity: 0.5; cursor: not-allowed; background: #374151;{% else %}background: linear-gradient(135deg, #EF4444 0%, #DC2626 100%);{% endif %}">Turn Off</button>
+            </form>
+        </div>
+
+        <!-- Selection Round Mode Controller -->
+        <div style="background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 12px; padding: 20px; display: flex; flex-direction: column; justify-content: space-between; min-height: 180px; box-sizing: border-box;">
+            <div>
+                <h4 style="margin: 0 0 15px 0; color: var(--text-main); font-size: 1.1rem; font-family: var(--font-display); border-bottom: 1px solid var(--glass-border); padding-bottom: 8px;">🔄 Round Mode</h4>
+                <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 20px; font-weight: 500;">
+                    Round Mode: <strong>{% if selection_round_active %}<span style="color: #10B981;">ON</span>{% else %}<span style="color: #EF4444;">OFF</span>{% endif %}</strong>
+                </p>
+            </div>
+            <form method="POST" action="{% url 'settings_auction' %}" style="display: flex; gap: 10px; justify-content: center; margin: 0;">
+                {% csrf_token %}
+                <input type="hidden" name="toggle_round_mode" value="1">
+                <button type="submit" name="selection_round_active" value="on" class="btn-submit"
+                    {% if selection_round_active %}disabled{% endif %}
+                    style="margin: 0; flex: 1; padding: 10px 15px; font-size: 0.9rem; {% if selection_round_active %}opacity: 0.5; cursor: not-allowed; background: #374151;{% else %}background: linear-gradient(135deg, #10B981 0%, #059669 100%);{% endif %}">Turn On</button>
+                <button type="submit" name="selection_round_active" value="off" class="btn-submit"
+                    {% if not selection_round_active %}disabled{% endif %}
+                    style="margin: 0; flex: 1; padding: 10px 15px; font-size: 0.9rem; {% if not selection_round_active %}opacity: 0.5; cursor: not-allowed; background: #374151;{% else %}background: linear-gradient(135deg, #EF4444 0%, #DC2626 100%);{% endif %}">Turn Off</button>
+            </form>
+        </div>
+
+        <!-- Bidding Configurations Card -->
+        <div style="background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 12px; padding: 20px; display: flex; flex-direction: column; justify-content: space-between; min-height: 180px; box-sizing: border-box;">
+            <div>
+                <h4 style="margin: 0 0 15px 0; color: var(--text-main); font-size: 1.1rem; font-family: var(--font-display); border-bottom: 1px solid var(--glass-border); padding-bottom: 8px;">⚙️ Bidding Configurations</h4>
+                <form method="POST" action="{% url 'settings_auction' %}" style="display: flex; flex-direction: column; gap: 10px; margin: 0;">
+                    {% csrf_token %}
+                    <input type="hidden" name="update_bidding_config" value="1">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <label style="color: var(--text-muted); font-size: 0.85rem;">Min Bid Amount:</label>
+                        <input type="number" name="min_bid" value="{{ min_bid_amount }}" style="width: 100px; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--glass-border); background: var(--glass-bg); color: var(--text-main); font-size: 0.9rem;">
+                    </div>
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <label style="color: var(--text-muted); font-size: 0.85rem;">Bid Time (Seconds):</label>
+                        <input type="number" name="bid_confirmation_duration" value="{{ bid_confirmation_duration }}" style="width: 100px; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--glass-border); background: var(--glass-bg); color: var(--text-main); font-size: 0.9rem;">
+                    </div>
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <label style="color: var(--text-muted); font-size: 0.85rem;">Avg Biddable / Group:</label>
+                        <input type="number" name="avg_biddable_count" value="{{ avg_biddable_count }}" style="width: 100px; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--glass-border); background: var(--glass-bg); color: var(--text-main); font-size: 0.9rem;">
+                    </div>
+                    <button type="submit" class="btn-submit" style="margin-top: 10px; padding: 8px 15px; font-size: 0.85rem; width: 100%;">Save Bidding Configurations</button>
+                </form>
+            </div>
+        </div>
+
+        {% if selection_round_active %}
+        <!-- Round Manager Card -->
+        <div style="background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 12px; padding: 20px; display: flex; flex-direction: column; justify-content: space-between; min-height: 180px; box-sizing: border-box;">
+            <div>
+                <h4 style="margin: 0 0 15px 0; color: var(--text-main); font-size: 1.1rem; font-family: var(--font-display); border-bottom: 1px solid var(--glass-border); padding-bottom: 8px;">🎮 Round Manager</h4>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                    <span style="color: var(--text-muted); font-size: 0.95rem;">Current Turn:</span>
+                    <strong style="font-size: 1.05rem; color: var(--accent-primary-hover);">{{ current_turn_leader_name }}</strong>
+                </div>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                    <span style="color: var(--text-muted); font-size: 0.95rem;">Current Round:</span>
+                    <strong style="font-size: 1.05rem; color: var(--accent-primary-hover);">Round {{ current_round }}</strong>
+                </div>
+            </div>
+            
+            <form method="POST" action="{% url 'settings_auction' %}" style="display: flex; gap: 8px; justify-content: center; margin: 0 0 15px 0;">
+                {% csrf_token %}
+                <input type="hidden" name="manage_rounds" value="1">
+                <button type="submit" name="action" value="advance" class="btn-submit"
+                    style="margin: 0; flex: 1; padding: 8px 12px; font-size: 0.85rem; background: linear-gradient(135deg, #3B82F6 0%, #1D4ED8 100%);">Advance Turn</button>
+                <button type="submit" name="action" value="reset" class="btn-submit"
+                    style="margin: 0; flex: 1; padding: 8px 12px; font-size: 0.85rem; background: linear-gradient(135deg, #6B7280 0%, #374151 100%);"
+                    onclick="return confirm('Are you sure you want to reset rounds to Round 1?');">Reset Turn</button>
+            </form>
+
+            <!-- Leader Draft Order Form -->
+            <form method="POST" action="{% url 'settings_auction' %}"
+                style="border-top: 1px solid var(--card-border); padding-top: 15px; display: flex; flex-direction: column; gap: 12px; align-items: stretch;">
+                {% csrf_token %}
+                <input type="hidden" name="set_leader_order" value="1">
+                <div style="display: flex; flex-direction: column; gap: 8px; text-align: left;">
+                    <label style="color: var(--text-muted); font-size: 0.85rem; font-weight: 500;">Set Leader Draft Order:</label>
+                    <div style="max-height: 200px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 5px;">
+                        {% for leader in leaders_list %}
+                        <div style="display: flex; justify-content: space-between; align-items: center; background: var(--glass-bg); padding: 8px 12px; border-radius: 6px; border: 1px solid var(--glass-border);">
+                            <span style="color: var(--text-main); font-size: 0.9rem;">
+                                {{ leader.first_name|default:leader.username }} 
+                                {% if leader.student.house %}<small style="color: var(--text-muted);">({{ leader.student.house }})</small>{% endif %}
+                            </span>
+                            <input type="number" name="leader_pos_{{ leader.id }}" value="{{ leader.pos }}" min="1" required
+                                style="width: 50px; padding: 4px 6px; border-radius: 4px; border: 1px solid var(--glass-border); background: var(--glass-bg); color: var(--text-main); text-align: center; font-size: 0.85rem; outline: none; margin: 0;">
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                <button type="submit" class="btn-submit" style="margin: 0; padding: 8px 15px; font-size: 0.85rem; width: 100%;">Save Draft Order</button>
+            </form>
+        </div>
+        {% endif %}
+
+    </div>
+    {% else %}
+    <p class="no-grade" style="margin-top: 15px; color: var(--text-muted);">No grade selected yet.</p>
+    {% endif %}
+
+</div>
+
+{% endblock %}

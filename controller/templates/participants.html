@@ -1,116 +1,99 @@
-{% extends 'dashboard.html' %}
+{% extends 'controller/base_controller.html' %}
 {% load static %}
 {% block content %}
 
 <div class="control_panel">
-  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; flex-wrap: wrap; gap: 20px; border-bottom: 1px solid var(--glass-border); padding-bottom: 20px;">
-    <h1 style="margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 2.2rem; background: linear-gradient(135deg, #fff 0%, #a5b4fc 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Participants</h1>
-    
-    <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
-      
-      <!-- Excel Operations Group -->
-      <div style="display: flex; gap: 8px; background: rgba(255, 255, 255, 0.03); border: 1px solid var(--glass-border); padding: 5px; border-radius: 10px; align-items: center; height: 42px; box-sizing: border-box;">
-        <a href="{% url 'export_students_excel' %}" class="btn-action" style="padding: 8px 16px; font-size: 0.85rem; border-radius: 6px; margin: 0; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; height: 32px; box-sizing: border-box; line-height: 1;">
-            📥 Export Excel
-        </a>
-        {% if user.is_superuser or user.is_staff %}
-        <a href="{% url 'export_students_template' %}" style="text-decoration: none; background: transparent; color: var(--text-muted); padding: 8px 14px; border: none; border-radius: 6px; font-size: 0.85rem; font-weight: 500; transition: all 0.2s; display: inline-flex; align-items: center; height: 32px; box-sizing: border-box; line-height: 1;" onmouseover="this.style.color='#fff'" onmouseout="this.style.color='var(--text-muted)'">
-            Get Template
-        </a>
-        
-        <!-- Styled Autosubmitting Import Form -->
-        <form id="importExcelForm" style="display: inline-flex; align-items: center; margin: 0; width: auto;">
-            {% csrf_token %}
-            <label class="custom-file-label" onmouseover="this.style.borderColor='var(--accent-primary)'; this.style.color='#fff'" onmouseout="this.style.borderColor='rgba(255,255,255,0.2)'; this.style.color='var(--text-muted)'>
-                <span id="file-name-display">Upload Excel</span>
-                <input type="file" name="excel_file" accept=".xlsx" required onchange="updateFileNameAndSubmit(this)" style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer;">
-            </label>
-        </form>
-        {% endif %}
-      </div>
+    <div
+        style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; flex-wrap: wrap; gap: 20px; border-bottom: 1px solid var(--glass-border); padding-bottom: 20px;">
+        <h1
+            style="margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 2.2rem; background: linear-gradient(135deg, var(--text-main) 0%, var(--accent-primary-hover) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+            Participants</h1>
 
-      {% if user.is_superuser or user.is_staff %}
-      <!-- Create Student Button -->
-      <button type="button" onclick="openAddStudentModal()" style="background: linear-gradient(135deg, var(--accent-primary) 0%, #4f46e5 100%); border: none; color: #fff; padding: 10px 20px; border-radius: 8px; font-size: 0.9rem; font-weight: 600; cursor: pointer; transition: all 0.2s; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 4px 12px rgba(99, 102, 241, 0.2); height: 42px; box-sizing: border-box;">
-          ➕ Add Student
-      </button>
+        <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
 
-      <!-- Danger Zone Action -->
-      <button class="danger" style="background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.2); color: #EF4444; padding: 10px 18px; border-radius: 8px; font-size: 0.9rem; font-weight: 600; cursor: pointer; transition: all 0.2s; display: inline-flex; align-items: center; gap: 6px; height: 42px; box-sizing: border-box;" onclick="clearAllAssignments()" onmouseover="this.style.background='rgba(239, 68, 68, 0.2)'" onmouseout="this.style.background='rgba(239, 68, 68, 0.1)'">
-          Clear Assignments
-      </button>
-      {% endif %}
-      
+            <!-- Excel Operations Group -->
+            <div
+                style="display: flex; gap: 8px; background: var(--glass-bg); border: 1px solid var(--glass-border); padding: 5px; border-radius: 10px; align-items: center; height: 42px; box-sizing: border-box;">
+                <a href="{% url 'export_students_excel' %}" class="btn-action"
+                    style="padding: 8px 16px; font-size: 0.85rem; border-radius: 6px; margin: 0; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; height: 32px; box-sizing: border-box; line-height: 1;">
+                    📥 Export Excel
+                </a>
+                {% if user.is_superuser or user.is_staff %}
+                <button type="button" onclick="openImportWizard('participants')"
+                    style="background: rgba(99, 102, 241, 0.15); border: 1px solid rgba(99, 102, 241, 0.4); color: var(--accent-primary-hover); padding: 8px 14px; border-radius: 6px; font-size: 0.85rem; font-weight: 600; cursor: pointer; transition: all 0.2s; display: inline-flex; align-items: center; gap: 6px; height: 32px; box-sizing: border-box; line-height: 1;">
+                    📥 Import CSV/Excel
+                </button>
+                {% endif %}
+            </div>
+
+            {% if user.is_superuser or user.is_staff %}
+            <!-- Create Student Button -->
+            <button type="button" onclick="openAddStudentModal()"
+                style="background: linear-gradient(135deg, var(--accent-primary) 0%, #4f46e5 100%); border: none; color: var(--text-main); padding: 10px 20px; border-radius: 8px; font-size: 0.9rem; font-weight: 600; cursor: pointer; transition: all 0.2s; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 4px 12px rgba(99, 102, 241, 0.2); height: 42px; box-sizing: border-box;">
+                ➕ Add Student
+            </button>
+
+            <!-- Danger Zone Action -->
+            <button class="danger"
+                style="background: var(--danger-glow); border: 1px solid var(--danger-glow); color: #EF4444; padding: 10px 18px; border-radius: 8px; font-size: 0.9rem; font-weight: 600; cursor: pointer; transition: all 0.2s; display: inline-flex; align-items: center; gap: 6px; height: 42px; box-sizing: border-box;"
+                onclick="clearAllAssignments()" onmouseover="this.style.background='var(--danger-glow)'"
+                onmouseout="this.style.background='var(--danger-glow)'">
+                Clear Assignments
+            </button>
+            {% endif %}
+
+        </div>
     </div>
-  </div> 
 
-  <input type="text" id="searchInput" onkeyup="filterStudents()" placeholder="Search students by name, adno, house, grade..." style="width: 100%; margin-bottom: 20px;" />
+    <div style="display: flex; gap: 10px; align-items: center; margin-bottom: 15px;">
+        <div class="filter-dropdown-container" style="position: relative; display: inline-block;">
+            <button id="filterDropdownBtn"
+                onclick="document.getElementById('filterDropdownContent').style.display = document.getElementById('filterDropdownContent').style.display === 'none' ? 'block' : 'none'"
+                style="background: var(--glass-bg); border: 1px solid var(--glass-border); padding: 8px 15px; border-radius: 8px; color: var(--text-light); cursor: pointer; display: flex; align-items: center; gap: 8px; transition: all 0.2s;"
+                onmouseover="this.style.background='var(--table-row-hover)'"
+                onmouseout="this.style.background='var(--table-row-hover)'">
+                <span id="filterIndicator" style="font-size: 1.1rem; color: var(--text-muted);">◇</span> Filter By Field
+                <span>▼</span>
+                <span id="clearFiltersIcon" onclick="clearAllFilters(); event.stopPropagation();"
+                    style="display: none; font-size: 1.1rem; margin-left: 6px; padding-left: 10px; border-left: 1px solid var(--glass-border); color: #ef4444; transition: transform 0.2s;"
+                    title="Clear Filters" onmouseover="this.style.transform='scale(1.1)'"
+                    onmouseout="this.style.transform='scale(1)'">✖</span>
+            </button>
+            <div id="filterDropdownContent"
+                style="display: none; position: absolute; top: 100%; left: 0; background: var(--sidebar-bg); backdrop-filter: blur(10px); min-width: 350px; border: 1px solid var(--glass-border); border-radius: 8px; padding: 12px; z-index: 1000; box-shadow: 0 10px 25px rgba(0,0,0,0.5); margin-top: 8px; max-height: 400px; overflow-y: auto;">
+                <div id="filters" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;"></div>
+            </div>
+        </div>
 
-  <div style="max-height: calc(100vh - 350px); overflow: auto; width: 100%; border-radius: 12px; border: 1px solid var(--glass-border); background: rgba(19, 10, 36, 0.4); backdrop-filter: blur(10px);">
-    <table class="styled-table" style="margin: 0; width: 100%; min-width: 1000px;">
-          <thead>
-            <tr>
-              <th>ID</th>
-              <th>Adno</th>
-              <th>Name</th>
-              <th>Father</th>
-              <th>Locality</th>
-              <th>State</th>
-              <th>Village</th>
-              <th>Grade</th> 
-              <th>House</th>
-              <th>Point</th>
-              <th>Bidded Amount</th>
-              {% if user.is_superuser or user.is_staff %}
-              <th style="text-align: center;">Actions</th>
-              {% endif %}
-            </tr>
-          </thead>
-          <tbody>
-            {% for student in student %}
-                <tr>
-                    <td>{{forloop.counter}}</td>
-                    <td>{{student.adno|default:"-"}}</td>
-                    <td>{{student.name|default:"-"}}</td>
-                    <td>{{student.father|default:"-"}}</td>
-                    <td>{{student.locality|default:"-"}}</td>
-                    <td>{{student.state|default:"-"}}</td>
-                    <td>{{student.village|default:"-"}}</td>
-                    <td>{{student.grade|default:"-"}}</td>
-                    <td>{{student.house|default:"-"}}</td>
-                    <td>{{student.point|default:"0"}}</td>
-                    <td>{{student.amount|default:"-"}}</td>
-                    {% if user.is_superuser or user.is_staff %}
-                    <td style="text-align: center;">
-                        <div style="display: flex; gap: 10px; justify-content: center; align-items: center;">
-                            <a href="#" class="edit-student-btn"
-                               data-id="{{ student.id }}"
-                               data-user="{{ student.user_id|default:'' }}"
-                               data-adno="{{ student.adno|default:'' }}"
-                               data-name="{{ student.name|default:'' }}"
-                               data-father="{{ student.father|default:'' }}"
-                               data-section="{{ student.section|default:'' }}"
-                               data-locality="{{ student.locality|default:'' }}"
-                               data-state="{{ student.state|default:'' }}"
-                               data-village="{{ student.village|default:'' }}"
-                               data-grade="{{ student.grade|default:'' }}"
-                               data-scode="{{ student.scode|default:'' }}"
-                               data-house="{{ student.house|default:'' }}"
-                               data-category="{{ student.category|default:'' }}"
-                               data-point="{{ student.point|default:'0' }}"
-                               data-amount="{{ student.amount|default:'' }}"
-                               style="text-decoration: none; font-size: 1.1rem;" title="Edit">✏️</a>
-                            <a href="{% url 'delete_participant' student.id %}" 
-                               style="text-decoration: none; font-size: 1.1rem;" 
-                               onclick="return confirm('Are you sure you want to delete {{student.name}}?');" title="Delete">🗑️</a>
-                        </div>
-                    </td>
-                    {% endif %}
-                </tr>
-            {% endfor %}
-          </tbody>
-      </table>
-  </div>
+        <input type="text" id="live-search-input" class="form-control"
+            placeholder="Search by name, code, or category..." autocomplete="off"
+            style="flex-grow: 1; max-width: 400px; padding: 10px 15px; border-radius: 8px; border: 1px solid var(--glass-border); background: var(--glass-bg); color: var(--text-main); margin-left: auto;" />
+    </div>
+    <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 10px;">Filtering shortcuts:
+        ("<strong>,</strong>" for OR), ("<strong>+</strong>" for AND), for column based filtering
+        ("<strong>column_name</strong>"<strong>:</strong>"<strong>value_to_filter</strong>")</p>
+
+    <div class="card-grid" id="studentsCardGrid">
+        <!-- Universal Skeletons -->
+        {% for i in "1234567890" %}
+        <div class="card skeleton skeleton-card">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <div class="skeleton-text-line" style="width: 55%; height: 18px;"></div>
+                <div class="skeleton-text-line" style="width: 20%; height: 18px;"></div>
+            </div>
+            <div style="display: flex; gap: 6px; margin-top: 6px;">
+                <div class="skeleton-text-line" style="width: 25%; height: 16px; border-radius: 12px;"></div>
+                <div class="skeleton-text-line" style="width: 20%; height: 16px; border-radius: 12px;"></div>
+                <div class="skeleton-text-line" style="width: 20%; height: 16px; border-radius: 12px;"></div>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px;">
+                <div class="skeleton-text-line" style="height: 38px; border-radius: 6px;"></div>
+                <div class="skeleton-text-line" style="height: 38px; border-radius: 6px;"></div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
 
 </div>
 
@@ -123,10 +106,10 @@
             {% csrf_token %}
             <div class="form-grid">
                 {% for field in form %}
-                    <div class="form-group">
-                        <label>{{ field.label }}:</label>
-                        {{ field }}
-                    </div>
+                <div class="form-group">
+                    <label>{{ field.label }}:</label>
+                    {{ field }}
+                </div>
                 {% endfor %}
             </div>
             <button type="submit" style="margin-top: 15px;">Save Student</button>
@@ -142,13 +125,13 @@
         <h2>Edit Student</h2>
         <form id="editStudentForm" action="" method="post">
             {% csrf_token %}
-            
+
             <div class="form-grid">
                 <div class="form-group">
                     <label>User:</label>
                     <select name="user" id="edit_student_user">
                         {% for val, label in form.user.field.choices %}
-                            <option value="{{ val }}">{{ label }}</option>
+                        <option value="{{ val }}">{{ label }}</option>
                         {% endfor %}
                     </select>
                 </div>
@@ -157,255 +140,490 @@
                     <label>Admission No (Adno):</label>
                     <input type="text" name="adno" id="edit_student_adno" required>
                 </div>
-                
+
                 <div class="form-group">
                     <label>Name:</label>
                     <input type="text" name="name" id="edit_student_name" required>
                 </div>
-                
+
                 <div class="form-group">
                     <label>Father's Name:</label>
                     <input type="text" name="father" id="edit_student_father">
                 </div>
-                
+
                 <div class="form-group">
                     <label>Section:</label>
                     <select name="section" id="edit_student_section">
                         {% for val, label in form.section.field.choices %}
-                            <option value="{{ val }}">{{ label }}</option>
+                        <option value="{{ val }}">{{ label }}</option>
                         {% endfor %}
                     </select>
                 </div>
-                
+
                 <div class="form-group">
                     <label>Locality:</label>
                     <input type="text" name="locality" id="edit_student_locality">
                 </div>
-                
+
                 <div class="form-group">
                     <label>State:</label>
                     <input type="text" name="state" id="edit_student_state">
                 </div>
-                
+
                 <div class="form-group">
                     <label>Village:</label>
                     <input type="text" name="village" id="edit_student_village">
                 </div>
-                
+
                 <div class="form-group">
                     <label>Grade:</label>
                     <input type="text" name="grade" id="edit_student_grade">
                 </div>
-                
+
                 <div class="form-group">
-                    <label>SCode:</label>
-                    <input type="text" name="scode" id="edit_student_scode">
+                    <label>Chest Number:</label>
+                    <input type="text" name="chest_number" id="edit_student_chest_number">
                 </div>
-                
+
                 <div class="form-group">
                     <label>House:</label>
                     <input type="text" name="house" id="edit_student_house">
                 </div>
-                
+
                 <div class="form-group">
                     <label>Category:</label>
                     <select name="category" id="edit_student_category">
                         {% for val, label in form.category.field.choices %}
-                            <option value="{{ val }}">{{ label }}</option>
+                        <option value="{{ val }}">{{ label }}</option>
                         {% endfor %}
                     </select>
                 </div>
-                
+
                 <div class="form-group">
                     <label>Point:</label>
                     <input type="number" name="point" id="edit_student_point">
                 </div>
-                
+
                 <div class="form-group">
                     <label>Bidded Amount (rs):</label>
                     <input type="number" name="amount" id="edit_student_amount">
                 </div>
             </div>
-            
+
             <button type="submit" style="margin-top: 15px;">Save Changes</button>
         </form>
     </div>
 </div>
 
 <script>
-function clearAllAssignments() {
-    if (!confirm("Are you sure you want to clear house assignments for all students?")) return;
+    function clearAllAssignments() {
+        if (!confirm("Are you sure you want to clear house assignments for all students?")) return;
 
-    fetch("{% url 'clear_house_assignments' %}", {
-        method: "POST",
-        headers: {
-            "X-CSRFToken": "{{ csrf_token }}",
-            "Content-Type": "application/x-www-form-urlencoded"
-        }
-    })
-    .then(res => res.json())
-    .then(data => {
-        if (data.success) {
-            location.reload();
-        } else {
-            alert("Error clearing data.");
-        }
-    });
-}
-
-function filterStudents() {
-    const input = document.getElementById("searchInput").value.toLowerCase();
-    const rows = document.querySelectorAll(".styled-table tbody tr");
-    rows.forEach(row => {
-        const text = row.textContent.toLowerCase();
-        row.style.display = text.includes(input) ? "" : "none";
-    });
-}
-
-function getCSRFToken() {
-    const csrfInput = document.querySelector('[name=csrfmiddlewaretoken]');
-    if (csrfInput) return csrfInput.value;
-    return '';
-}
-
-// Modals management
-function openAddStudentModal() {
-    document.getElementById('addStudentModal').style.display = 'block';
-    document.getElementById('blur-overlay').style.display = 'block';
-}
-
-function closeAddStudentModal() {
-    document.getElementById('addStudentModal').style.display = 'none';
-    document.getElementById('blur-overlay').style.display = 'none';
-    document.getElementById('responseMessage').textContent = '';
-}
-
-function closeEditStudentModal() {
-    document.getElementById('editStudentModal').style.display = 'none';
-    document.getElementById('blur-overlay').style.display = 'none';
-}
-
-// Submit Create Student via AJAX
-const createStudentForm = document.getElementById('createStudentForm');
-if (createStudentForm) {
-    createStudentForm.addEventListener('submit', function(e) {
-        e.preventDefault();
-        const formData = new FormData(this);
-        fetch("{% url 'add_student' %}", {
+        fetch("{% url 'clear_house_assignments' %}", {
             method: "POST",
             headers: {
-                'X-CSRFToken': getCSRFToken()
-            },
-            body: formData
+                "X-CSRFToken": "{{ csrf_token }}",
+                "Content-Type": "application/x-www-form-urlencoded"
+            }
         })
-        .then(res => res.json())
-        .then(data => {
-            const respMsg = document.getElementById('responseMessage');
-            respMsg.textContent = data.message;
-            if (data.success) {
-                this.reset();
-                setTimeout(() => {
-                    closeAddStudentModal();
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
                     location.reload();
-                }, 1000);
+                } else {
+                    alert("Error clearing data.");
+                }
+            });
+    }
+
+    let masterData = [];
+    let canEditMaster = false;
+
+    // Escape HTML helper
+    function escapeHtml(str) {
+        if (str === null || str === undefined) return '';
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    }
+
+    // Render items using DocumentFragment
+    function renderItems(dataArray) {
+        const container = document.getElementById("studentsCardGrid");
+        if (!container) return;
+        container.innerHTML = "";
+        const fragment = document.createDocumentFragment();
+        const csrfToken = getCSRFToken();
+
+        if (!dataArray || dataArray.length === 0) {
+            const emptyDiv = document.createElement('div');
+            emptyDiv.className = 'card';
+            emptyDiv.style.cssText = 'grid-column: 1 / -1; text-align: center; padding: 40px; background: var(--glass-bg);';
+            emptyDiv.innerHTML = '<p style="color: var(--text-muted); margin-bottom: 0;">No students found.</p>';
+            fragment.appendChild(emptyDiv);
+            container.appendChild(fragment);
+            return;
+        }
+
+        dataArray.forEach(student => {
+            const card = document.createElement('div');
+            card.className = 'card student-card';
+            card.dataset.name = student.name || '';
+            card.dataset.adno = student.adno || '';
+            card.dataset.house = student.house || '';
+            card.dataset.category = student.category || '';
+            card.dataset.grade = student.grade || '';
+            card.dataset.section = student.section || '';
+            card.dataset.father = student.father || '';
+            card.dataset.point = student.point !== undefined && student.point !== null ? student.point : '0';
+            card.dataset.amount = student.amount !== undefined && student.amount !== null ? student.amount : '';
+
+            let badgesHtml = '';
+            if (student.chest_number) badgesHtml += `<span class="badge" style="background: rgba(99, 102, 241, 0.2); color: #a5b4fc; border: 1px solid rgba(99, 102, 241, 0.4); font-weight: 700;">Chest: ${escapeHtml(student.chest_number)}</span>`;
+            if (student.house) badgesHtml += `<span class="badge info">${escapeHtml(student.house)}</span>`;
+            if (student.category) badgesHtml += `<span class="badge success">${escapeHtml(student.category)}</span>`;
+            if (student.grade) badgesHtml += `<span class="badge warning">Gr: ${escapeHtml(student.grade)}</span>`;
+            if (student.section) badgesHtml += `<span class="badge danger">Sec: ${escapeHtml(student.section)}</span>`;
+
+            let footerHtml = '';
+            if (canEditMaster) {
+                footerHtml = `
+                <div class="card-footer">
+                    <button class="secondary edit-student-btn" style="padding: 5px 12px; font-size: 0.8rem; height: auto;"
+                        data-id="${student.id}" data-user="${student.user_id || ''}"
+                        data-adno="${escapeHtml(student.adno)}" data-name="${escapeHtml(student.name)}"
+                        data-father="${escapeHtml(student.father)}" data-section="${escapeHtml(student.section)}"
+                        data-locality="${escapeHtml(student.locality)}" data-state="${escapeHtml(student.state)}"
+                        data-village="${escapeHtml(student.village)}" data-grade="${escapeHtml(student.grade)}"
+                        data-chest_number="${escapeHtml(student.chest_number || '')}" data-house="${escapeHtml(student.house_raw || student.house)}"
+                        data-category="${student.category_id || ''}" data-point="${student.point || '0'}"
+                        data-amount="${student.amount || ''}">
+                        Edit
+                    </button>
+                    <form method="POST" action="/delete-participant/${student.id}/" style="margin:0; display:inline;"
+                        onsubmit="return confirm('Are you sure you want to delete ${escapeHtml(student.name)}?');">
+                        <input type="hidden" name="csrfmiddlewaretoken" value="${csrfToken}">
+                        <button type="submit" class="btn-danger" style="padding: 5px 12px; font-size: 0.8rem; height: auto;">Delete</button>
+                    </form>
+                </div>
+                `;
             }
+
+            card.innerHTML = `
+                <div class="card-header">
+                    <h3 title="${escapeHtml(student.name)}">${escapeHtml(student.name || "-")}</h3>
+                    <span class="badge" style="background: var(--glass-bg); color: var(--text-light); font-size: 0.75rem; padding: 2px 6px;">${escapeHtml(student.adno || "-")}</span>
+                </div>
+                <div class="card-body">
+                    <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+                        ${badgesHtml}
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 0.82rem;">
+                        <div style="background: var(--glass-bg); padding: 6px 10px; border-radius: 6px; border: 1px solid var(--glass-border);">
+                            <span style="color: var(--text-muted); display: block; font-size: 0.68rem; text-transform: uppercase; font-weight: 600;">Points</span>
+                            <strong style="color: var(--text-main);">${escapeHtml(student.point || "0")}</strong>
+                        </div>
+                        <div style="background: var(--glass-bg); padding: 6px 10px; border-radius: 6px; border: 1px solid var(--glass-border);">
+                            <span style="color: var(--text-muted); display: block; font-size: 0.68rem; text-transform: uppercase; font-weight: 600;">Bidded</span>
+                            <strong style="color: var(--text-main);">${student.amount !== '' ? escapeHtml(student.amount) : "-"}</strong>
+                        </div>
+                    </div>
+                </div>
+                ${footerHtml}
+            `;
+
+            fragment.appendChild(card);
         });
-    });
-}
 
-// Autosubmit and update filename
-function updateFileNameAndSubmit(input) {
-    if (input.files && input.files[0]) {
-        const display = document.getElementById("file-name-display");
-        display.textContent = "Uploading: " + input.files[0].name;
-        display.style.color = "#10B981";
-        
-        const form = document.getElementById("importExcelForm");
-        const formData = new FormData(form);
-        
-        const label = input.closest('label');
-        label.style.pointerEvents = 'none';
-        label.style.opacity = '0.7';
+        container.appendChild(fragment);
+        bindEditButtons();
+    }
 
-        fetch("{% url 'import_students' %}", {
-            method: "POST",
-            headers: {
-                'X-CSRFToken': getCSRFToken()
-            },
-            body: formData
-        })
-        .then(res => res.json())
-        .then(data => {
-            alert(data.message);
-            if (data.success) {
-                location.reload();
-            } else {
-                display.textContent = "Upload Excel";
-                display.style.color = "var(--text-muted)";
-                label.style.pointerEvents = 'auto';
-                label.style.opacity = '1';
-                form.reset();
+    // Builder callback for initial fetch
+    function buildParticipantUI(data, fragment) {
+        masterData = data.participants || [];
+        canEditMaster = data.can_edit;
+        renderItems(masterData);
+        buildFilters();
+    }
+
+    // Auto-generate dropdown filters based on masterData
+    function buildFilters() {
+        const filtersContainer = document.getElementById("filters");
+        if (!filtersContainer) return;
+        filtersContainer.innerHTML = '';
+
+        const filterFields = [
+            { key: "house", label: "House" },
+            { key: "category", label: "Category" },
+            { key: "grade", label: "Grade" },
+            { key: "section", label: "Section" }
+        ];
+
+        filterFields.forEach(f => {
+            const values = new Set();
+            masterData.forEach(item => {
+                const val = (item[f.key] || '').toString().trim();
+                if (val && val !== "-" && val !== "None") {
+                    values.add(val);
+                }
+            });
+
+            if (values.size > 0) {
+                const select = document.createElement("select");
+                select.style.width = "100%";
+                select.style.padding = "6px 10px";
+                select.style.background = "var(--input-bg)";
+                select.style.color = "var(--text-main)";
+                select.style.border = "1px solid var(--glass-border)";
+                select.style.borderRadius = "6px";
+                select.className = "dropdown-filter";
+                select.dataset.field = f.key;
+
+                select.innerHTML = `<option value="">-- All ${f.label}s --</option>`;
+                Array.from(values).sort().forEach(v => {
+                    select.innerHTML += `<option value="${v.toLowerCase()}">${escapeHtml(v)}</option>`;
+                });
+
+                select.addEventListener("change", applyDropdownFilters);
+
+                const wrapper = document.createElement("div");
+                wrapper.appendChild(select);
+                filtersContainer.appendChild(wrapper);
             }
-        })
-        .catch(err => {
-            alert("Error importing file.");
-            display.textContent = "Upload Excel";
-            display.style.color = "var(--text-muted)";
-            label.style.pointerEvents = 'auto';
-            label.style.opacity = '1';
-            form.reset();
         });
     }
-}
 
-// Bind Edit Buttons click
-document.querySelectorAll('.edit-student-btn').forEach(btn => {
-    btn.addEventListener('click', function(e) {
-        e.preventDefault();
-        
-        const stud = {
-            id: this.dataset.id,
-            user: this.dataset.user,
-            adno: this.dataset.adno,
-            name: this.dataset.name,
-            father: this.dataset.father,
-            section: this.dataset.section,
-            locality: this.dataset.locality,
-            state: this.dataset.state,
-            village: this.dataset.village,
-            grade: this.dataset.grade,
-            scode: this.dataset.scode,
-            house: this.dataset.house,
-            category: this.dataset.category,
-            point: this.dataset.point,
-            amount: this.dataset.amount
-        };
+    function applyDropdownFilters() {
+        filterTable();
+    }
 
-        openEditStudentModal(stud);
+    function clearAllFilters() {
+        document.querySelectorAll(".dropdown-filter").forEach(sel => sel.value = "");
+        const liveSearchInput = document.getElementById("live-search-input");
+        if (liveSearchInput) liveSearchInput.value = "";
+        filterTable();
+    }
+
+    function filterTable() {
+        const liveSearchInput = (document.getElementById("live-search-input")?.value || "").toLowerCase().trim();
+        const selects = document.querySelectorAll(".dropdown-filter");
+
+        // Build active dropdown filters
+        const activeFilters = [];
+        selects.forEach(sel => {
+            if (sel.value) {
+                activeFilters.push({
+                    field: sel.dataset.field,
+                    val: sel.value.toLowerCase().trim()
+                });
+            }
+        });
+
+        // Manage UI icons safely
+        const clearFiltersIcon = document.getElementById("clearFiltersIcon");
+        const filterIndicator = document.getElementById("filterIndicator");
+
+        const anyFilterActive = (liveSearchInput.length > 0 || activeFilters.length > 0);
+        if (clearFiltersIcon) clearFiltersIcon.style.display = anyFilterActive ? "inline-block" : "none";
+        if (filterIndicator) {
+            filterIndicator.style.color = anyFilterActive ? "var(--accent-primary)" : "var(--text-muted)";
+            filterIndicator.textContent = anyFilterActive ? "◆" : "◇";
+        }
+
+        const filteredData = masterData.filter(item => {
+            // 1. Check dropdown filters
+            for (let filter of activeFilters) {
+                const itemVal = (item[filter.field] || "").toString().toLowerCase().trim();
+                if (itemVal !== filter.val) {
+                    return false;
+                }
+            }
+
+            // 2. Check search input
+            if (liveSearchInput !== '') {
+                const searchableText = `${item.name || ''} ${item.adno || ''} ${item.house || ''} ${item.category || ''} ${item.section || ''} ${item.grade || ''} ${item.father || ''}`.toLowerCase();
+                if (!searchableText.includes(liveSearchInput)) {
+                    return false;
+                }
+            }
+
+            return true;
+        });
+
+        renderItems(filteredData);
+    }
+
+    function getCSRFToken() {
+        const csrfInput = document.querySelector('[name=csrfmiddlewaretoken]');
+        if (csrfInput) return csrfInput.value;
+        return '';
+    }
+
+    // Modals management
+    function openAddStudentModal() {
+        document.getElementById('addStudentModal').style.display = 'block';
+        document.getElementById('blur-overlay').style.display = 'block';
+    }
+
+    function closeAddStudentModal() {
+        document.getElementById('addStudentModal').style.display = 'none';
+        document.getElementById('blur-overlay').style.display = 'none';
+        document.getElementById('responseMessage').textContent = '';
+    }
+
+    function closeEditStudentModal() {
+        document.getElementById('editStudentModal').style.display = 'none';
+        document.getElementById('blur-overlay').style.display = 'none';
+    }
+
+    // Submit Create Student via AJAX
+    const createStudentForm = document.getElementById('createStudentForm');
+    if (createStudentForm) {
+        createStudentForm.addEventListener('submit', function (e) {
+            e.preventDefault();
+            const formData = new FormData(this);
+            fetch("{% url 'add_student' %}", {
+                method: "POST",
+                headers: {
+                    'X-CSRFToken': getCSRFToken()
+                },
+                body: formData
+            })
+                .then(res => res.json())
+                .then(data => {
+                    const respMsg = document.getElementById('responseMessage');
+                    respMsg.textContent = data.message;
+                    if (data.success) {
+                        this.reset();
+                        setTimeout(() => {
+                            closeAddStudentModal();
+                            location.reload();
+                        }, 1000);
+                    }
+                });
+        });
+    }
+
+    // Autosubmit and update filename
+    function updateFileNameAndSubmit(input) {
+        if (input.files && input.files[0]) {
+            const display = document.getElementById("file-name-display");
+            display.textContent = "Uploading: " + input.files[0].name;
+            display.style.color = "#10B981";
+
+            const form = document.getElementById("importExcelForm");
+            const formData = new FormData(form);
+
+            const label = input.closest('label');
+            label.style.pointerEvents = 'none';
+            label.style.opacity = '0.7';
+
+            fetch("{% url 'import_students' %}", {
+                method: "POST",
+                headers: {
+                    'X-CSRFToken': getCSRFToken()
+                },
+                body: formData
+            })
+                .then(res => res.json())
+                .then(data => {
+                    alert(data.message);
+                    if (data.success) {
+                        location.reload();
+                    } else {
+                        display.textContent = "Upload Excel";
+                        display.style.color = "var(--text-muted)";
+                        label.style.pointerEvents = 'auto';
+                        label.style.opacity = '1';
+                        form.reset();
+                    }
+                })
+                .catch(err => {
+                    alert("Error importing file.");
+                    display.textContent = "Upload Excel";
+                    display.style.color = "var(--text-muted)";
+                    label.style.pointerEvents = 'auto';
+                    label.style.opacity = '1';
+                    form.reset();
+                });
+        }
+    }
+
+    // Bind Edit Buttons click
+    function bindEditButtons() {
+        document.querySelectorAll('.edit-student-btn').forEach(btn => {
+            btn.addEventListener('click', function (e) {
+                e.preventDefault();
+
+                const stud = {
+                    id: this.dataset.id,
+                    user: this.dataset.user,
+                    adno: this.dataset.adno,
+                    name: this.dataset.name,
+                    father: this.dataset.father,
+                    section: this.dataset.section,
+                    locality: this.dataset.locality,
+                    state: this.dataset.state,
+                    village: this.dataset.village,
+                    grade: this.dataset.grade,
+                    chest_number: this.dataset.chest_number,
+                    house: this.dataset.house,
+                    category: this.dataset.category,
+                    point: this.dataset.point,
+                    amount: this.dataset.amount
+                };
+
+                openEditStudentModal(stud);
+            });
+        });
+    }
+
+    function openEditStudentModal(stud) {
+        document.getElementById('editStudentForm').action = `/student/edit/${stud.id}/`;
+
+        document.getElementById('edit_student_user').value = stud.user;
+        document.getElementById('edit_student_adno').value = stud.adno;
+        document.getElementById('edit_student_name').value = stud.name;
+        document.getElementById('edit_student_father').value = stud.father;
+        document.getElementById('edit_student_section').value = stud.section;
+        document.getElementById('edit_student_locality').value = stud.locality;
+        document.getElementById('edit_student_state').value = stud.state;
+        document.getElementById('edit_student_village').value = stud.village;
+        document.getElementById('edit_student_grade').value = stud.grade;
+        document.getElementById('edit_student_chest_number').value = stud.chest_number || '';
+        document.getElementById('edit_student_house').value = stud.house;
+        document.getElementById('edit_student_category').value = stud.category;
+        document.getElementById('edit_student_point').value = stud.point;
+        document.getElementById('edit_student_amount').value = stud.amount || '';
+
+        document.getElementById('editStudentModal').style.display = 'block';
+        document.getElementById('blur-overlay').style.display = 'block';
+    }
+
+    // Load participants asynchronously and set up live search
+    document.addEventListener('DOMContentLoaded', function () {
+        const liveInput = document.getElementById('live-search-input');
+        if (liveInput) {
+            liveInput.addEventListener('input', function (e) {
+                const query = e.target.value.toLowerCase().trim();
+
+                // Filter the master array
+                const filteredData = masterData.filter(item => {
+                    const searchableText = `${item.name || ''} ${item.adno || ''} ${item.house || ''} ${item.category || ''} ${item.section || ''} ${item.grade || ''} ${item.father || ''}`.toLowerCase();
+                    return searchableText.includes(query);
+                });
+
+                // Re-render the container with the filtered data
+                renderItems(filteredData);
+            });
+        }
+
+        fetchAndRender("{% url 'api_get_participants' %}", "studentsCardGrid", buildParticipantUI);
     });
-});
-
-function openEditStudentModal(stud) {
-    document.getElementById('editStudentForm').action = `/student/edit/${stud.id}/`;
-    
-    document.getElementById('edit_student_user').value = stud.user;
-    document.getElementById('edit_student_adno').value = stud.adno;
-    document.getElementById('edit_student_name').value = stud.name;
-    document.getElementById('edit_student_father').value = stud.father;
-    document.getElementById('edit_student_section').value = stud.section;
-    document.getElementById('edit_student_locality').value = stud.locality;
-    document.getElementById('edit_student_state').value = stud.state;
-    document.getElementById('edit_student_village').value = stud.village;
-    document.getElementById('edit_student_grade').value = stud.grade;
-    document.getElementById('edit_student_scode').value = stud.scode;
-    document.getElementById('edit_student_house').value = stud.house;
-    document.getElementById('edit_student_category').value = stud.category;
-    document.getElementById('edit_student_point').value = stud.point;
-    document.getElementById('edit_student_amount').value = stud.amount || '';
-
-    document.getElementById('editStudentModal').style.display = 'block';
-    document.getElementById('blur-overlay').style.display = 'block';
-}
 </script>
 
 {% endblock %}

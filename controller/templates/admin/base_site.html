@@ -1,0 +1,17 @@
+{% extends "admin/base.html" %}
+
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | {{ site_title|default:'Django site admin' }}{% endblock %}
+
+{% block branding %}
+<div id="site-name">
+  <a href="{% url 'admin:index' %}">
+    {% if request.user.is_superuser %}
+      Global Superadmin Portal
+    {% else %}
+      {{ ACTIVE_FEST.name }} Manager Dashboard
+    {% endif %}
+  </a>
+</div>
+{% endblock %}
+
+{% block nav-global %}{% endblock %}

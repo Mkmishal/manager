@@ -1,0 +1,703 @@
+{% extends 'settings_templates/base_settings.html' %}
+{% block settings_content %}
+
+<!-- Participation Rule Builder Two-Pane UI -->
+<div class="dashboard-contents-container" style="grid-column: 1 / -1; margin-top: 10px;">
+    
+    <!-- Top Header -->
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid var(--glass-border); padding-bottom: 15px; flex-wrap: wrap; gap: 12px;">
+        <div>
+            <h3 style="font-family: var(--font-display); font-size: 1.35rem; font-weight: 700; color: var(--text-main); margin: 0; display: flex; align-items: center; gap: 10px;">
+                <span>🎯</span> Participation Rule Builder
+            </h3>
+            <p style="color: var(--text-muted); font-size: 0.88rem; margin: 4px 0 0 0;">
+                Define hard registration limits and soft dashboard quotas using smart program buckets.
+            </p>
+        </div>
+        <div style="display: flex; gap: 10px; align-items: center;">
+            <button type="button" class="secondary" onclick="handleResetRuleForm()" style="width: auto; padding: 8px 16px; font-size: 0.88rem; height: auto; margin: 0; display: inline-flex; align-items: center; gap: 6px;">
+                <span>✨</span> New Rule
+            </button>
+        </div>
+    </div>
+
+    <!-- Main Two-Pane Split Layout -->
+    <div class="rule-builder-split-grid" style="display: grid; grid-template-columns: 380px 1fr; gap: 24px; align-items: start;">
+        
+        <!-- LEFT PANE: Rule Details Form & Active Rules -->
+        <div style="display: flex; flex-direction: column; gap: 20px;">
+            
+            <!-- Rule Form Card -->
+            <div class="card" style="padding: 22px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 14px; margin: 0;">
+                <div class="card-header" style="margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--glass-border);">
+                    <h4 id="builder-form-title" style="margin: 0; font-size: 1.1rem; color: var(--text-main); display: flex; align-items: center; gap: 8px;">
+                        <span>📝</span> <span id="formTitleText">Create Participation Rule</span>
+                    </h4>
+                </div>
+                
+                <form id="participationRuleForm" onsubmit="event.preventDefault(); handleSaveRule();" style="display: flex; flex-direction: column; gap: 14px;">
+                    <input type="hidden" id="ruleIdInput" value="">
+                    
+                    <!-- Rule Name -->
+                    <div>
+                        <label style="display: block; margin-bottom: 6px; font-size: 0.82rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;">Rule Name *</label>
+                        <input type="text" id="ruleNameInput" required placeholder="e.g. Stage Programs Limit"
+                            style="width: 100%; box-sizing: border-box; padding: 10px 14px; background: rgba(15, 23, 42, 0.6); border: 1px solid var(--glass-border); color: var(--text-main); border-radius: 8px; font-size: 0.95rem; outline: none;">
+                    </div>
+
+                    <!-- Scope -->
+                    <div>
+                        <label style="display: block; margin-bottom: 6px; font-size: 0.82rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;">Scope *</label>
+                        <select id="ruleScopeInput" required class="form-select"
+                            style="width: 100%; box-sizing: border-box; padding: 10px 14px; background: rgba(15, 23, 42, 0.6); border: 1px solid var(--glass-border); color: var(--text-main); border-radius: 8px; font-size: 0.95rem; outline: none;">
+                            <option value="Student">Student (Per Individual Student)</option>
+                            <option value="House">House (Per Entire House)</option>
+                        </select>
+                    </div>
+
+                    <!-- Min & Max Grid -->
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                        <div>
+                            <label style="display: block; margin-bottom: 6px; font-size: 0.8rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;">Min Allowed</label>
+                            <input type="number" id="ruleMinAllowedInput" min="0" value="0"
+                                style="width: 100%; box-sizing: border-box; padding: 10px 12px; background: rgba(15, 23, 42, 0.6); border: 1px solid var(--glass-border); color: var(--text-main); border-radius: 8px; font-size: 0.95rem; outline: none;">
+                            <small style="color: var(--text-muted); font-size: 0.72rem; display: block; margin-top: 4px;">Soft dashboard check</small>
+                        </div>
+                        <div>
+                            <label style="display: block; margin-bottom: 6px; font-size: 0.8rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;">Max Allowed *</label>
+                            <input type="number" id="ruleMaxAllowedInput" min="1" value="1" required
+                                style="width: 100%; box-sizing: border-box; padding: 10px 12px; background: rgba(15, 23, 42, 0.6); border: 1px solid var(--glass-border); color: var(--text-main); border-radius: 8px; font-size: 0.95rem; outline: none;">
+                            <small style="color: var(--text-muted); font-size: 0.72rem; display: block; margin-top: 4px;">Hard blocking limit</small>
+                        </div>
+                    </div>
+
+                    <!-- Live Bucket Counter Pill -->
+                    <div style="background: rgba(99, 102, 241, 0.1); border: 1px dashed rgba(99, 102, 241, 0.3); padding: 10px 14px; border-radius: 8px; display: flex; align-items: center; justify-content: space-between;">
+                        <span style="font-size: 0.85rem; color: var(--text-muted);">Bucket Selection:</span>
+                        <span id="selectedCountDisplay" class="badge info" style="font-size: 0.85rem; font-weight: 600;">0 Programs Selected</span>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div style="display: flex; gap: 10px; margin-top: 6px;">
+                        <button type="submit" id="saveRuleBtn" class="btn-primary" style="flex: 1; padding: 11px; font-size: 0.95rem; font-weight: 600; border-radius: 8px; display: flex; align-items: center; justify-content: center; gap: 6px; height: auto; margin: 0; background: linear-gradient(135deg, var(--accent-primary) 0%, #4f46e5 100%);">
+                            <span>💾</span> <span id="saveBtnText">Save Rule</span>
+                        </button>
+                        <button type="button" onclick="handleResetRuleForm()" class="secondary" style="padding: 11px 16px; border-radius: 8px; font-size: 0.9rem; margin: 0; width: auto; height: auto;">
+                            Clear
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Existing Rules List Card -->
+            <div class="card" style="padding: 20px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 14px; margin: 0; height: auto; min-height: auto;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--glass-border);">
+                    <h4 style="margin: 0; font-size: 1.05rem; color: var(--text-main); display: flex; align-items: center; gap: 8px;">
+                        <span>📜</span> Configured Rules (<span id="totalRulesCount">{{ rules|length }}</span>)
+                    </h4>
+                </div>
+
+                <div id="rulesListContainer" style="display: flex; flex-direction: column; gap: 10px; height: auto;">
+                    {% for rule in rules %}
+                    <div class="rule-item-card card" id="rule-card-{{ rule.id }}" style="padding: 12px 14px; background: rgba(15, 23, 42, 0.4); border: 1px solid var(--glass-border); border-radius: 10px; margin: 0; transition: all 0.2s;">
+                        <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
+                            <div style="flex: 1;">
+                                <h5 style="margin: 0 0 5px 0; font-size: 0.95rem; color: #fff; font-weight: 600;">{{ rule.name }}</h5>
+                                <div style="display: flex; flex-wrap: wrap; gap: 5px; align-items: center;">
+                                    <span class="badge {% if rule.scope == 'Student' %}info{% else %}warning{% endif %}" style="font-size: 0.72rem; padding: 2px 7px;">{{ rule.scope }}</span>
+                                    <span class="badge success" style="font-size: 0.72rem; padding: 2px 7px;">Max: {{ rule.max_allowed }}</span>
+                                    {% if rule.min_allowed > 0 %}
+                                    <span class="badge" style="background: rgba(255,255,255,0.08); font-size: 0.72rem; padding: 2px 7px;">Min: {{ rule.min_allowed }}</span>
+                                    {% endif %}
+                                    <span class="badge" style="background: rgba(99, 102, 241, 0.15); color: #818cf8; font-size: 0.72rem; padding: 2px 7px;">
+                                        {{ rule.programs.count }} Prog{{ rule.programs.count|pluralize }}
+                                    </span>
+                                </div>
+                            </div>
+                            <div style="display: flex; gap: 6px; align-items: center;">
+                                <button type="button" class="secondary" style="padding: 5px 9px; font-size: 0.8rem; margin: 0; height: auto; border-radius: 6px; width: auto;"
+                                    onclick="editRuleFromData({{ rule.id }}, '{{ rule.name|escapejs }}', '{{ rule.scope }}', {{ rule.min_allowed }}, {{ rule.max_allowed }}, [{% for p in rule.programs.all %}{{ p.id }}{% if not forloop.last %},{% endif %}{% endfor %}])"
+                                    title="Edit Rule">
+                                    ✏️
+                                </button>
+                                <button type="button" class="btn-danger" style="padding: 5px 9px; font-size: 0.8rem; margin: 0; height: auto; border-radius: 6px; width: auto;"
+                                    onclick="deleteRuleAjax({{ rule.id }}, '{{ rule.name|escapejs }}')"
+                                    title="Delete Rule">
+                                    🗑️
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div id="noRulesMsg" style="text-align: center; padding: 25px; color: var(--text-muted); font-size: 0.88rem;">
+                        No participation rules created yet.
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+        </div>
+
+        <!-- RIGHT PANE: Smart Bucket Selector -->
+        <div class="card" style="padding: 22px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 14px; display: flex; flex-direction: column; min-height: 600px; margin: 0;">
+            
+            <!-- Right Pane Header -->
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--glass-border); flex-wrap: wrap; gap: 10px;">
+                <div>
+                    <h4 style="margin: 0; font-size: 1.15rem; color: var(--text-main); display: flex; align-items: center; gap: 8px;">
+                        <span>📦</span> Smart Bucket Program Selector
+                    </h4>
+                    <p style="color: var(--text-muted); font-size: 0.82rem; margin: 2px 0 0 0;">
+                        Filter programs below and select checkboxes to link them to this rule's bucket.
+                    </p>
+                </div>
+                <div style="display: flex; gap: 8px; align-items: center;">
+                    <span id="rightPaneCounterBadge" class="badge info" style="font-size: 0.85rem; padding: 4px 10px;">
+                        0 / {{ all_programs|length }} Selected
+                    </span>
+                </div>
+            </div>
+
+            <!-- Filter Bar (Matches Program Page Filter Design) -->
+            <div style="display: flex; gap: 10px; align-items: center; margin-bottom: 12px; flex-wrap: wrap;">
+                <div class="filter-dropdown-container" style="position: relative; display: inline-block;">
+                    <button id="filterDropdownBtn" type="button"
+                        onclick="document.getElementById('filterDropdownContent').style.display = document.getElementById('filterDropdownContent').style.display === 'none' ? 'block' : 'none'"
+                        style="background: var(--glass-bg); border: 1px solid var(--glass-border); padding: 8px 15px; border-radius: 8px; color: var(--text-light); cursor: pointer; display: flex; align-items: center; gap: 8px; transition: all 0.2s;"
+                        onmouseover="this.style.background='var(--table-row-hover)'"
+                        onmouseout="this.style.background='var(--table-row-hover)'">
+                        <span id="filterIndicator" style="font-size: 1.1rem; color: var(--text-muted);">◇</span> Filter By Field
+                        <span>▼</span>
+                        <span id="clearFiltersIcon" onclick="clearAllBucketFilters(); event.stopPropagation();"
+                            style="display: none; font-size: 1.1rem; margin-left: 6px; padding-left: 10px; border-left: 1px solid var(--glass-border); color: #ef4444; transition: transform 0.2s;"
+                            title="Clear Filters" onmouseover="this.style.transform='scale(1.1)'"
+                            onmouseout="this.style.transform='scale(1)'">✖</span>
+                    </button>
+                    <div id="filterDropdownContent"
+                        style="display: none; position: absolute; top: 100%; left: 0; background: var(--sidebar-bg); backdrop-filter: blur(10px); min-width: 350px; max-width: 480px; border: 1px solid var(--glass-border); border-radius: 8px; padding: 12px; z-index: 1000; box-shadow: 0 10px 25px rgba(0,0,0,0.5); margin-top: 8px; max-height: 400px; overflow-y: auto;">
+                        <div id="filters" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;"></div>
+                    </div>
+                </div>
+
+                <input type="text" id="live-search-input" class="form-control"
+                    placeholder="Search by name, code, or category..." autocomplete="off"
+                    oninput="filterProgramBucketList()"
+                    style="flex-grow: 1; max-width: 400px; padding: 9px 14px; border-radius: 8px; border: 1px solid var(--glass-border); background: var(--glass-bg); color: var(--text-main); margin-left: auto; outline: none;" />
+            </div>
+
+            <p style="font-size: 0.78rem; color: var(--text-muted); margin: 0 0 12px 0;">Filtering shortcuts:
+                ("<strong>,</strong>" for OR), ("<strong>+</strong>" for AND), for column based filtering
+                ("<strong>column_name</strong>"<strong>:</strong>"<strong>value_to_filter</strong>")</p>
+
+            <!-- Bulk Selection & Match Count Bar -->
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; padding: 8px 12px; background: rgba(15, 23, 42, 0.4); border: 1px solid var(--glass-border); border-radius: 8px;">
+                <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                    <button type="button" id="selectAllVisibleBtn" onclick="selectAllVisiblePrograms(true)" class="secondary"
+                        style="padding: 6px 13px; font-size: 0.82rem; margin: 0; height: auto; border-radius: 6px; display: inline-flex; align-items: center; gap: 6px; width: auto; background: rgba(99, 102, 241, 0.15); border-color: rgba(99, 102, 241, 0.4); color: #c7d2fe; font-weight: 600;">
+                        <span>☑️</span> Select All Visible (<span id="visibleProgramsCount">{{ all_programs|length }}</span>)
+                    </button>
+                    <button type="button" id="deselectAllVisibleBtn" onclick="selectAllVisiblePrograms(false)" class="secondary"
+                        style="padding: 6px 12px; font-size: 0.82rem; margin: 0; height: auto; border-radius: 6px; display: inline-flex; align-items: center; gap: 5px; width: auto;">
+                        <span>◻️</span> Deselect All Visible
+                    </button>
+                </div>
+                <div style="display: flex; gap: 8px; align-items: center;">
+                    <span id="bucketProgramsMatchCount" style="color: var(--text-muted); font-size: 0.8rem; font-weight: 500;">
+                        Total <strong style="color: var(--text-main);">{{ all_programs|length }}</strong> programs
+                    </span>
+                    <button type="button" onclick="clearAllSelections()" class="secondary"
+                        style="padding: 6px 12px; font-size: 0.82rem; margin: 0; height: auto; border-radius: 6px; color: var(--danger); border-color: rgba(239, 68, 68, 0.3); width: auto;">
+                        Clear Selections
+                    </button>
+                </div>
+            </div>
+
+            <!-- Scrollable Program Cards List -->
+            <div id="programBucketListContainer" style="flex: 1; max-height: 520px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 6px;">
+                {% for prog in all_programs %}
+                <div class="program-bucket-row" 
+                    id="prog-row-{{ prog.id }}"
+                    data-id="{{ prog.id }}"
+                    data-name="{{ prog.name|default:''|lower }}"
+                    data-code="{{ prog.code|default:''|lower }}"
+                    data-category="{{ prog.category.name|default:''|lower }}"
+                    data-mode="{{ prog.mode|default:''|lower }}"
+                    data-section="{{ prog.section|default:''|lower }}"
+                    data-sections="{% for sc in prog.section_counts.all %}{{ sc.section|lower }}{% if not forloop.last %}, {% endif %}{% endfor %}"
+                    data-all_sections="{{ prog.section|default:''|lower }}{% for sc in prog.section_counts.all %}, {{ sc.section|lower }}{% endfor %}"
+                    data-type="{{ prog.type|default:''|lower }}"
+                    data-skill="{{ prog.skill|default:''|lower }}"
+                    data-genre="{{ prog.genre|default:''|lower }}"
+                    data-language="{{ prog.language|default:''|lower }}"
+                    data-is_starred="{% if prog.is_starred %}starred{% else %}regular{% endif %}"
+                    data-is_quiz="{% if prog.is_quiz %}quiz{% else %}non-quiz{% endif %}"
+                    data-is_multilingual="{% if prog.is_multilingual %}multilingual{% else %}monolingual{% endif %}"
+                    data-date="{{ prog.date|date:'Y-m-d'|default:'' }}"
+                    data-count="{{ prog.count|default:'' }}"
+                    data-group_count="{{ prog.group_count|default:'' }}"
+                    data-event_duration="{{ prog.event_duration|default:'' }}"
+                    onclick="toggleProgramCheckbox('{{ prog.id }}', event)"
+                    style="display: flex; align-items: center; justify-content: space-between; padding: 9px 14px; background: rgba(15, 23, 42, 0.4); border: 1px solid var(--glass-border); border-radius: 8px; cursor: pointer; transition: all 0.15s; user-select: none;">
+                    
+                    <div style="display: flex; align-items: center; gap: 12px;">
+                        <input type="checkbox" class="program-bucket-checkbox" id="chk-prog-{{ prog.id }}" value="{{ prog.id }}" 
+                            onchange="updateBucketSelectionStats()" onclick="event.stopPropagation()"
+                            style="width: 17px; height: 17px; cursor: pointer; accent-color: var(--accent-primary);">
+                        
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            {% if prog.code %}
+                            <span class="badge" style="background: rgba(255,255,255,0.08); font-family: monospace; font-size: 0.78rem; padding: 2px 6px;">#{{ prog.code }}</span>
+                            {% endif %}
+                            <span style="font-weight: 600; font-size: 0.92rem; color: #fff;">{{ prog.name }}</span>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; align-items: center; gap: 5px; flex-wrap: wrap; justify-content: flex-end;">
+                        {% if prog.category %}
+                        <span class="badge" style="background: rgba(99, 102, 241, 0.12); color: #a5b4fc; font-size: 0.72rem; padding: 2px 7px;">{{ prog.category.name }}</span>
+                        {% endif %}
+                        {% if prog.mode %}
+                        <span class="badge {% if prog.mode|lower == 'stage' %}success{% else %}warning{% endif %}" style="font-size: 0.72rem; padding: 2px 7px;">{{ prog.mode }}</span>
+                        {% endif %}
+                        {% if prog.section %}
+                        <span class="badge info" style="font-size: 0.72rem; padding: 2px 7px;">{{ prog.section }}</span>
+                        {% endif %}
+                        {% if prog.type %}
+                        <span class="badge" style="background: rgba(255,255,255,0.08); font-size: 0.72rem; padding: 2px 7px;">{{ prog.type }}</span>
+                        {% endif %}
+                        {% if prog.skill %}
+                        <span class="badge danger" style="font-size: 0.72rem; padding: 2px 7px;">{{ prog.skill }}</span>
+                        {% endif %}
+                        {% if prog.is_starred %}
+                        <span class="badge" style="background: rgba(245, 158, 11, 0.2); color: #fbbf24; font-size: 0.72rem; padding: 2px 7px;">⭐</span>
+                        {% endif %}
+                        {% if prog.is_quiz %}
+                        <span class="badge" style="background: rgba(139, 92, 246, 0.2); color: #c084fc; font-size: 0.72rem; padding: 2px 7px;">❓</span>
+                        {% endif %}
+                    </div>
+
+                </div>
+                {% empty %}
+                <div style="text-align: center; padding: 40px; color: var(--text-muted);">
+                    No programs found for this fest. Create programs first to build rules.
+                </div>
+                {% endfor %}
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+    function escapeHtml(str) {
+        if (!str) return '';
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    }
+
+    const filterFields = [
+        { key: "category", label: "Category" },
+        { key: "mode", label: "Mode" },
+        { key: "section", label: "Section" },
+        { key: "all_sections", label: "Any Section", isMulti: true },
+        { key: "type", label: "Type" },
+        { key: "skill", label: "Skill" },
+        { key: "genre", label: "Genre" },
+        { key: "language", label: "Language" },
+        { key: "is_starred", label: "Starred" },
+        { key: "is_quiz", label: "Quiz" },
+        { key: "is_multilingual", label: "Multilingual" },
+        { key: "date", label: "Date" },
+        { key: "event_duration", label: "Duration" },
+        { key: "count", label: "Participants" },
+        { key: "group_count", label: "Group Count" }
+    ];
+
+    function buildFilters() {
+        const filtersContainer = document.getElementById("filters");
+        const rows = document.querySelectorAll(".program-bucket-row");
+        if (!filtersContainer || rows.length === 0) return;
+        filtersContainer.innerHTML = '';
+
+        filterFields.forEach(f => {
+            const values = new Set();
+            rows.forEach(row => {
+                const rawVal = (row.getAttribute('data-' + f.key) || '').trim();
+                if (rawVal && rawVal !== '-' && rawVal !== 'none') {
+                    if (f.isMulti) {
+                        rawVal.split(',').forEach(part => {
+                            const trimmed = part.trim();
+                            if (trimmed && trimmed !== '-' && trimmed !== 'none') {
+                                values.add(trimmed);
+                            }
+                        });
+                    } else {
+                        values.add(rawVal);
+                    }
+                }
+            });
+
+            if (values.size > 0) {
+                const select = document.createElement("select");
+                select.style.width = "100%";
+                select.style.padding = "6px 10px";
+                select.style.background = "var(--input-bg)";
+                select.style.color = "var(--text-main)";
+                select.style.border = "1px solid var(--glass-border)";
+                select.style.borderRadius = "6px";
+                select.style.fontSize = "0.85rem";
+                select.className = "dropdown-filter form-select";
+                select.dataset.field = f.key;
+                select.dataset.label = f.label;
+                select.dataset.isMulti = f.isMulti ? "true" : "false";
+
+                select.innerHTML = `<option value="">-- All ${f.label}s --</option>`;
+                Array.from(values).sort().forEach(v => {
+                    const displayVal = v.charAt(0).toUpperCase() + v.slice(1);
+                    select.innerHTML += `<option value="${v.toLowerCase()}">${escapeHtml(displayVal)}</option>`;
+                });
+
+                select.addEventListener("change", applyDropdownFilters);
+
+                const wrapper = document.createElement("div");
+                wrapper.appendChild(select);
+                filtersContainer.appendChild(wrapper);
+            }
+        });
+    }
+
+    function applyDropdownFilters() {
+        filterProgramBucketList();
+    }
+
+    function clearAllBucketFilters() {
+        document.querySelectorAll(".dropdown-filter").forEach(sel => sel.value = "");
+        const liveSearchInput = document.getElementById("live-search-input");
+        if (liveSearchInput) liveSearchInput.value = "";
+        filterProgramBucketList();
+    }
+
+    function filterProgramBucketList() {
+        const liveSearchInput = (document.getElementById("live-search-input")?.value || "").toLowerCase().trim();
+        const selects = document.querySelectorAll(".dropdown-filter");
+
+        const activeFilters = [];
+        selects.forEach(sel => {
+            if (sel.value) {
+                activeFilters.push({
+                    field: sel.dataset.field,
+                    val: sel.value.toLowerCase().trim(),
+                    isMulti: sel.dataset.isMulti === 'true'
+                });
+            }
+        });
+
+        const clearFiltersIcon = document.getElementById("clearFiltersIcon");
+        const filterIndicator = document.getElementById("filterIndicator");
+
+        const anyFilterActive = (liveSearchInput.length > 0 || activeFilters.length > 0);
+        if (clearFiltersIcon) clearFiltersIcon.style.display = anyFilterActive ? "inline-block" : "none";
+        if (filterIndicator) {
+            filterIndicator.style.color = anyFilterActive ? "var(--accent-primary)" : "var(--text-muted)";
+            filterIndicator.textContent = anyFilterActive ? "◆" : "◇";
+        }
+
+        const rows = document.querySelectorAll('.program-bucket-row');
+        let visibleCount = 0;
+
+        // Parse search query shortcuts: "+" for AND, "," for OR, "column:val"
+        const andGroups = liveSearchInput ? liveSearchInput.split('+').map(g => g.trim()).filter(Boolean) : [];
+
+        rows.forEach(row => {
+            let show = true;
+
+            // 1. Check dropdown filters
+            for (let filter of activeFilters) {
+                const rowVal = (row.getAttribute('data-' + filter.field) || '').toLowerCase().trim();
+                if (filter.isMulti) {
+                    const tokens = rowVal.split(',').map(t => t.trim().toLowerCase());
+                    if (!tokens.includes(filter.val) && !rowVal.includes(filter.val)) {
+                        show = false;
+                        break;
+                    }
+                } else {
+                    if (rowVal !== filter.val) {
+                        show = false;
+                        break;
+                    }
+                }
+            }
+
+            // 2. Check search input with shortcuts
+            if (show && andGroups.length > 0) {
+                const fullRowText = `${row.getAttribute('data-name') || ''} ${row.getAttribute('data-code') || ''} ${row.getAttribute('data-category') || ''} ${row.getAttribute('data-mode') || ''} ${row.getAttribute('data-section') || ''} ${row.getAttribute('data-all_sections') || ''} ${row.getAttribute('data-type') || ''} ${row.getAttribute('data-skill') || ''} ${row.getAttribute('data-genre') || ''} ${row.getAttribute('data-language') || ''} ${row.textContent || ''}`.toLowerCase();
+                for (const group of andGroups) {
+                    let groupMatch = false;
+
+                    if (group.includes(':')) {
+                        const parts = group.split(':');
+                        const fieldKey = parts[0].trim().toLowerCase();
+                        const val = parts.slice(1).join(':').trim().toLowerCase();
+
+                        let resolvedKey = fieldKey;
+                        if (fieldKey === 'starred') resolvedKey = 'is_starred';
+                        if (fieldKey === 'quiz') resolvedKey = 'is_quiz';
+                        if (fieldKey === 'multilingual') resolvedKey = 'is_multilingual';
+                        if (fieldKey === 'duration') resolvedKey = 'event_duration';
+                        if (fieldKey === 'participants') resolvedKey = 'count';
+
+                        const rowFieldValue = (row.getAttribute('data-' + resolvedKey) || row.getAttribute('data-' + fieldKey) || '').toLowerCase();
+                        const orTerms = val.split(',').map(v => v.trim()).filter(Boolean);
+                        groupMatch = orTerms.some(term => rowFieldValue.includes(term));
+                    } else {
+                        const orTerms = group.split(',').map(v => v.trim()).filter(Boolean);
+                        groupMatch = orTerms.some(term => fullRowText.includes(term));
+                    }
+
+                    if (!groupMatch) {
+                        show = false;
+                        break;
+                    }
+                }
+            }
+
+            if (show) {
+                row.style.display = 'flex';
+                visibleCount++;
+            } else {
+                row.style.display = 'none';
+            }
+        });
+
+        const countEl = document.getElementById('visibleProgramsCount');
+        if (countEl) countEl.textContent = visibleCount;
+
+        const matchCountEl = document.getElementById('bucketProgramsMatchCount');
+        if (matchCountEl) {
+            if (anyFilterActive) {
+                matchCountEl.innerHTML = `Showing <strong style="color: var(--accent-primary);">${visibleCount}</strong> of ${rows.length} programs`;
+            } else {
+                matchCountEl.innerHTML = `Total <strong style="color: var(--text-main);">${rows.length}</strong> programs`;
+            }
+        }
+    }
+
+    // Close dropdown on outside click
+    document.addEventListener('click', function(e) {
+        const dropdown = document.getElementById('filterDropdownContent');
+        const btn = document.getElementById('filterDropdownBtn');
+        if (dropdown && dropdown.style.display === 'block') {
+            if (!dropdown.contains(e.target) && !btn.contains(e.target)) {
+                dropdown.style.display = 'none';
+            }
+        }
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+        buildFilters();
+    });
+
+    function selectAllVisiblePrograms(checked) {
+        const rows = document.querySelectorAll('.program-bucket-row');
+        rows.forEach(row => {
+            if (row.style.display !== 'none') {
+                const chk = row.querySelector('.program-bucket-checkbox');
+                if (chk) chk.checked = checked;
+            }
+        });
+        updateBucketSelectionStats();
+    }
+
+    function clearAllSelections() {
+        const checkboxes = document.querySelectorAll('.program-bucket-checkbox');
+        checkboxes.forEach(chk => chk.checked = false);
+        updateBucketSelectionStats();
+    }
+
+    function toggleProgramCheckbox(progId, event) {
+        const chk = document.getElementById('chk-prog-' + progId);
+        if (chk) {
+            chk.checked = !chk.checked;
+            updateBucketSelectionStats();
+        }
+    }
+
+    function updateBucketSelectionStats() {
+        const checkboxes = document.querySelectorAll('.program-bucket-checkbox');
+        const checkedList = document.querySelectorAll('.program-bucket-checkbox:checked');
+        const selectedCount = checkedList.length;
+        const totalCount = checkboxes.length;
+
+        const selectedDisplay = document.getElementById('selectedCountDisplay');
+        if (selectedDisplay) selectedDisplay.textContent = `${selectedCount} Program${selectedCount === 1 ? '' : 's'} Selected`;
+
+        const rightBadge = document.getElementById('rightPaneCounterBadge');
+        if (rightBadge) rightBadge.textContent = `${selectedCount} / ${totalCount} Selected`;
+
+        checkboxes.forEach(chk => {
+            const row = document.getElementById('prog-row-' + chk.value);
+            if (row) {
+                if (chk.checked) {
+                    row.style.borderColor = 'var(--accent-primary)';
+                    row.style.background = 'rgba(99, 102, 241, 0.15)';
+                } else {
+                    row.style.borderColor = 'var(--glass-border)';
+                    row.style.background = 'rgba(15, 23, 42, 0.4)';
+                }
+            }
+        });
+    }
+
+    function editRuleFromData(id, name, scope, minAllowed, maxAllowed, programIds) {
+        document.getElementById('ruleIdInput').value = id;
+        document.getElementById('ruleNameInput').value = name;
+        document.getElementById('ruleScopeInput').value = scope || 'Student';
+        document.getElementById('ruleMinAllowedInput').value = minAllowed !== undefined ? minAllowed : 0;
+        document.getElementById('ruleMaxAllowedInput').value = maxAllowed !== undefined ? maxAllowed : 1;
+
+        const titleText = document.getElementById('formTitleText');
+        if (titleText) titleText.textContent = `Edit Rule: ${name}`;
+
+        const saveBtnText = document.getElementById('saveBtnText');
+        if (saveBtnText) saveBtnText.textContent = 'Update Rule';
+
+        const idSet = new Set((programIds || []).map(x => String(x)));
+        const checkboxes = document.querySelectorAll('.program-bucket-checkbox');
+        checkboxes.forEach(chk => {
+            chk.checked = idSet.has(String(chk.value));
+        });
+
+        updateBucketSelectionStats();
+
+        const formCard = document.getElementById('participationRuleForm');
+        if (formCard) formCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function handleResetRuleForm() {
+        document.getElementById('ruleIdInput').value = '';
+        document.getElementById('ruleNameInput').value = '';
+        document.getElementById('ruleScopeInput').value = 'Student';
+        document.getElementById('ruleMinAllowedInput').value = 0;
+        document.getElementById('ruleMaxAllowedInput').value = 1;
+
+        const titleText = document.getElementById('formTitleText');
+        if (titleText) titleText.textContent = 'Create Participation Rule';
+
+        const saveBtnText = document.getElementById('saveBtnText');
+        if (saveBtnText) saveBtnText.textContent = 'Save Rule';
+
+        clearAllSelections();
+    }
+
+    function handleSaveRule() {
+        const ruleId = document.getElementById('ruleIdInput').value;
+        const name = document.getElementById('ruleNameInput').value.trim();
+        const scope = document.getElementById('ruleScopeInput').value;
+        const minAllowed = parseInt(document.getElementById('ruleMinAllowedInput').value || '0', 10);
+        const maxAllowed = parseInt(document.getElementById('ruleMaxAllowedInput').value || '1', 10);
+
+        if (!name) {
+            alert('Please provide a rule name.');
+            return;
+        }
+        if (maxAllowed < 1) {
+            alert('Max allowed must be at least 1.');
+            return;
+        }
+
+        const checkedBoxes = document.querySelectorAll('.program-bucket-checkbox:checked');
+        const programIds = Array.from(checkedBoxes).map(chk => parseInt(chk.value, 10));
+
+        const saveBtn = document.getElementById('saveRuleBtn');
+        const originalText = saveBtn ? saveBtn.innerHTML : '';
+        if (saveBtn) {
+            saveBtn.disabled = true;
+            saveBtn.innerHTML = '<span>⏳</span> Saving...';
+        }
+
+        const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]')?.value || '{{ csrf_token }}';
+
+        fetch("{% url 'save_participation_rule' %}", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrfToken,
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: JSON.stringify({
+                rule_id: ruleId ? parseInt(ruleId, 10) : null,
+                name: name,
+                scope: scope,
+                min_allowed: minAllowed,
+                max_allowed: maxAllowed,
+                program_ids: programIds
+            })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (saveBtn) {
+                saveBtn.disabled = false;
+                saveBtn.innerHTML = originalText;
+            }
+            if (data.status === 'success') {
+                window.location.href = "{% url 'settings_rules' %}";
+            } else {
+                alert(data.message || 'Error saving rule.');
+            }
+        })
+        .catch(err => {
+            if (saveBtn) {
+                saveBtn.disabled = false;
+                saveBtn.innerHTML = originalText;
+            }
+            alert('Network error while saving rule.');
+        });
+    }
+
+    function deleteRuleAjax(ruleId, ruleName) {
+        if (!confirm(`Are you sure you want to delete the rule "${ruleName}"?`)) {
+            return;
+        }
+
+        const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]')?.value || '{{ csrf_token }}';
+
+        fetch(`/rule/delete/${ruleId}/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrfToken,
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.status === 'success') {
+                const card = document.getElementById(`rule-card-${ruleId}`);
+                if (card) card.remove();
+                
+                const countEl = document.getElementById('totalRulesCount');
+                if (countEl) {
+                    const current = parseInt(countEl.textContent || '0', 10);
+                    countEl.textContent = Math.max(0, current - 1);
+                }
+
+                if (document.getElementById('ruleIdInput').value == ruleId) {
+                    handleResetRuleForm();
+                }
+            } else {
+                alert(data.message || 'Error deleting rule.');
+            }
+        })
+        .catch(err => {
+            window.location.href = "{% url 'settings_rules' %}";
+        });
+    }
+</script>
+
+{% endblock %}

@@ -1,0 +1,1147 @@
+{% extends 'controller/base_controller.html' %}
+{% block content %}
+
+<style>
+    .schedule-container {
+        display: flex;
+        gap: 20px;
+        height: 80vh;
+        margin-top: 15px;
+    }
+    
+    .unscheduled-bank {
+        width: 300px;
+        background: var(--glass-bg);
+        border: 1px solid var(--glass-border);
+        border-radius: 12px;
+        padding: 15px;
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+    }
+    
+    .bank-header {
+        font-family: var(--font-display);
+        color: var(--text-main);
+        font-size: 1.1rem;
+        border-bottom: 1px solid var(--glass-border);
+        padding-bottom: 10px;
+    }
+    
+    .programs-list {
+        flex: 1;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+    
+    .program-block {
+        background-color: var(--table-header-bg);
+        border: 1px solid var(--accent-primary-glow);
+        border-radius: 8px;
+        padding: 10px;
+        cursor: grab;
+        color: var(--text-main);
+        font-size: 0.85rem;
+        user-select: none;
+        transition: transform 0.2s, box-shadow 0.2s;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        position: relative;
+    }
+    
+    .program-block:active {
+        cursor: grabbing;
+        transform: scale(0.98);
+    }
+    
+    .program-block .duration-badge {
+        position: absolute;
+        bottom: 5px;
+        right: 5px;
+        background: rgba(0,0,0,0.5);
+        padding: 2px 6px;
+        border-radius: 4px;
+        font-size: 0.7rem;
+    }
+
+    .timeline-area {
+        flex: 1;
+        background: var(--glass-bg);
+        border: 1px solid var(--glass-border);
+        border-radius: 12px;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+    
+    .timeline-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 15px;
+        border-bottom: 1px solid var(--glass-border);
+    }
+    
+    .timeline-grid {
+        flex: 1;
+        display: flex;
+        overflow: auto;
+        position: relative;
+    }
+    
+    .time-axis {
+        width: 60px;
+        background: var(--glass-bg);
+        border-right: 1px solid var(--glass-border);
+        position: sticky;
+        left: 0;
+        z-index: 10;
+    }
+    
+    .time-slot {
+        height: 60px; /* 1 min = 1px */
+        border-bottom: 1px dashed var(--card-border);
+        color: var(--text-muted);
+        font-size: 0.75rem;
+        display: flex;
+        align-items: flex-start;
+        padding-top: 5px;
+        padding-left: 5px;
+        box-sizing: border-box;
+    }
+    
+    .venue-columns {
+        display: flex;
+        flex: 1;
+        min-width: max-content;
+    }
+    
+    .venue-col {
+        width: 250px;
+        min-width: 250px;
+        border-right: 1px solid var(--glass-border);
+        position: relative;
+    }
+    
+    .venue-header {
+        position: sticky;
+        top: 0;
+        background: #111827;
+        padding: 10px;
+        text-align: center;
+        font-weight: 600;
+        color: var(--text-main);
+        border-bottom: 1px solid var(--glass-border);
+        z-index: 5;
+    }
+    
+    .venue-dropzone {
+        position: relative;
+        background: repeating-linear-gradient(
+            0deg,
+            transparent,
+            transparent 59px,
+            var(--card-bg) 59px,
+            var(--card-bg) 60px
+        );
+        height: 100%;
+    }
+    
+    .scheduled-block {
+        position: absolute;
+        width: 90%;
+        left: 5%;
+        background-color: #10B981;
+        border: 1px solid #047857;
+        border-radius: 6px;
+        color: var(--text-main);
+        font-size: 0.8rem;
+        padding: 5px;
+        box-sizing: border-box;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        cursor: pointer;
+        overflow: hidden;
+        transition: box-shadow 0.2s;
+    }
+    
+    .scheduled-block:hover {
+        box-shadow: 0 6px 15px var(--success);
+        z-index: 100;
+    }
+</style>
+
+<div class="dashboard-wrapper">
+    <div class="dashboard-contents-container" style="grid-column: 1 / -1; margin-bottom: 20px;">
+        <div style="border-bottom: 1px solid var(--glass-border); padding-bottom: 15px; margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+            <div>
+                <h2 style="font-family: var(--font-display); font-size: 2.2rem; font-weight: 800; background: linear-gradient(135deg, var(--text-main) 0%, var(--accent-primary-hover) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; margin: 0;">
+                    🗓️ Fest Schedule Planner
+                </h2>
+                <p style="color: var(--text-muted); margin: 5px 0 0 0;">Drag and drop programs into venues to schedule them automatically.</p>
+            </div>
+            <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                <a href="{% url 'print_all_sheets' %}" target="_blank" class="btn-secondary" style="padding: 8px 16px; border-radius: 8px; font-size: 0.88rem; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; border: 1px solid var(--glass-border); background: rgba(255,255,255,0.06); color: var(--text-main);">
+                    <span>📋</span> Judging Sheets
+                </a>
+                <a href="{% url 'schedule_print' %}" target="_blank" class="btn-secondary" style="padding: 8px 16px; border-radius: 8px; font-size: 0.88rem; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; border: 1px solid var(--glass-border); background: rgba(255,255,255,0.06); color: var(--text-main);">
+                    <span>🖨️</span> Classic Print
+                </a>
+                <a href="{% url 'public_agenda' %}" target="_blank" class="btn-secondary" style="padding: 8px 16px; border-radius: 8px; font-size: 0.88rem; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; border: 1px solid var(--accent-primary); background: rgba(99, 102, 241, 0.15); color: #a5b4fc;">
+                    <span>📱</span> Public Agenda
+                </a>
+            </div>
+        </div>
+
+        <!-- Schedule Scope Card -->
+        <div class="card glass-panel" style="background: var(--card-bg, rgba(17, 24, 39, 0.7)); border: 1px solid var(--glass-border); border-radius: 12px; padding: 16px 20px; margin-bottom: 18px; min-height: auto; height: auto;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 10px;">
+                <h3 style="margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 1.15rem; color: var(--text-main); display: flex; align-items: center; gap: 8px;">
+                    <span>🎯</span> Schedule Scope
+                </h3>
+                <button type="button" id="btn-apply-scope" onclick="applyScopeFilter()" class="btn-primary"
+                        style="padding: 7px 16px; font-size: 0.85rem; font-weight: 700; border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%); border: none; box-shadow: 0 4px 14px rgba(99, 102, 241, 0.35);">
+                    <span id="scope-btn-icon">🔄</span> Update Grid
+                </button>
+            </div>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px;">
+                <!-- Dates Scope -->
+                <div>
+                    <div style="font-size: 0.82rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center;">
+                        <span>Fest Dates</span>
+                        <div style="display: flex; gap: 10px; font-size: 0.75rem; font-weight: normal;">
+                            <span style="cursor: pointer; color: var(--accent-primary-hover);" onclick="toggleScopeCheckboxes('.scope-date-cb', true)">Select All</span>
+                            <span style="color: var(--text-muted);">|</span>
+                            <span style="cursor: pointer; color: var(--text-muted);" onclick="toggleScopeCheckboxes('.scope-date-cb', false)">Clear</span>
+                        </div>
+                    </div>
+                    <div style="display: flex; flex-wrap: wrap; gap: 8px;" id="scope-dates-container">
+                        {% for date in all_fest_dates %}
+                        <label style="display: inline-flex; align-items: center; gap: 6px; background: rgba(255,255,255,0.05); padding: 5px 10px; border-radius: 6px; border: 1px solid var(--glass-border); cursor: pointer; font-size: 0.82rem; color: var(--text-main);">
+                            <input type="checkbox" class="scope-date-cb" value="{{ date }}" {% if date in selected_dates %}checked{% endif %}>
+                            <span>{{ date }}</span>
+                        </label>
+                        {% empty %}
+                        <span style="color: var(--text-muted); font-size: 0.85rem; font-style: italic;">No timeline dates configured.</span>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Venues Scope -->
+                <div>
+                    <div style="font-size: 0.82rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center;">
+                        <span>Venues</span>
+                        <div style="display: flex; gap: 10px; font-size: 0.75rem; font-weight: normal;">
+                            <span style="cursor: pointer; color: var(--accent-primary-hover);" onclick="toggleScopeCheckboxes('.scope-venue-cb', true)">Select All</span>
+                            <span style="color: var(--text-muted);">|</span>
+                            <span style="cursor: pointer; color: var(--text-muted);" onclick="toggleScopeCheckboxes('.scope-venue-cb', false)">Clear</span>
+                        </div>
+                    </div>
+                    <div style="display: flex; flex-wrap: wrap; gap: 8px;" id="scope-venues-container">
+                        {% for venue in all_venues %}
+                        <label style="display: inline-flex; align-items: center; gap: 6px; background: rgba(255,255,255,0.05); padding: 5px 10px; border-radius: 6px; border: 1px solid var(--glass-border); cursor: pointer; font-size: 0.82rem; color: var(--text-main);">
+                            <input type="checkbox" class="scope-venue-cb" value="{{ venue.id }}" {% if venue.id in selected_venue_ids %}checked{% endif %}>
+                            <span>{{ venue.name }}</span>
+                        </label>
+                        {% empty %}
+                        <span style="color: var(--text-muted); font-size: 0.85rem; font-style: italic;">No venues configured.</span>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Statistics Dashboard -->
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 20px;">
+            <div style="background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 12px; padding: 12px 16px; display: flex; flex-direction: column; justify-content: center;">
+                <div style="font-size: 0.78rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;">Total Capacity</div>
+                <div id="stat-capacity" style="font-size: 1.35rem; font-weight: 700; color: var(--text-main); margin-top: 2px;">0h 0m</div>
+            </div>
+            <div style="background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 12px; padding: 12px 16px; display: flex; flex-direction: column; justify-content: center;">
+                <div style="font-size: 0.78rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;">Required Time</div>
+                <div id="stat-required" style="font-size: 1.35rem; font-weight: 700; color: var(--text-main); margin-top: 2px;">0h 0m</div>
+            </div>
+            <div style="background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 12px; padding: 12px 16px; display: flex; flex-direction: column; justify-content: center;">
+                <div style="font-size: 0.78rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;">Assigned Time</div>
+                <div id="stat-assigned" style="font-size: 1.35rem; font-weight: 700; color: #10B981; margin-top: 2px;">0h 0m</div>
+            </div>
+            <div style="background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 12px; padding: 12px 16px; display: flex; flex-direction: column; justify-content: center;">
+                <div style="font-size: 0.78rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;">Remaining Need</div>
+                <div id="stat-remaining-need" style="font-size: 1.35rem; font-weight: 700; color: #F59E0B; margin-top: 2px;">0h 0m</div>
+            </div>
+            <div style="background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 12px; padding: 12px 16px; display: flex; flex-direction: column; justify-content: center;">
+                <div style="font-size: 0.78rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;">Remaining Space</div>
+                <div id="stat-remaining" style="font-size: 1.35rem; font-weight: 700; color: #6366f1; margin-top: 2px;">0h 0m</div>
+            </div>
+        </div>
+
+        <div class="schedule-container">
+            <!-- Unscheduled Programs Bank -->
+            <div class="unscheduled-bank">
+                <div class="bank-header">
+                    Unscheduled Programs
+                </div>
+                <div style="padding: 10px; display: flex; flex-direction: column; gap: 8px;">
+                    <div style="display: flex; gap: 8px;">
+                        <input type="text" id="unscheduled-search" placeholder="Search programs..." onkeyup="filterUnscheduled()" style="flex: 2; box-sizing: border-box; padding: 8px; background: var(--glass-bg); border: 1px solid var(--glass-border); color: var(--text-main); border-radius: 6px; outline: none;">
+                        <select id="mode-filter" onchange="filterUnscheduled()" style="flex: 1; padding: 8px; background: var(--glass-bg); border: 1px solid var(--glass-border); color: var(--text-main); border-radius: 6px; outline: none;">
+                            <option value="">All Modes</option>
+                            {% for mode in modes %}
+                            <option value="{{ mode }}">{{ mode }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div style="display: flex; gap: 8px;">
+                        <button type="button" onclick="autoSchedule()" style="flex: 1; background: var(--accent-primary); border: none; color: white; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-size: 0.85rem;" title="Auto Schedule All">✨ Auto</button>
+                        <button type="button" onclick="resetSchedule()" style="flex: 1; background: rgba(239, 68, 68, 0.8); border: none; color: white; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-size: 0.85rem;" title="Reset Entire Schedule">🔄 Reset</button>
+                    </div>
+                </div>
+                <div class="programs-list" id="unscheduled-list" ondragover="allowDrop(event)" ondrop="dropToBank(event)">
+                    {% for schedule in schedules %}
+                        {% if not schedule.venue or not schedule.start_time %}
+                        <div class="program-block" 
+                             style="position: relative; background-color: {{ schedule.program.category.color|default:'#4f46e5' }}40; border-color: {{ schedule.program.category.color|default:'#4f46e5' }};"
+                             draggable="true" 
+                             ondragstart="drag(event)" 
+                             id="sched-{{ schedule.id }}" 
+                             data-id="{{ schedule.id }}"
+                             data-mode="{{ schedule.program.mode|default:'' }}"
+                             data-duration="{% if schedule.program.event_duration %}{{ schedule.program.event_duration }}{% else %}60{% endif %}">
+                            <button type="button" title="Remove from schedule" onclick="event.stopPropagation(); hideProgram('{{ schedule.id }}');" style="position: absolute; right: 5px; top: 5px; background: rgba(255,255,255,0.2); border: none; color: white; border-radius: 50%; width: 20px; height: 20px; font-size: 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; z-index: 10;">✖</button>
+                            <strong>{{ schedule.program.name }}</strong>
+                            {% if schedule.program.total_rounds > 1 %}<br><small>Round: {{ schedule.round }}</small>{% endif %}
+                            <div class="duration-badge">{% if schedule.program.event_duration %}{{ schedule.program.event_duration }}{% else %}60{% endif %} min</div>
+                        </div>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Timeline Grid -->
+            <div class="timeline-area">
+                <div class="timeline-header">
+                    <div class="date-buttons" style="display: flex; gap: 10px; overflow-x: auto; flex: 1;">
+                        <input type="hidden" id="day-selector" value="{{ fest_dates.0 }}">
+                        {% for date in fest_dates %}
+                        <button type="button" 
+                                class="date-btn" 
+                                data-date="{{ date }}" 
+                                onclick="selectDate(this, '{{ date }}')"
+                                style="padding: 8px 16px; border-radius: 6px; {% if forloop.first %}background: var(--accent-primary); border: 1px solid var(--accent-primary-hover);{% else %}background: var(--glass-bg); border: 1px solid var(--glass-border);{% endif %} color: var(--text-main); cursor: pointer; white-space: nowrap;">
+                            {{ date }}
+                        </button>
+                        {% endfor %}
+                    </div>
+                    
+                    <button class="btn-submit" onclick="saveAll()" style="width: auto; padding: 8px 20px; font-size: 0.9rem; margin: 0;">Save Changes</button>
+                </div>
+                
+                <div class="timeline-grid" id="timeline-scroll-area">
+                    <div class="time-axis" id="time-axis">
+                        <!-- Javascript will populate time slots here based on daily_start_time and daily_end_time -->
+                    </div>
+                    
+                    <div class="venue-columns" id="venue-columns">
+                        {% for venue in venues %}
+                        <div class="venue-col">
+                            <div class="venue-header">{{ venue.name }}</div>
+                            <div class="venue-dropzone" 
+                                 data-venue-id="{{ venue.id }}" 
+                                 ondragover="allowDrop(event)" 
+                                 ondrop="dropToVenue(event, this)">
+                                 <!-- JS will populate scheduled blocks here -->
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function filterUnscheduled() {
+        const input = document.getElementById('unscheduled-search');
+        const filter = input.value.toLowerCase();
+        
+        const modeInput = document.getElementById('mode-filter');
+        const selectedMode = modeInput ? modeInput.value.toLowerCase() : "";
+        
+        const list = document.getElementById('unscheduled-list');
+        const blocks = list.getElementsByClassName('program-block');
+
+        for (let i = 0; i < blocks.length; i++) {
+            const blockName = blocks[i].textContent || blocks[i].innerText;
+            const blockMode = (blocks[i].dataset.mode || "").toLowerCase();
+            
+            const matchSearch = blockName.toLowerCase().indexOf(filter) > -1;
+            const matchMode = selectedMode === "" || blockMode === selectedMode;
+            
+            if (matchSearch && matchMode) {
+                blocks[i].style.display = "";
+            } else {
+                blocks[i].style.display = "none";
+            }
+        }
+        
+        updateScheduleStats();
+    }
+    
+    let timelinesData = {{ timelines_json|safe }};
+    let currentTimeline = null;
+    let startTotalMinutes = 0;
+    let endTotalMinutes = 0;
+    let timelineHeight = 0;
+    const pixelsPerMinute = 1; // Scale: 1 minute = 1 pixel
+
+    /**
+     * Reads checked Dates & Venues and returns a query string
+     */
+    function getScopeParams() {
+        const selectedDates = Array.from(document.querySelectorAll('.scope-date-cb:checked')).map(cb => cb.value);
+        const selectedVenues = Array.from(document.querySelectorAll('.scope-venue-cb:checked')).map(cb => cb.value);
+        
+        const params = new URLSearchParams();
+        if (selectedDates.length > 0) params.append('dates', selectedDates.join(','));
+        if (selectedVenues.length > 0) params.append('venues', selectedVenues.join(','));
+        return params.toString() ? `?${params.toString()}` : '';
+    }
+
+    function toggleScopeCheckboxes(selector, checkState) {
+        document.querySelectorAll(selector).forEach(cb => {
+            cb.checked = checkState;
+        });
+    }
+
+    /**
+     * Dynamically updates the schedule grid (venues & timeline) based on Scope filters
+     */
+    async function applyScopeFilter() {
+        const btn = document.getElementById('btn-apply-scope');
+        const icon = document.getElementById('scope-btn-icon');
+        if (btn) btn.disabled = true;
+        if (icon) icon.innerText = '⏳';
+
+        const scopeQuery = getScopeParams();
+
+        try {
+            const response = await fetch(`/schedule/api/grid/${scopeQuery}`, {
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            });
+            const data = await response.json();
+
+            if (response.ok && data.status === 'success') {
+                timelinesData = data.timelines || [];
+                allSchedules = data.schedules || [];
+
+                // Update URL parameter in browser history
+                if (window.history && window.history.replaceState) {
+                    const newUrl = window.location.pathname + scopeQuery;
+                    window.history.replaceState(null, '', newUrl);
+                }
+
+                // Rebuild Venue Dropzone Columns
+                const venueColumnsContainer = document.getElementById('venue-columns');
+                if (venueColumnsContainer) {
+                    venueColumnsContainer.innerHTML = '';
+                    (data.venues || []).forEach(v => {
+                        const col = document.createElement('div');
+                        col.className = 'venue-col';
+                        col.innerHTML = `
+                            <div class="venue-header">${v.name}</div>
+                            <div class="venue-dropzone" data-venue-id="${v.id}" ondragover="allowDrop(event)" ondrop="dropToVenue(event, this)"></div>
+                        `;
+                        venueColumnsContainer.appendChild(col);
+                    });
+                }
+
+                // Rebuild Date Buttons
+                const dateButtonsContainer = document.querySelector('.date-buttons');
+                const festDates = data.fest_dates || [];
+                if (dateButtonsContainer) {
+                    let hiddenInput = document.getElementById('day-selector');
+                    const prevSelectedDate = hiddenInput ? hiddenInput.value : '';
+                    const activeDate = festDates.includes(prevSelectedDate) ? prevSelectedDate : (festDates[0] || '');
+
+                    let html = `<input type="hidden" id="day-selector" value="${activeDate}">`;
+                    festDates.forEach((d) => {
+                        const isActive = (d === activeDate);
+                        const bgStyle = isActive ? 'background: var(--accent-primary); border: 1px solid var(--accent-primary-hover);' : 'background: var(--glass-bg); border: 1px solid var(--glass-border);';
+                        html += `
+                            <button type="button" class="date-btn" data-date="${d}" onclick="selectDate(this, '${d}')"
+                                    style="padding: 8px 16px; border-radius: 6px; ${bgStyle} color: var(--text-main); cursor: pointer; white-space: nowrap;">
+                                ${d}
+                            </button>
+                        `;
+                    });
+                    dateButtonsContainer.innerHTML = html;
+
+                    if (activeDate) {
+                        initTimelineForDate(activeDate);
+                        renderScheduledBlocks();
+                    } else {
+                        const axis = document.getElementById('time-axis');
+                        if (axis) axis.innerHTML = '';
+                    }
+                }
+
+                // Rebuild Unscheduled Bank
+                renderUnscheduledBank();
+                updateScheduleStats();
+            } else {
+                alert(data.message || 'Failed to update schedule grid.');
+            }
+        } catch (err) {
+            console.error(err);
+            alert('Network error while updating schedule grid.');
+        } finally {
+            if (btn) btn.disabled = false;
+            if (icon) icon.innerText = '🔄';
+        }
+    }
+
+    function renderUnscheduledBank() {
+        const list = document.getElementById('unscheduled-list');
+        if (!list) return;
+        list.innerHTML = '';
+
+        allSchedules.forEach(s => {
+            if (!s.venueId || !s.startTime || !s.date) {
+                const block = document.createElement('div');
+                block.className = 'program-block';
+                block.style.position = 'relative';
+                block.style.backgroundColor = (s.color || '#4f46e5') + '40';
+                block.style.borderColor = (s.color || '#4f46e5');
+                block.draggable = true;
+                block.ondragstart = drag;
+                block.id = 'sched-' + s.id;
+                block.dataset.id = s.id;
+                block.dataset.mode = s.mode || '';
+                block.dataset.duration = s.duration || 60;
+
+                let inner = `<button type="button" title="Remove from schedule" onclick="event.stopPropagation(); hideProgram('${s.id}');" style="position: absolute; right: 5px; top: 5px; background: rgba(255,255,255,0.2); border: none; color: white; border-radius: 50%; width: 20px; height: 20px; font-size: 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; z-index: 10;">✖</button>`;
+                inner += `<strong>${s.programName}</strong>`;
+                if (s.isMultiRound) inner += `<br><small>Round: ${s.round}</small>`;
+                inner += `<div class="duration-badge">${s.duration} min</div>`;
+
+                block.innerHTML = inner;
+                list.appendChild(block);
+            }
+        });
+        filterUnscheduled();
+    }
+
+    function initTimelineForDate(dateStr) {
+        currentTimeline = timelinesData.find(t => t.date === dateStr);
+        if(!currentTimeline) {
+            currentTimeline = {start_time: '09:00', end_time: '17:00', breaks: []};
+        }
+        
+        const startParts = currentTimeline.start_time.split(':');
+        const endParts = currentTimeline.end_time.split(':');
+        
+        startTotalMinutes = parseInt(startParts[0]) * 60 + parseInt(startParts[1]);
+        endTotalMinutes = parseInt(endParts[0]) * 60 + parseInt(endParts[1]);
+        timelineHeight = (endTotalMinutes - startTotalMinutes) * pixelsPerMinute;
+        
+        generateTimeAxis();
+    }
+    
+    // Scheduled data
+    let allSchedules = [
+        {% for s in schedules %}
+        {
+            id: "{{ s.id }}",
+            programName: "{{ s.program.name|escapejs }}",
+            round: "{{ s.round }}",
+            isMultiRound: {% if s.program.total_rounds > 1 %}true{% else %}false{% endif %},
+            duration: parseInt("{% if s.program.event_duration %}{{ s.program.event_duration }}{% else %}60{% endif %}") || 60,
+            color: "{{ s.program.category.color|default:'#10B981' }}",
+            categoryId: "{{ s.program.category.id|default:'' }}",
+            mode: "{{ s.program.mode|default:'' }}",
+            venueId: "{{ s.venue_id|default:'' }}",
+            date: "{{ s.date|date:'Y-m-d'|default:'' }}",
+            startTime: "{{ s.start_time|time:'H:i'|default:'' }}",
+            endTime: "{{ s.end_time|time:'H:i'|default:'' }}"
+        },
+        {% endfor %}
+    ];
+    
+    // Generate Time Axis
+    function generateTimeAxis() {
+        const axis = document.getElementById('time-axis');
+        const dropzones = document.querySelectorAll('.venue-dropzone');
+        axis.innerHTML = '';
+        
+        // Add corner header to align vertically with venue headers
+        const cornerHeader = document.createElement('div');
+        cornerHeader.className = 'venue-header';
+        cornerHeader.style.borderRight = '1px solid var(--card-border)';
+        cornerHeader.style.zIndex = '15'; // Stay on top of left/top sticky areas
+        cornerHeader.innerText = 'Time';
+        axis.appendChild(cornerHeader);
+        
+        let currentMins = startTotalMinutes;
+        
+        // Setup height for dropzones
+        dropzones.forEach(dz => {
+            dz.style.height = `${timelineHeight}px`;
+        });
+        
+        while(currentMins < endTotalMinutes) {
+            let h = Math.floor(currentMins / 60);
+            let m = currentMins % 60;
+            let ampm = h >= 12 ? 'PM' : 'AM';
+            let displayH = h % 12 || 12;
+            let displayM = m < 10 ? '0'+m : m;
+            
+            const slot = document.createElement('div');
+            slot.className = 'time-slot';
+            slot.innerText = `${displayH}:${displayM} ${ampm}`;
+            axis.appendChild(slot);
+            
+            currentMins += 60; // 1 hour slots visually on axis
+        }
+    }
+    
+    function parseTimeToMinutes(timeStr) {
+        if(!timeStr) return 0;
+        const parts = timeStr.split(':');
+        return parseInt(parts[0]) * 60 + parseInt(parts[1]);
+    }
+    
+    function minutesToTimeStr(totalMins) {
+        let h = Math.floor(totalMins / 60);
+        let m = totalMins % 60;
+        let displayH = h < 10 ? '0'+h : h;
+        let displayM = m < 10 ? '0'+m : m;
+        return `${displayH}:${displayM}`;
+    }
+    
+    function formatTimeFriendly(timeStr) {
+        if(!timeStr) return '';
+        let mins = parseTimeToMinutes(timeStr);
+        let h = Math.floor(mins/60);
+        let m = mins%60;
+        let ampm = h >= 12 ? 'PM' : 'AM';
+        let displayH = h % 12 || 12;
+        let displayM = m < 10 ? '0'+m : m;
+        return `${displayH}:${displayM} ${ampm}`;
+    }
+    
+    // Render Scheduled Blocks for the current date
+    function renderScheduledBlocks() {
+        const dateSelector = document.getElementById('day-selector');
+        if(!dateSelector) return;
+        const currentDate = dateSelector.value;
+        
+        // Clear all dropzones
+        document.querySelectorAll('.venue-dropzone').forEach(dz => {
+            dz.innerHTML = '';
+        });
+        
+        // Render breaks first
+        if (currentTimeline && currentTimeline.breaks) {
+            currentTimeline.breaks.forEach(brk => {
+                const bStartParts = brk.start_time.split(':');
+                const bEndParts = brk.end_time.split(':');
+                const bStart = parseInt(bStartParts[0]) * 60 + parseInt(bStartParts[1]);
+                const bEnd = parseInt(bEndParts[0]) * 60 + parseInt(bEndParts[1]);
+                
+                const offsetTop = (bStart - startTotalMinutes) * pixelsPerMinute;
+                const height = (bEnd - bStart) * pixelsPerMinute;
+                
+                document.querySelectorAll('.venue-dropzone').forEach(dz => {
+                    const block = document.createElement('div');
+                    block.className = 'break-block';
+                    block.style.position = 'absolute';
+                    block.style.top = `${offsetTop}px`;
+                    block.style.height = `${height}px`;
+                    block.style.width = '100%';
+                    block.style.background = 'repeating-linear-gradient(45deg, var(--glass-bg), var(--glass-bg) 10px, transparent 10px, transparent 20px)';
+                    block.style.borderTop = '1px dashed var(--glass-border)';
+                    block.style.borderBottom = '1px dashed var(--glass-border)';
+                    block.style.zIndex = '1';
+                    block.style.display = 'flex';
+                    block.style.alignItems = 'center';
+                    block.style.justifyContent = 'center';
+                    block.style.color = 'var(--text-muted)';
+                    block.style.fontWeight = 'bold';
+                    block.style.pointerEvents = 'none'; // click-through
+                    block.innerText = brk.name;
+                    
+                    dz.appendChild(block);
+                });
+            });
+        }
+        
+        allSchedules.forEach(s => {
+            if(s.date === currentDate && s.venueId && s.startTime) {
+                const dz = document.querySelector(`.venue-dropzone[data-venue-id="${s.venueId}"]`);
+                if(dz) {
+                    const startMins = parseTimeToMinutes(s.startTime);
+                    const offsetTop = (startMins - startTotalMinutes) * pixelsPerMinute;
+                    const height = s.duration * pixelsPerMinute;
+                    
+                    const block = document.createElement('div');
+                    block.className = 'scheduled-block';
+                    block.draggable = true;
+                    block.id = `sched-${s.id}`;
+                    block.dataset.id = s.id;
+                    block.dataset.duration = s.duration;
+                    block.ondragstart = drag;
+                    
+                    block.style.top = `${offsetTop}px`;
+                    block.style.height = `${height}px`;
+                    block.style.backgroundColor = s.color + 'dd';
+                    block.style.borderColor = s.color;
+                    
+                    let title = `<strong>${s.programName}</strong>`;
+                    if(s.isMultiRound) title += `<br><small>Round ${s.round}</small>`;
+                    title += `<br><small style="opacity:0.8">${formatTimeFriendly(s.startTime)} - ${formatTimeFriendly(s.endTime)}</small>`;
+                    
+                    block.innerHTML = title;
+                    
+                    dz.appendChild(block);
+                }
+            }
+        });
+    }
+    
+    function selectDate(btn, date) {
+        document.querySelectorAll('.date-btn').forEach(b => {
+            b.style.background = 'rgba(0,0,0,0.25)';
+            b.style.borderColor = 'var(--glass-border)';
+        });
+        btn.style.background = 'var(--accent-primary)';
+        btn.style.borderColor = 'var(--accent-primary-hover)';
+        
+        document.getElementById('day-selector').value = date;
+        initTimelineForDate(date);
+        updateViewDate();
+    }
+    
+    function updateViewDate() {
+        renderScheduledBlocks();
+    }
+    
+    // Drag & Drop Handlers
+    function allowDrop(ev) {
+        ev.preventDefault();
+    }
+    
+    function drag(ev) {
+        // Ensure we grab the block itself, not a child text element like <strong>
+        const targetBlock = ev.target.closest('[draggable="true"]');
+        if (!targetBlock) return;
+        
+        ev.dataTransfer.setData("text", targetBlock.id);
+        
+        // If it's being dragged from a venue, calculate offset so we know where on the block the user clicked
+        const rect = targetBlock.getBoundingClientRect();
+        const offsetY = ev.clientY - rect.top;
+        ev.dataTransfer.setData("offsetY", offsetY);
+    }
+    
+    function dropToBank(ev) {
+        ev.preventDefault();
+        const data = ev.dataTransfer.getData("text");
+        const el = document.getElementById(data);
+        if(!el) return;
+        
+        // Revert to normal program block
+        el.className = 'program-block';
+        el.style = '';
+        
+        const scheduleId = el.dataset.id;
+        const s = allSchedules.find(x => x.id == scheduleId);
+        
+        el.style.position = 'relative';
+        el.style.backgroundColor = s.color + '40';
+        el.style.borderColor = s.color;
+        
+        let title = `<button type="button" title="Remove from schedule" onclick="event.stopPropagation(); hideProgram('${s.id}');" style="position: absolute; right: 5px; top: 5px; background: rgba(255,255,255,0.2); border: none; color: white; border-radius: 50%; width: 20px; height: 20px; font-size: 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; z-index: 10;">✖</button>`;
+        title += `<strong>${s.programName}</strong>`;
+        if(s.isMultiRound) title += `<br><small>Round ${s.round}</small>`;
+        title += `<div class="duration-badge">${s.duration} min</div>`;
+        el.innerHTML = title;
+        
+        document.getElementById('unscheduled-list').appendChild(el);
+        
+        // Update local data
+        s.venueId = null;
+        s.date = null;
+        s.startTime = null;
+        s.endTime = null;
+        
+        // saveScheduleToBackend(s); // removed for bulk save
+        updateScheduleStats();
+    }
+    
+    function dropToVenue(ev, dropzone) {
+        ev.preventDefault();
+        const data = ev.dataTransfer.getData("text");
+        const offsetY = parseInt(ev.dataTransfer.getData("offsetY")) || 0;
+        
+        const el = document.getElementById(data);
+        if(!el) return;
+        
+        const scheduleId = el.dataset.id;
+        const duration = parseInt(el.dataset.duration) || 60;
+        
+        // Calculate drop position relative to dropzone
+        const rect = dropzone.getBoundingClientRect();
+        // Adjust drop position by where the user clicked on the dragged element to avoid snapping awkwardly
+        let yPos = ev.clientY - rect.top - offsetY;
+        
+        // Snap to nearest 5 minutes
+        const snapMins = 5;
+        const snapPixels = snapMins * pixelsPerMinute;
+        yPos = Math.round(yPos / snapPixels) * snapPixels;
+        
+        // Prevent dragging outside bounds
+        if(yPos < 0) yPos = 0;
+        if(yPos + duration * pixelsPerMinute > timelineHeight) {
+            yPos = timelineHeight - (duration * pixelsPerMinute);
+        }
+        
+        let startMins = startTotalMinutes + Math.round(yPos / pixelsPerMinute);
+        let endMins = startMins + duration;
+        
+        const dateStr = document.getElementById('day-selector').value;
+        if (!dateStr) {
+            alert('Please configure Fest Start and End Dates in Settings first!');
+            return;
+        }
+        const venueId = dropzone.dataset.venueId;
+
+        // Grab the dragged schedule object early to get its category
+        const draggedSchedule = allSchedules.find(x => x.id == scheduleId);
+        const draggedCategoryId = draggedSchedule ? draggedSchedule.categoryId : null;
+
+        // Gather all occupied slots (breaks and existing programs)
+        let occupied = [];
+        if (currentTimeline && currentTimeline.breaks) {
+            currentTimeline.breaks.forEach(brk => {
+                const bStartParts = brk.start_time.split(':');
+                const bEndParts = brk.end_time.split(':');
+                occupied.push({
+                    start: parseInt(bStartParts[0]) * 60 + parseInt(bStartParts[1]),
+                    end: parseInt(bEndParts[0]) * 60 + parseInt(bEndParts[1])
+                });
+            });
+        }
+        
+        allSchedules.forEach(s => {
+            if (s.id == scheduleId) return; // Skip self
+            if (s.date === dateStr) {
+                // Program blocks the slot if it's in the same venue OR if it shares the same category
+                if (s.venueId === venueId || (draggedCategoryId && s.categoryId === draggedCategoryId)) {
+                    occupied.push({
+                        start: parseTimeToMinutes(s.startTime),
+                        end: parseTimeToMinutes(s.endTime)
+                    });
+                }
+            }
+        });
+        
+        function isValidSlot(start, end) {
+            if (start < startTotalMinutes) return false;
+            if (end > endTotalMinutes) return false;
+            for (let i = 0; i < occupied.length; i++) {
+                if (start < occupied[i].end && end > occupied[i].start) return false;
+            }
+            return true;
+        }
+
+        if (!isValidSlot(startMins, endMins)) {
+            // Find nearest available slot by moving down or up in 5 min increments
+            let forwardStart = startMins;
+            let backwardStart = startMins;
+            let found = false;
+            
+            while (forwardStart <= endTotalMinutes || backwardStart >= startTotalMinutes) {
+                forwardStart += 5;
+                backwardStart -= 5;
+                
+                if (isValidSlot(forwardStart, forwardStart + duration)) {
+                    startMins = forwardStart;
+                    endMins = forwardStart + duration;
+                    found = true;
+                    break;
+                }
+                
+                if (isValidSlot(backwardStart, backwardStart + duration)) {
+                    startMins = backwardStart;
+                    endMins = backwardStart + duration;
+                    found = true;
+                    break;
+                }
+            }
+            
+            if (!found) {
+                alert('No available time slot found in this venue to fit this program!');
+                return; // Abort drop
+            }
+            // Update yPos based on newly found valid slot
+            yPos = (startMins - startTotalMinutes) * pixelsPerMinute;
+        }
+
+        const startTimeStr = minutesToTimeStr(startMins);
+        const endTimeStr = minutesToTimeStr(endMins);
+        
+        // Update styling for timeline block
+        el.className = 'scheduled-block';
+        const s = allSchedules.find(x => x.id == scheduleId);
+        
+        el.style.top = `${yPos}px`;
+        el.style.height = `${duration * pixelsPerMinute}px`;
+        el.style.backgroundColor = s.color + 'dd';
+        el.style.borderColor = s.color;
+        s.venueId = venueId;
+        s.date = dateStr;
+        s.startTime = startTimeStr;
+        s.endTime = endTimeStr;
+        
+        let title = `<strong>${s.programName}</strong>`;
+        if(s.isMultiRound) title += `<br><small>Round ${s.round}</small>`;
+        title += `<br><small style="opacity:0.8">${formatTimeFriendly(s.startTime)} - ${formatTimeFriendly(s.endTime)}</small>`;
+        el.innerHTML = title;
+        
+        dropzone.appendChild(el);
+        
+        saveScheduleToBackend(s);
+        updateScheduleStats();
+    }
+    
+    function saveScheduleToBackend(s) {
+        fetch("{% url 'update_schedule_api' %}", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            body: JSON.stringify({
+                schedule_id: s.id,
+                venue_id: s.venueId,
+                date: s.date,
+                start_time: s.startTime,
+                end_time: s.endTime
+            })
+        }).then(res => res.json())
+          .then(data => {
+              if(data.status !== 'success') {
+                  console.error('Error saving:', data.message);
+                  alert('Error saving schedule');
+              }
+          });
+    }
+    
+    function hideProgram(scheduleId) {
+        if (!confirm('Are you sure you want to remove this program from the scheduling list completely?')) return;
+        
+        fetch("{% url 'hide_schedule_api' %}", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            body: JSON.stringify({ schedule_id: scheduleId })
+        }).then(res => res.json())
+          .then(data => {
+              if (data.status === 'success') {
+                  const el = document.getElementById('sched-' + scheduleId);
+                  if (el) el.remove();
+                  
+                  const idx = allSchedules.findIndex(s => s.id == scheduleId);
+                  if (idx > -1) allSchedules.splice(idx, 1);
+                  updateScheduleStats();
+              } else {
+                  alert('Error removing program: ' + data.message);
+              }
+          });
+    }
+
+    function saveAll() {
+        fetch("{% url 'bulk_update_schedule_api' %}", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            body: JSON.stringify({ schedules: allSchedules })
+        }).then(res => res.json())
+          .then(data => {
+              if (data.status === 'success') {
+                  alert('All changes saved successfully!');
+              } else {
+                  alert('Error saving changes: ' + data.message);
+              }
+          }).catch(err => {
+              alert('Network error while saving changes.');
+          });
+    }
+    
+    
+    // Auto Schedule logic
+    async function autoSchedule() {
+        const modeInput = document.getElementById('mode-filter');
+        const selectedMode = modeInput ? modeInput.value.toLowerCase() : "";
+
+        const selectedDates = Array.from(document.querySelectorAll('.scope-date-cb:checked')).map(cb => cb.value);
+        const selectedVenues = Array.from(document.querySelectorAll('.scope-venue-cb:checked')).map(cb => parseInt(cb.value));
+
+        if (selectedVenues.length === 0) {
+            alert('Please select at least one venue in Schedule Scope!');
+            return;
+        }
+        if (selectedDates.length === 0) {
+            alert('Please select at least one date in Schedule Scope!');
+            return;
+        }
+
+        let confirmMsg = `Auto-schedule unscheduled programs strictly within the selected ${selectedVenues.length} venue(s) and ${selectedDates.length} date(s)?`;
+        if (selectedMode) {
+            confirmMsg = `Auto-schedule unscheduled "${selectedMode}" programs strictly within the selected ${selectedVenues.length} venue(s) and ${selectedDates.length} date(s)?`;
+        }
+
+        if (!confirm(confirmMsg)) return;
+
+        try {
+            const response = await fetch('/schedule/api/auto-schedule/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': '{{ csrf_token }}'
+                },
+                body: JSON.stringify({
+                    allowed_venue_ids: selectedVenues,
+                    allowed_dates: selectedDates,
+                    mode: selectedMode || null
+                })
+            });
+
+            const data = await response.json();
+            if (response.ok && data.status === 'success') {
+                alert(data.message || `Auto-scheduled ${data.scheduled_count} programs!`);
+                applyScopeFilter();
+            } else {
+                alert(data.message || 'Auto-scheduling failed.');
+            }
+        } catch (err) {
+            console.error(err);
+            alert('Network error during auto-scheduling.');
+        }
+    }
+
+    
+    function updateScheduleStats() {
+        const venueCount = document.querySelectorAll('.venue-dropzone').length;
+        
+        let totalCapacityMins = 0;
+        if (timelinesData && venueCount > 0) {
+            timelinesData.forEach(tData => {
+                const sParts = tData.start_time.split(':');
+                const eParts = tData.end_time.split(':');
+                const startMins = parseInt(sParts[0]) * 60 + parseInt(sParts[1]);
+                const endMins = parseInt(eParts[0]) * 60 + parseInt(eParts[1]);
+                let dayDuration = endMins - startMins;
+                
+                let breaksDuration = 0;
+                if (tData.breaks) {
+                    tData.breaks.forEach(brk => {
+                        const bS = brk.start_time.split(':');
+                        const bE = brk.end_time.split(':');
+                        breaksDuration += (parseInt(bE[0]) * 60 + parseInt(bE[1])) - (parseInt(bS[0]) * 60 + parseInt(bS[1]));
+                    });
+                }
+                totalCapacityMins += (dayDuration - breaksDuration) * venueCount;
+            });
+        }
+        
+        const modeInput = document.getElementById('mode-filter');
+        const selectedMode = modeInput ? modeInput.value.toLowerCase() : "";
+        
+        let requiredTimeMins = 0;
+        let assignedTimeMins = 0;
+        
+        allSchedules.forEach(s => {
+            const sMode = (s.mode || "").toLowerCase();
+            if (selectedMode === "" || sMode === selectedMode) {
+                requiredTimeMins += s.duration;
+                if (s.date && s.venueId) {
+                    assignedTimeMins += s.duration;
+                }
+            }
+        });
+        
+        let remainingSpaceMins = totalCapacityMins - assignedTimeMins;
+        if (remainingSpaceMins < 0) remainingSpaceMins = 0;
+        
+        let remainingNeedMins = requiredTimeMins - assignedTimeMins;
+        if (remainingNeedMins < 0) remainingNeedMins = 0;
+        
+        function formatMins(mins) {
+            const h = Math.floor(mins / 60);
+            const m = mins % 60;
+            return h + 'h ' + m + 'm';
+        }
+        
+        const elCap = document.getElementById('stat-capacity');
+        if(elCap) elCap.innerText = formatMins(totalCapacityMins);
+        
+        const elReq = document.getElementById('stat-required');
+        if(elReq) elReq.innerText = formatMins(requiredTimeMins);
+        
+        const elAssigned = document.getElementById('stat-assigned');
+        if(elAssigned) elAssigned.innerText = formatMins(assignedTimeMins);
+        
+        const elRem = document.getElementById('stat-remaining');
+        if(elRem) elRem.innerText = formatMins(remainingSpaceMins);
+
+        const elRemNeed = document.getElementById('stat-remaining-need');
+        if(elRemNeed) elRemNeed.innerText = formatMins(remainingNeedMins);
+
+        const elRemaining = document.getElementById('stat-remaining');
+        if(elRemaining) {
+            const neededLeft = requiredTimeMins - assignedTimeMins;
+            elRemaining.style.color = (remainingSpaceMins < neededLeft) ? '#ef4444' : '#6366f1';
+        }
+    }
+
+    function resetSchedule() {
+        if (!confirm('Are you SURE you want to clear the entire schedule and move all programs back to the unscheduled bank? This cannot be undone.')) return;
+        
+        fetch("{% url 'reset_schedule_api' %}", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token }}'
+            }
+        }).then(res => res.json())
+          .then(data => {
+              if (data.status === 'success') {
+                  window.location.reload();
+              } else {
+                  alert('Error resetting schedule: ' + data.message);
+              }
+          });
+    }
+
+    // Initialize
+    window.onload = function() {
+        const initialDate = document.getElementById('day-selector').value;
+        if(initialDate) {
+            initTimelineForDate(initialDate);
+            updateViewDate();
+        }
+        updateScheduleStats();
+    };
+    
+</script>
+
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends 'core_base.html' %}
+
+{% block wrapper %}
+<div style="min-height: 100vh; display: flex; align-items: center; justify-content: center; background: var(--bg-main); padding: 20px;">
+    <div class="control_panel" style="width: 100%; max-width: 450px; background: var(--glass-bg); padding: 40px; border-radius: 20px;">
+        <div style="text-align: center; margin-bottom: 40px;">
+            <h1 style="color: var(--accent-primary-hover); font-family: var(--font-display); font-size: 3rem; margin: 0;">Join Game</h1>
+        </div>
+        
+        <form method="POST" action="{% url 'live_quiz:join_quiz' %}" style="display: flex; flex-direction: column; gap: 20px;">
+            {% csrf_token %}
+            
+            <div>
+                {{ form.pin }}
+                {% if form.pin.errors %}<div style="color: var(--danger); font-size: 0.9rem; margin-top: 5px;">{{ form.pin.errors }}</div>{% endif %}
+            </div>
+            
+            {% if not request.user.is_authenticated %}
+            <div>
+                {{ form.display_name }}
+                {% if form.display_name.errors %}<div style="color: var(--danger); font-size: 0.9rem; margin-top: 5px;">{{ form.display_name.errors }}</div>{% endif %}
+            </div>
+            {% else %}
+            <div style="text-align: center;">
+                <p style="color: var(--text-muted); margin: 0;">Joining as: <strong style="color: var(--text-main);">{{ request.user.get_full_name|default:request.user.username }}</strong></p>
+            </div>
+            {% endif %}
+            
+            <button type="submit" class="btn-submit" style="width: 100%; padding: 15px; font-size: 1.2rem; border-radius: 12px; margin-top: 10px;">ENTER GAME</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

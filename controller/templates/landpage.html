@@ -1,0 +1,867 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FestFlow &bull; Enterprise Festival & Competition Management Platform</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-base: #070311;
+            --bg-surface: rgba(17, 10, 31, 0.7);
+            --accent-primary: #6366f1;
+            --accent-primary-hover: #818cf8;
+            --accent-primary-glow: rgba(99, 102, 241, 0.4);
+            --accent-secondary: #a855f7;
+            --accent-tertiary: #ec4899;
+            --accent-emerald: #10b981;
+            --accent-amber: #f59e0b;
+            --glass-bg: rgba(255, 255, 255, 0.035);
+            --glass-border: rgba(255, 255, 255, 0.09);
+            --text-main: #ffffff;
+            --text-light: #f8fafc;
+            --text-muted: #94a3b8;
+            --font-display: 'Outfit', sans-serif;
+            --font-body: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: var(--bg-base);
+            color: var(--text-light);
+            font-family: var(--font-body);
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Ambient Animated Mesh Background */
+        .ambient-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: -2;
+            overflow: hidden;
+            pointer-events: none;
+        }
+
+        .orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(140px);
+            opacity: 0.28;
+            animation: orbFloat 22s infinite ease-in-out alternate;
+        }
+
+        .orb-1 {
+            width: 650px;
+            height: 650px;
+            background: linear-gradient(135deg, var(--accent-primary), #4f46e5);
+            top: -150px;
+            left: -150px;
+        }
+
+        .orb-2 {
+            width: 550px;
+            height: 550px;
+            background: linear-gradient(135deg, var(--accent-secondary), var(--accent-tertiary));
+            bottom: 5%;
+            right: -100px;
+            animation-delay: -6s;
+        }
+
+        .orb-3 {
+            width: 700px;
+            height: 700px;
+            background: radial-gradient(circle, rgba(14, 165, 233, 0.3) 0%, rgba(99, 102, 241, 0.1) 70%);
+            top: 35%;
+            left: 25%;
+            animation-delay: -12s;
+        }
+
+        @keyframes orbFloat {
+            0% { transform: translate(0, 0) scale(1); }
+            50% { transform: translate(70px, 40px) scale(1.08); }
+            100% { transform: translate(-40px, -60px) scale(0.95); }
+        }
+
+        /* Subtle Grid Pattern Overlay */
+        .grid-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background-image: 
+                linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+            background-size: 60px 60px;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        /* Glassmorphism Header */
+        header.site-header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            z-index: 1000;
+            padding: 16px 5%;
+            background: rgba(7, 3, 17, 0.75);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--glass-border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.3s ease;
+        }
+
+        .brand-logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+        }
+
+        .brand-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.4rem;
+            box-shadow: 0 4px 16px var(--accent-primary-glow);
+        }
+
+        .brand-name {
+            font-family: var(--font-display);
+            font-size: 1.4rem;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, #ffffff 0%, #cbd5e1 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .nav-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .btn-nav {
+            padding: 9px 18px;
+            border-radius: 10px;
+            font-size: 0.88rem;
+            font-weight: 600;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.25s ease;
+            cursor: pointer;
+        }
+
+        .btn-nav-glass {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--glass-border);
+            color: var(--text-light);
+        }
+
+        .btn-nav-glass:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.2);
+            color: #fff;
+            transform: translateY(-1px);
+        }
+
+        .btn-nav-primary {
+            background: linear-gradient(135deg, var(--accent-primary) 0%, #4f46e5 100%);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #fff;
+            box-shadow: 0 4px 16px var(--accent-primary-glow);
+        }
+
+        .btn-nav-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(99, 102, 241, 0.6);
+            filter: brightness(1.1);
+        }
+
+        /* Container Layout */
+        .container {
+            max-width: 1240px;
+            margin: 0 auto;
+            padding: 0 24px;
+        }
+
+        /* Hero Section */
+        .hero {
+            padding: 170px 0 80px;
+            text-align: center;
+            position: relative;
+        }
+
+        .hero-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 18px;
+            border-radius: 30px;
+            background: rgba(99, 102, 241, 0.12);
+            border: 1px solid rgba(99, 102, 241, 0.3);
+            color: var(--accent-primary-hover);
+            font-size: 0.85rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            margin-bottom: 24px;
+            box-shadow: 0 0 20px rgba(99, 102, 241, 0.2);
+        }
+
+        .hero-title {
+            font-family: var(--font-display);
+            font-size: 4.2rem;
+            font-weight: 900;
+            line-height: 1.1;
+            letter-spacing: -1.5px;
+            margin-bottom: 24px;
+            background: linear-gradient(135deg, #ffffff 20%, #cbd5e1 70%, #94a3b8 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .hero-title .gradient-span {
+            background: linear-gradient(135deg, var(--accent-primary-hover) 0%, var(--accent-secondary) 50%, var(--accent-tertiary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .hero-subtitle {
+            font-size: 1.25rem;
+            color: var(--text-muted);
+            max-width: 780px;
+            margin: 0 auto 40px;
+            font-weight: 400;
+            line-height: 1.7;
+        }
+
+        .hero-cta-group {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            flex-wrap: wrap;
+            margin-bottom: 50px;
+        }
+
+        .cta-btn-lg {
+            padding: 14px 32px;
+            border-radius: 12px;
+            font-size: 1.05rem;
+            font-weight: 700;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .cta-primary {
+            background: linear-gradient(135deg, var(--accent-primary) 0%, #4f46e5 100%);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 10px 30px var(--accent-primary-glow);
+        }
+
+        .cta-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 40px rgba(99, 102, 241, 0.6);
+            filter: brightness(1.1);
+        }
+
+        .cta-secondary {
+            background: rgba(255, 255, 255, 0.05);
+            color: #fff;
+            border: 1px solid var(--glass-border);
+            backdrop-filter: blur(10px);
+        }
+
+        .cta-secondary:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.2);
+            transform: translateY(-3px);
+        }
+
+        /* Metric Highlights Banner */
+        .metrics-strip {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            padding: 24px;
+            background: var(--bg-surface);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            backdrop-filter: blur(16px);
+            margin-bottom: 90px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+        }
+
+        .metric-cell {
+            padding: 16px;
+            text-align: center;
+            border-right: 1px solid var(--glass-border);
+        }
+
+        .metric-cell:last-child {
+            border-right: none;
+        }
+
+        .metric-num {
+            font-family: var(--font-display);
+            font-size: 2.2rem;
+            font-weight: 800;
+            color: #fff;
+            display: block;
+            line-height: 1.1;
+        }
+
+        .metric-label {
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            margin-top: 6px;
+            display: block;
+        }
+
+        /* Section Headings */
+        .section-header {
+            text-align: center;
+            margin-bottom: 50px;
+        }
+
+        .section-tag {
+            font-size: 0.82rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--accent-primary-hover);
+            margin-bottom: 8px;
+            display: block;
+        }
+
+        .section-title {
+            font-family: var(--font-display);
+            font-size: 2.5rem;
+            font-weight: 800;
+            letter-spacing: -0.8px;
+            color: #fff;
+            margin-bottom: 12px;
+        }
+
+        .section-desc {
+            font-size: 1.05rem;
+            color: var(--text-muted);
+            max-width: 650px;
+            margin: 0 auto;
+        }
+
+        /* Quick Portal Access Hub */
+        .portals-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 22px;
+            margin-bottom: 90px;
+        }
+
+        .portal-card {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 18px;
+            padding: 28px;
+            backdrop-filter: blur(12px);
+            transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+            overflow: hidden;
+            text-decoration: none;
+        }
+
+        .portal-card:hover {
+            transform: translateY(-6px);
+            background: rgba(255, 255, 255, 0.06);
+            border-color: rgba(255, 255, 255, 0.2);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+        }
+
+        .portal-badge {
+            align-self: flex-start;
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            padding: 3px 10px;
+            border-radius: 20px;
+            margin-bottom: 16px;
+        }
+
+        .portal-icon {
+            font-size: 2.4rem;
+            margin-bottom: 16px;
+            display: block;
+        }
+
+        .portal-card h3 {
+            font-family: var(--font-display);
+            font-size: 1.35rem;
+            font-weight: 700;
+            color: #fff;
+            margin-bottom: 8px;
+        }
+
+        .portal-card p {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            line-height: 1.5;
+            margin-bottom: 20px;
+            flex: 1;
+        }
+
+        .portal-btn-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.88rem;
+            font-weight: 700;
+            color: var(--accent-primary-hover);
+        }
+
+        /* Deep-Dive Feature Grid */
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+            gap: 26px;
+            margin-bottom: 100px;
+        }
+
+        .feature-card {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 18px;
+            padding: 32px;
+            backdrop-filter: blur(12px);
+            transition: all 0.35s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-5px);
+            background: rgba(255, 255, 255, 0.05);
+            border-color: rgba(255, 255, 255, 0.18);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+        }
+
+        .feature-icon-wrapper {
+            width: 52px;
+            height: 52px;
+            border-radius: 14px;
+            background: rgba(99, 102, 241, 0.12);
+            border: 1px solid rgba(99, 102, 241, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.6rem;
+            margin-bottom: 20px;
+        }
+
+        .feature-card h3 {
+            font-family: var(--font-display);
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #fff;
+            margin-bottom: 10px;
+        }
+
+        .feature-card p {
+            color: var(--text-muted);
+            font-size: 0.92rem;
+            line-height: 1.6;
+        }
+
+        .feature-pill-list {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-top: 16px;
+        }
+
+        .feature-pill {
+            font-size: 0.72rem;
+            padding: 2px 8px;
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--glass-border);
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        /* Banner CTA Bottom */
+        .cta-banner {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.15) 0%, rgba(168, 85, 247, 0.15) 100%);
+            border: 1px solid rgba(99, 102, 241, 0.3);
+            border-radius: 24px;
+            padding: 60px 40px;
+            text-align: center;
+            backdrop-filter: blur(20px);
+            margin-bottom: 80px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.4);
+        }
+
+        .cta-banner h2 {
+            font-family: var(--font-display);
+            font-size: 2.4rem;
+            font-weight: 800;
+            color: #fff;
+            margin-bottom: 14px;
+        }
+
+        .cta-banner p {
+            color: var(--text-muted);
+            font-size: 1.05rem;
+            max-width: 620px;
+            margin: 0 auto 30px;
+        }
+
+        /* Footer */
+        footer.site-footer {
+            border-top: 1px solid var(--glass-border);
+            padding: 40px 0;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+
+        .footer-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        /* Mobile Adjustments */
+        @media (max-width: 900px) {
+            .hero-title { font-size: 3.2rem; }
+            .hero { padding: 140px 0 60px; }
+            .metric-cell { border-right: none; border-bottom: 1px solid var(--glass-border); }
+            .metric-cell:last-child { border-bottom: none; }
+        }
+
+        @media (max-width: 600px) {
+            .hero-title { font-size: 2.5rem; }
+            .hero-subtitle { font-size: 1.05rem; }
+            header.site-header { padding: 14px 4%; }
+            .features-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Ambient Mesh Background -->
+    <div class="ambient-bg">
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+        <div class="orb orb-3"></div>
+    </div>
+    <div class="grid-overlay"></div>
+
+    <!-- Navigation Header -->
+    <header class="site-header">
+        <a href="{% url 'landpage' %}" class="brand-logo">
+            <div class="brand-icon">⚡</div>
+            <span class="brand-name">FestFlow</span>
+        </a>
+
+        <div class="nav-actions">
+            <a href="{% url 'student_portal_login' %}" class="btn-nav btn-nav-glass">
+                <span>🎓</span> Candidate Portal
+            </a>
+            <a href="{% url 'live_quiz:join_quiz' %}" class="btn-nav btn-nav-glass">
+                <span>⚡</span> Join Live Quiz
+            </a>
+            <a href="{% url 'webpage' %}" target="_blank" class="btn-nav btn-nav-glass">
+                <span>📊</span> Live Scoreboard
+            </a>
+            <a href="{% url 'login' %}" class="btn-nav btn-nav-primary">
+                <span>🔐</span> Staff Login
+            </a>
+        </div>
+    </header>
+
+    <main>
+        <div class="container">
+            
+            <!-- Hero Section -->
+            <section class="hero">
+                <div class="hero-pill">
+                    <span>✨</span> Unified Festival OS & Competition Engine
+                </div>
+                <h1 class="hero-title">
+                    Automate Every Stage, <br>
+                    <span class="gradient-span">Elevate Every Performance.</span>
+                </h1>
+                <p class="hero-subtitle">
+                    The enterprise festival operating system engineered for conflict-free visual scheduling, real-time live judging, interactive audience quiz arenas, and automated candidate content screening.
+                </p>
+
+                <div class="hero-cta-group">
+                    <a href="{% url 'login' %}" class="cta-btn-lg cta-primary">
+                        <span>🚀</span> Access Staff Portal
+                    </a>
+                    <a href="{% url 'student_portal_login' %}" class="cta-btn-lg cta-secondary">
+                        <span>🎓</span> Candidate Submissions
+                    </a>
+                    <a href="{% url 'webpage' %}" target="_blank" class="cta-btn-lg cta-secondary">
+                        <span>📊</span> Public Leaderboard
+                    </a>
+                </div>
+
+                <!-- Live Metrics Strip -->
+                <div class="metrics-strip">
+                    <div class="metric-cell">
+                        <span class="metric-num">Multi-Fest</span>
+                        <span class="metric-label">Tenant Isolation</span>
+                    </div>
+                    <div class="metric-cell">
+                        <span class="metric-num">100%</span>
+                        <span class="metric-label">Real-Time Sync</span>
+                    </div>
+                    <div class="metric-cell">
+                        <span class="metric-num">&lt; 0.1s</span>
+                        <span class="metric-label">Live Judging Latency</span>
+                    </div>
+                    <div class="metric-cell">
+                        <span class="metric-num">AI Matrix</span>
+                        <span class="metric-label">Anti-Duplication Filter</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Portals Section -->
+            <section style="margin-bottom: 40px;">
+                <div class="section-header">
+                    <span class="section-tag">Direct Portals</span>
+                    <h2 class="section-title">Built for Every Stakeholder</h2>
+                    <p class="section-desc">Tailored, role-optimized experiences designed for administrators, judges, house leaders, and candidate students.</p>
+                </div>
+
+                <div class="portals-grid">
+                    <!-- Portal 1: Candidate Portal -->
+                    <a href="{% url 'student_portal_login' %}" class="portal-card">
+                        <div>
+                            <span class="portal-badge" style="background: rgba(99, 102, 241, 0.15); color: #a5b4fc; border: 1px solid rgba(99, 102, 241, 0.3);">Candidate Space</span>
+                            <span class="portal-icon">🎓</span>
+                            <h3>Candidate Portal</h3>
+                            <p>Direct login with Admission No. & Chest No. Submit speech & performance scripts, check word limits, and track published scores.</p>
+                        </div>
+                        <span class="portal-btn-link">Enter Portal &rarr;</span>
+                    </a>
+
+                    <!-- Portal 2: Live Quiz Arena -->
+                    <a href="{% url 'live_quiz:join_quiz' %}" class="portal-card">
+                        <div>
+                            <span class="portal-badge" style="background: rgba(236, 72, 153, 0.15); color: #f472b6; border: 1px solid rgba(236, 72, 153, 0.3);">Audience & Players</span>
+                            <span class="portal-icon">⚡</span>
+                            <h3>Live Quiz Arena</h3>
+                            <p>Enter 6-digit pin to participate in interactive live multi-round trivia, speed-scoring, and dynamic leaderboard projectors.</p>
+                        </div>
+                        <span class="portal-btn-link" style="color: #f472b6;">Join Live Session &rarr;</span>
+                    </a>
+
+                    <!-- Portal 3: Live Public Scoreboard -->
+                    <a href="{% url 'webpage' %}" target="_blank" class="portal-card">
+                        <div>
+                            <span class="portal-badge" style="background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3);">Public Broadcaster</span>
+                            <span class="portal-icon">📊</span>
+                            <h3>Live Results Board</h3>
+                            <p>Real-time public scoreboard broadcasting house points, program rankings, and live podium highlights to spectators.</p>
+                        </div>
+                        <span class="portal-btn-link" style="color: #34d399;">View Live Board &rarr;</span>
+                    </a>
+
+                    <!-- Portal 4: Staff & Admin Management -->
+                    <a href="{% url 'login' %}" class="portal-card">
+                        <div>
+                            <span class="portal-badge" style="background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3);">Authorized Staff</span>
+                            <span class="portal-icon">🔐</span>
+                            <h3>Staff & Admin Portal</h3>
+                            <p>Full suite for controllers, managers, and house leaders: scheduling, candidate auctions, judging sheets, and results publishing.</p>
+                        </div>
+                        <span class="portal-btn-link" style="color: #fbbf24;">Sign In to Console &rarr;</span>
+                    </a>
+                </div>
+            </section>
+
+            <!-- Comprehensive Features Grid -->
+            <section style="margin-bottom: 50px;">
+                <div class="section-header">
+                    <span class="section-tag">Core Capabilities</span>
+                    <h2 class="section-title">The Complete Festival Engine</h2>
+                    <p class="section-desc">From participant bidding to stage scheduling and automated judging verification, every module is built for enterprise performance.</p>
+                </div>
+
+                <div class="features-grid">
+                    
+                    <!-- Feature 1: Intelligent Auto-Scheduling -->
+                    <div class="feature-card">
+                        <div class="feature-icon-wrapper" style="background: rgba(99, 102, 241, 0.15); border-color: rgba(99, 102, 241, 0.3);">
+                            📅
+                        </div>
+                        <h3>Intelligent Stage Scheduling</h3>
+                        <p>Eliminate venue conflicts. Visual timetable matrix automatically maps program durations, enforces stage capacity, and prevents student clashes across stages.</p>
+                        <div class="feature-pill-list">
+                            <span class="feature-pill">Visual Calendar</span>
+                            <span class="feature-pill">Conflict-Free Engine</span>
+                            <span class="feature-pill">Stage Filtering</span>
+                        </div>
+                    </div>
+
+                    <!-- Feature 2: Dynamic Live Judging -->
+                    <div class="feature-card">
+                        <div class="feature-icon-wrapper" style="background: rgba(16, 185, 129, 0.15); border-color: rgba(16, 185, 129, 0.3);">
+                            ⚖️
+                        </div>
+                        <h3>Live Judging & Scoring Desk</h3>
+                        <p>Mobile-optimized judge scoring interface with auto-save as you type. Instant grade calculations, custom criteria weights, and bulk PDF sheet generation.</p>
+                        <div class="feature-pill-list">
+                            <span class="feature-pill">Mobile Scoring</span>
+                            <span class="feature-pill">Auto-Save Matrix</span>
+                            <span class="feature-pill">Printable Sheets</span>
+                        </div>
+                    </div>
+
+                    <!-- Feature 3: Anti-Duplication Similarity Screening -->
+                    <div class="feature-card">
+                        <div class="feature-icon-wrapper" style="background: rgba(245, 158, 11, 0.15); border-color: rgba(245, 158, 11, 0.3);">
+                            🎙️
+                        </div>
+                        <h3>Content Anti-Duplication Engine</h3>
+                        <p>Prevents duplicate speeches, lyrics, and drama scripts. Live word count limits, configurable similarity thresholds, and automated plagiarism alerts.</p>
+                        <div class="feature-pill-list">
+                            <span class="feature-pill">Similarity Matching</span>
+                            <span class="feature-pill">Word Length Bounds</span>
+                            <span class="feature-pill">Leader Review</span>
+                        </div>
+                    </div>
+
+                    <!-- Feature 4: Interactive Live Quiz Hub -->
+                    <div class="feature-card">
+                        <div class="feature-icon-wrapper" style="background: rgba(236, 72, 153, 0.15); border-color: rgba(236, 72, 153, 0.3);">
+                            ⚡
+                        </div>
+                        <h3>Interactive Live Quiz Hub</h3>
+                        <p>Host high-energy audience quizzes with speed rounds, true/false, hot seats, real-time WebSocket player synchronization, and cinematic projector views.</p>
+                        <div class="feature-pill-list">
+                            <span class="feature-pill">WebSockets</span>
+                            <span class="feature-pill">Projector View</span>
+                            <span class="feature-pill">Hot Seat & Buzzers</span>
+                        </div>
+                    </div>
+
+                    <!-- Feature 5: Candidate Auction & Bidding -->
+                    <div class="feature-card">
+                        <div class="feature-icon-wrapper" style="background: rgba(168, 85, 247, 0.15); border-color: rgba(168, 85, 247, 0.3);">
+                            🔨
+                        </div>
+                        <h3>Real-Time Candidate Auction</h3>
+                        <p>Engage house captains with live candidate bidding rounds. Configurable budgets, countdown timers, bidding logs, and automatic roster assignments.</p>
+                        <div class="feature-pill-list">
+                            <span class="feature-pill">Budget Controls</span>
+                            <span class="feature-pill">Live Bidding Timers</span>
+                            <span class="feature-pill">House Roster Sync</span>
+                        </div>
+                    </div>
+
+                    <!-- Feature 6: Results Hub & Leaderboards -->
+                    <div class="feature-card">
+                        <div class="feature-icon-wrapper" style="background: rgba(14, 165, 233, 0.15); border-color: rgba(14, 165, 233, 0.3);">
+                            🏆
+                        </div>
+                        <h3>Instant Results Publishing</h3>
+                        <p>Draft and review stage marks before public release. Instant points aggregation, tie-breaker handling, and automated house standing calculations.</p>
+                        <div class="feature-pill-list">
+                            <span class="feature-pill">Draft Review</span>
+                            <span class="feature-pill">1-Click Publish</span>
+                            <span class="feature-pill">House Standing Sync</span>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+
+            <!-- Bottom CTA Banner -->
+            <section class="cta-banner">
+                <h2>Ready to Transform Your Fest Operations?</h2>
+                <p>Log in with your authorized staff credentials or access your candidate portal to submit and review performances.</p>
+                <div style="display: flex; justify-content: center; gap: 14px; flex-wrap: wrap;">
+                    <a href="{% url 'login' %}" class="cta-btn-lg cta-primary">
+                        <span>🔐</span> Staff Login
+                    </a>
+                    <a href="{% url 'student_portal_login' %}" class="cta-btn-lg cta-secondary">
+                        <span>🎓</span> Candidate Portal
+                    </a>
+                    <a href="{% url 'live_quiz:join_quiz' %}" class="cta-btn-lg cta-secondary">
+                        <span>⚡</span> Join Live Quiz
+                    </a>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="site-footer">
+        <div class="container">
+            <div class="footer-content">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <span style="font-size: 1.2rem;">⚡</span>
+                    <strong style="color: #fff; font-family: var(--font-display);">FestFlow Management Platform</strong>
+                </div>
+                <div style="display: flex; gap: 20px; flex-wrap: wrap;">
+                    <a href="{% url 'student_portal_login' %}" style="color: var(--text-muted); text-decoration: none;">Candidate Portal</a>
+                    <a href="{% url 'webpage' %}" target="_blank" style="color: var(--text-muted); text-decoration: none;">Live Scoreboard</a>
+                    <a href="{% url 'live_quiz:join_quiz' %}" style="color: var(--text-muted); text-decoration: none;">Live Quiz</a>
+                    <a href="{% url 'login' %}" style="color: var(--text-muted); text-decoration: none;">Staff Console</a>
+                </div>
+                <div>
+                    <span>&copy; {{ now|date:"Y" }} FestFlow. All rights reserved.</span>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+</body>
+</html>

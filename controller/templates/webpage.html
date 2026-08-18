@@ -16,9 +16,11 @@
             <div class="nav-logo">
                 <img src="{% static 'images/white.png' %}" alt="Logo">
             </div>
-            <div class="nav-links">
+            <div class="nav-links" style="display: flex; gap: 10px; align-items: center;">
+                <a href="{% url 'student_portal_login' %}"
+                    style="background: rgba(99, 102, 241, 0.2); border: 1px solid rgba(99, 102, 241, 0.4); color: #c7d2fe; padding: 8px 16px; border-radius: 8px; font-weight: 600; text-decoration: none; font-size: 0.85rem;">🎓 Candidate Portal</a>
                 <a href="{% url 'login' %}"
-                    style="background: var(--accent-primary); color: #fff; padding: 8px 20px; border-radius: 8px; font-weight: 600;">Login</a>
+                    style="background: var(--accent-primary); color: #fff; padding: 8px 20px; border-radius: 8px; font-weight: 600; text-decoration: none;">Login</a>
             </div>
         </div>
     </nav>
@@ -124,7 +126,7 @@
                                     <div class="draft-student" style="font-size: 2.2rem; font-weight: 800; margin-bottom: 8px;">${activeStudentNameHeader}</div>
                                     <div class="draft-house" id="active-floater-house" style="font-size: 1.2rem; font-weight: 600; color: #60A5FA; margin-bottom: 12px;">Current Leader: ${activeWinnerHouseHeader}</div>
                                     <div id="active-floater-bid" style="font-size: 2.5rem; font-weight: 800; color: #F59E0B; margin-bottom: 15px; transition: transform 0.2s ease;">${newBid.toLocaleString('en-IN')} rs</div>
-                                    <div id="active-floater-timer" style="font-size: 1.2rem; font-weight: 800; color: #EF4444; background: rgba(239, 68, 68, 0.1); padding: 8px 24px; border-radius: 20px; display: inline-block; border: 1px solid rgba(239, 68, 68, 0.2);">Time Left: ${timeLeft.toFixed(1)}s</div>
+                                    <div id="active-floater-timer" style="font-size: 1.2rem; font-weight: 800; color: #EF4444; background: var(--danger-glow); padding: 8px 24px; border-radius: 20px; display: inline-block; border: 1px solid var(--danger-glow);">Time Left: ${timeLeft.toFixed(1)}s</div>
                                 `;
                                 document.body.appendChild(floater);
 
@@ -138,12 +140,14 @@
                                     currentHouse: activeWinnerHouseHeader
                                 };
                             } else {
-                                if (newBid > activeBiddingCard.currentBid || activeWinnerHouseHeader !== activeBiddingCard.currentHouse) {
+                                if (newBid > activeBiddingCard.currentBid || activeWinnerHouseHeader !== activeBiddingCard.currentHouse || Number(activeStudentIdHeader) !== activeBiddingCard.studentId) {
                                     activeBiddingCard.currentBid = newBid;
                                     activeBiddingCard.currentHouse = activeWinnerHouseHeader;
+                                    activeBiddingCard.studentId = Number(activeStudentIdHeader);
                                     
                                     playCoinSound();
 
+                                    activeBiddingCard.el.querySelector('.draft-student').textContent = activeStudentNameHeader;
                                     document.getElementById("active-floater-house").textContent = `Current Leader: ${activeWinnerHouseHeader}`;
                                     
                                     const bidEl = document.getElementById("active-floater-bid");
@@ -156,14 +160,30 @@
                                         bidEl.style.color = '#F59E0B';
                                     }, 400);
                                 }
-
-                                document.getElementById("active-floater-timer").textContent = `Time Left: ${timeLeft.toFixed(1)}s`;
                             }
+
+                            // Start or reset local countdown timer
+                            if (window.localAuctionTimer) clearInterval(window.localAuctionTimer);
+                            let localTimeLeft = timeLeft;
+                            window.localAuctionTimer = setInterval(() => {
+                                localTimeLeft -= 0.1;
+                                if (localTimeLeft <= 0) {
+                                    localTimeLeft = 0;
+                                    clearInterval(window.localAuctionTimer);
+                                    fetch("{% url 'grouped_students_partial' %}"); // ping backend to check time up
+                                }
+                                const timerEl = document.getElementById('active-floater-timer');
+                                if (timerEl) {
+                                    timerEl.textContent = `Time Left: ${localTimeLeft.toFixed(1)}s`;
+                                }
+                            }, 100);
+
                         } else {
                             if (activeBiddingCard) {
                                 activeBiddingCard.el.remove();
                                 activeBiddingCard = null;
                             }
+                            if (window.localAuctionTimer) clearInterval(window.localAuctionTimer);
                         }
                     } else {
                         return Promise.reject("Network error");
@@ -227,10 +247,10 @@
                             cardEl.style.fontSize = '1rem';
                             cardEl.style.fontWeight = '500';
                             cardEl.innerHTML = `👤 ${studentName}`;
-                            cardEl.style.background = 'rgba(16, 185, 129, 0.2)';
-                            cardEl.style.borderColor = 'rgba(16, 185, 129, 0.5)';
+                            cardEl.style.background = 'var(--success-glow)';
+                            cardEl.style.borderColor = 'var(--success)';
                             cardEl.style.color = '#34d399';
-                            cardEl.style.boxShadow = '0 0 15px rgba(16, 185, 129, 0.2)';
+                            cardEl.style.boxShadow = '0 0 15px var(--success-glow)';
 
                             setTimeout(() => {
                                 cardEl.remove();
@@ -316,10 +336,10 @@
                     floater.style.fontSize = '1rem';
                     floater.style.fontWeight = '500';
                     floater.innerHTML = `👤 ${studentName}`;
-                    floater.style.background = 'rgba(16, 185, 129, 0.2)';
-                    floater.style.borderColor = 'rgba(16, 185, 129, 0.5)';
+                    floater.style.background = 'var(--success-glow)';
+                    floater.style.borderColor = 'var(--success)';
                     floater.style.color = '#34d399';
-                    floater.style.boxShadow = '0 0 15px rgba(16, 185, 129, 0.2)';
+                    floater.style.boxShadow = '0 0 15px var(--success-glow)';
 
                     setTimeout(() => {
                         floater.remove();
@@ -357,8 +377,21 @@
                 });
             });
 
-        // Auto-refresh every 2 seconds
-        setInterval(refreshHouses, 2000);
+        // Use WebSockets instead of AJAX polling
+        const ws_scheme = window.location.protocol === "https:" ? "wss" : "ws";
+        const auctionSocket = new WebSocket(
+            ws_scheme + '://' + window.location.host + '/ws/auction/'
+        );
+
+        auctionSocket.onmessage = function(e) {
+            // Whenever an update occurs in the auction, trigger a refresh
+            refreshHouses();
+        };
+
+        auctionSocket.onclose = function(e) {
+            console.error('Auction socket closed unexpectedly. Falling back to polling.');
+            setInterval(refreshHouses, 5000);
+        };
     </script>
 </body>
 

@@ -1,0 +1,606 @@
+{% extends 'controller/base_controller.html' %}
+{% load static %}
+{% block content %}
+
+<div class="control_panel" style="max-width: 1200px; margin: 0 auto; padding-bottom: 60px;">
+  
+  <!-- Header Section -->
+  <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px; flex-wrap: wrap; gap: 16px; border-bottom: 1px solid var(--glass-border); padding-bottom: 20px;">
+    <div>
+      <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+        <h1 style="margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 2rem; background: linear-gradient(135deg, var(--text-main) 0%, var(--accent-primary-hover) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+          🏆 Results Hub
+        </h1>
+        {% if fest %}
+          <span class="badge" style="background: var(--glass-bg); color: var(--text-light); font-size: 0.82rem; padding: 4px 10px; border: 1px solid var(--glass-border);">
+            {{ fest.name }}
+          </span>
+        {% endif %}
+      </div>
+      <p style="color: var(--text-muted); font-size: 0.92rem; margin: 6px 0 0 0;">
+        Manage, auto-generate from judge scores, draft, and publish official program results and house points.
+      </p>
+    </div>
+
+    <!-- Action Buttons -->
+    <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+      <!-- Bulk Publish Floating/Top Action Button -->
+      <button type="button" id="btn-bulk-publish" class="btn-primary" onclick="bulkPublishSelected()"
+              style="display: none; padding: 10px 20px; font-size: 0.92rem; font-weight: 700; border-radius: 10px; cursor: pointer; background: linear-gradient(135deg, #10b981 0%, #059669 100%); box-shadow: 0 4px 16px rgba(16, 185, 129, 0.4); border: none; align-items: center; gap: 8px;">
+        <span>🚀</span> Publish Selected (<span id="publish-count">0</span><span id="selected-count" style="display:none;">0</span>)
+      </button>
+
+      <!-- Global Auto-Generate Button -->
+      <button type="button" id="btn-global-auto-result" onclick="triggerGlobalAutoResult()" class="btn-primary"
+              style="padding: 10px 20px; font-size: 0.92rem; font-weight: 700; border-radius: 10px; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%); box-shadow: 0 4px 16px rgba(99, 102, 241, 0.35); border: none;">
+        <span>⚡</span> Auto-Generate Pending Results
+      </button>
+    </div>
+  </div>
+
+  <!-- Global Toast Notification -->
+  <div id="results-toast" style="display: none; position: fixed; bottom: 24px; right: 24px; z-index: 9999; background: rgba(16, 185, 129, 0.95); color: #fff; padding: 12px 22px; border-radius: 30px; font-weight: 600; font-size: 0.92rem; box-shadow: 0 10px 28px rgba(0,0,0,0.45); backdrop-filter: blur(8px); display: flex; align-items: center; gap: 10px; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); opacity: 0; pointer-events: none;">
+    <span style="font-size: 1.1rem;">✓</span> <span id="results-toast-msg">Success</span>
+  </div>
+
+  <!-- House Leaderboard Overview Scoreboard -->
+  <div style="margin-bottom: 24px;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+      <h3 style="margin: 0; font-family: var(--font-display); font-size: 1.15rem; font-weight: 700; color: var(--text-main); display: flex; align-items: center; gap: 8px;">
+        <span>🏠</span> House Overview Scoreboard
+      </h3>
+      <span style="font-size: 0.8rem; color: var(--text-muted);">Live Published Points + Projected Draft Additions</span>
+    </div>
+    
+    <div class="card-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px;">
+      {% for house in houses %}
+      <div class="card glass-panel" style="padding: 16px 20px; background: rgba(17, 24, 39, 0.7); border: 1px solid var(--glass-border); border-radius: 12px; position: relative; overflow: hidden; transition: transform 0.2s, box-shadow 0.2s;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+          <h3 class="house-name" style="margin: 0; font-size: 1.05rem; font-weight: 700; color: var(--text-main); font-family: var(--font-display);">{{ house.name }}</h3>
+          <span style="font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; background: rgba(255,255,255,0.06); padding: 2px 6px; border-radius: 4px;">#{{ forloop.counter }}</span>
+        </div>
+        <div class="score-display" style="font-size: 1.8rem; font-weight: 800; font-family: var(--font-display); color: var(--text-main); display: flex; align-items: baseline;">
+          <span id="current-score-{{ house.id }}">{{ house.current_points }}</span>
+          <span class="projected-score text-success fw-bold" id="projected-score-{{ house.id }}" data-house-id="{{ house.id }}" style="display:none; color: #10b981; font-size: 1.25rem; margin-left: 6px; font-weight: 800;"></span>
+        </div>
+      </div>
+      {% empty %}
+      <div style="grid-column: 1 / -1; padding: 20px; text-align: center; color: var(--text-muted); background: var(--glass-bg); border-radius: 10px; border: 1px solid var(--glass-border);">
+        No houses configured for this fest.
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Stat Counters Grid -->
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px;">
+    
+    <div class="card glass-panel" style="padding: 16px 20px; background: rgba(17, 24, 39, 0.6); border: 1px solid var(--glass-border); border-radius: 12px;">
+      <div style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; letter-spacing: 0.05em;">Total Programs</div>
+      <div style="font-size: 1.8rem; font-weight: 800; color: var(--text-main); margin-top: 4px; font-family: var(--font-display);">{{ total_count }}</div>
+    </div>
+
+    <div class="card glass-panel" style="padding: 16px 20px; background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.25); border-radius: 12px;">
+      <div style="font-size: 0.8rem; color: #10b981; text-transform: uppercase; font-weight: 700; letter-spacing: 0.05em;">Published</div>
+      <div style="font-size: 1.8rem; font-weight: 800; color: #10b981; margin-top: 4px; font-family: var(--font-display);">{{ published_count }}</div>
+    </div>
+
+    <div class="card glass-panel" style="padding: 16px 20px; background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.25); border-radius: 12px;">
+      <div style="font-size: 0.8rem; color: #f59e0b; text-transform: uppercase; font-weight: 700; letter-spacing: 0.05em;">Draft / In Review</div>
+      <div style="font-size: 1.8rem; font-weight: 800; color: #f59e0b; margin-top: 4px; font-family: var(--font-display);">{{ draft_count }}</div>
+    </div>
+
+    <div class="card glass-panel" style="padding: 16px 20px; background: rgba(100, 116, 139, 0.08); border: 1px solid rgba(100, 116, 139, 0.25); border-radius: 12px;">
+      <div style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; letter-spacing: 0.05em;">Pending Results</div>
+      <div style="font-size: 1.8rem; font-weight: 800; color: var(--text-light); margin-top: 4px; font-family: var(--font-display);">{{ pending_count }}</div>
+    </div>
+
+  </div>
+
+  <!-- Filter & Control Bar -->
+  <div class="card glass-panel filter-control-toolbar" style="padding: 12px 18px; margin-bottom: 22px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; background: rgba(17, 24, 39, 0.7); border: 1px solid var(--glass-border); border-radius: 12px;">
+    
+    <!-- Left: Search & Filter Dropdowns in a single horizontal row -->
+    <div style="display: flex; gap: 10px; align-items: center; flex: 1; min-width: 300px; flex-wrap: wrap;">
+      
+      <!-- Search Input -->
+      <div style="flex: 2; min-width: 220px; position: relative;">
+        <input type="text" id="filter-search" oninput="filterPrograms()" placeholder="🔍 Search by program name, code..."
+               style="width: 100%; box-sizing: border-box; height: 38px; background: rgba(15, 23, 42, 0.6); color: var(--text-main); border: 1px solid var(--glass-border); padding: 8px 14px; border-radius: 8px; font-size: 0.88rem; outline: none; margin: 0;">
+      </div>
+
+      <!-- Status Filter -->
+      <div style="flex: 1; min-width: 140px;">
+        <select id="filter-status" onchange="filterPrograms()"
+                style="width: 100%; box-sizing: border-box; height: 38px; background: rgba(15, 23, 42, 0.6); color: var(--text-main); border: 1px solid var(--glass-border); padding: 8px 12px; border-radius: 8px; font-size: 0.88rem; outline: none; margin: 0;">
+          <option value="">All Statuses</option>
+          <option value="Published">✓ Published</option>
+          <option value="Draft">✏️ Draft</option>
+          <option value="Pending">⏳ Pending</option>
+        </select>
+      </div>
+
+      <!-- Category Filter -->
+      <div style="flex: 1; min-width: 140px;">
+        <select id="filter-category" onchange="filterPrograms()"
+                style="width: 100%; box-sizing: border-box; height: 38px; background: rgba(15, 23, 42, 0.6); color: var(--text-main); border: 1px solid var(--glass-border); padding: 8px 12px; border-radius: 8px; font-size: 0.88rem; outline: none; margin: 0;">
+          <option value="">All Categories</option>
+          {% for cat in categories %}
+            <option value="{{ cat.name }}">{{ cat.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+    </div>
+
+    <!-- Right: Quick Draft Selection Buttons -->
+    {% if draft_count > 0 %}
+    <div style="display: flex; gap: 8px; align-items: center; flex-shrink: 0;">
+      <button type="button" onclick="toggleAllDraftCheckboxes(true)" class="btn-action" style="height: 38px; padding: 0 14px; font-size: 0.82rem; font-weight: 600; background: rgba(245, 158, 11, 0.15); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.3); border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; margin: 0; white-space: nowrap;">
+        <span>☑️</span> Select All Drafts
+      </button>
+      <button type="button" onclick="toggleAllDraftCheckboxes(false)" class="btn-action" style="height: 38px; padding: 0 12px; font-size: 0.82rem; font-weight: 600; background: rgba(255, 255, 255, 0.06); color: var(--text-muted); border: 1px solid var(--glass-border); border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; margin: 0; white-space: nowrap;">
+        Clear
+      </button>
+    </div>
+    {% endif %}
+
+  </div>
+
+  <!-- Programs Card Grid -->
+  <div class="card-grid" id="programs-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 18px;">
+    {% for p in programs %}
+    <div class="card program-card" id="program-card-{{ p.id }}"
+         data-search="{{ p.name|lower }} {{ p.code|lower|default:'' }}"
+         data-status="{{ p.result_status }}"
+         data-category="{{ p.category.name|default:'' }}"
+         style="padding: 20px; background: var(--card-bg, rgba(17, 24, 39, 0.7)); border: 1px solid var(--glass-border); border-radius: 12px; display: flex; flex-direction: column; justify-content: space-between; transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;">
+      
+      <div>
+        <!-- Card Header -->
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 12px;">
+          <div>
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px;">
+              {% if p.code %}
+                <span class="badge" style="background: rgba(255,255,255,0.06); color: var(--text-light); font-size: 0.75rem; padding: 2px 6px; border: 1px solid var(--glass-border);">
+                  {{ p.code }}
+                </span>
+              {% endif %}
+              {% if p.category %}
+                <span class="badge" style="background-color: {{ p.category.color }}20; color: {{ p.category.color }}; border: 1px solid {{ p.category.color }}50; font-size: 0.75rem; padding: 2px 6px;">
+                  {{ p.category.name }}
+                </span>
+              {% endif %}
+              {% if p.is_starred %}
+                <span class="badge warning" style="font-size: 0.75rem; padding: 2px 6px;">★ Starred</span>
+              {% endif %}
+            </div>
+            <h3 style="margin: 0; font-size: 1.15rem; color: var(--text-main); font-weight: 700; font-family: var(--font-display);">
+              {{ p.name }}
+            </h3>
+          </div>
+
+          <!-- Status Badge -->
+          <span class="badge" style="background: {{ p.status_bg }}; color: {{ p.status_color }}; border: 1px solid {{ p.status_color }}40; font-size: 0.8rem; padding: 4px 10px; font-weight: 700; white-space: nowrap;">
+            {% if p.result_status == 'Published' %}✓ Published
+            {% elif p.result_status == 'Draft' %}✏️ Draft
+            {% else %}⏳ Pending{% endif %}
+          </span>
+        </div>
+
+        <!-- Strategy & Stats -->
+        <div style="margin: 14px 0 16px 0; display: flex; flex-direction: column; gap: 8px; font-size: 0.85rem;">
+          <div style="display: flex; justify-content: space-between; color: var(--text-muted);">
+            <span>Strategy:</span>
+            <strong style="color: var(--text-main);">{{ p.get_point_strategy_display|default:p.point_strategy }}</strong>
+          </div>
+          <div style="display: flex; justify-content: space-between; color: var(--text-muted);">
+            <span>Judge Scoring:</span>
+            {% if p.has_scores %}
+              <span style="color: #10b981; font-weight: 600;">✓ {{ p.scored_participants }}/{{ p.total_participants }} Scored</span>
+            {% else %}
+              <span style="color: var(--text-muted); font-style: italic;">No Scores Yet</span>
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- Staging Checkbox for Draft Programs -->
+        {% if p.result_status == 'Draft' %}
+        <div style="margin-bottom: 12px; background: rgba(245, 158, 11, 0.08); border: 1px dashed rgba(245, 158, 11, 0.35); padding: 8px 12px; border-radius: 8px;">
+          <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.82rem; font-weight: 600; color: #f59e0b; user-select: none;">
+            <input type="checkbox" class="bulk-publish-cb bulk-publish-check form-check-input" value="{{ p.id }}" data-projections='{{ p.house_projections_json|safe }}'
+                   style="width: 16px; height: 16px; cursor: pointer; accent-color: #f59e0b;">
+            <span>Stage for Bulk Publish</span>
+          </label>
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- Card Action Footer -->
+      <div style="border-top: 1px solid rgba(255,255,255,0.06); padding-top: 14px; margin-top: 8px;">
+        <button type="button" class="btn-action" onclick="openProgramResultModal({{ p.id }})"
+                style="width: 100%; padding: 8px 14px; font-size: 0.88rem; font-weight: 700; border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;">
+          <span>🏆</span> Manage Results ↗
+        </button>
+      </div>
+
+    </div>
+    {% empty %}
+    <div style="grid-column: 1 / -1; text-align: center; padding: 50px 20px; color: var(--text-muted);">
+      No programs found for this fest.
+    </div>
+    {% endfor %}
+  </div>
+
+</div>
+
+<!-- Predictive Engine & Bulk Publish Scripts -->
+<script>
+  const CSRF_TOKEN = '{{ csrf_token }}';
+
+  /**
+   * Predictive Engine: Listens for staging checkbox changes
+   * and calculates projected score additions for each house live in DOM.
+   */
+  document.addEventListener('change', function(e) {
+    if (e.target && (e.target.classList.contains('bulk-publish-check') || e.target.classList.contains('bulk-publish-cb'))) {
+      updateScoreboardProjections();
+    }
+  });
+
+  function updateScoreboardProjections() {
+    const checkboxes = document.querySelectorAll('.bulk-publish-cb:checked, .bulk-publish-check:checked');
+    let projectedTotals = {};
+
+    checkboxes.forEach(cb => {
+      try {
+        const rawProjections = cb.getAttribute('data-projections') || '{}';
+        const projections = JSON.parse(rawProjections);
+        for (const [houseId, points] of Object.entries(projections)) {
+          projectedTotals[houseId] = (projectedTotals[houseId] || 0) + parseFloat(points);
+        }
+      } catch (err) {
+        console.error('Error parsing projections:', err);
+      }
+    });
+
+    // Update each house's projected score span
+    document.querySelectorAll('.projected-score, [id^="projected-score-"]').forEach(span => {
+      const houseId = span.dataset.houseId || span.id.replace('projected-score-', '');
+      const addedPoints = projectedTotals[houseId] || 0;
+
+      if (addedPoints > 0) {
+        span.textContent = ` +${addedPoints % 1 === 0 ? addedPoints : addedPoints.toFixed(1)}`;
+        span.style.display = 'inline';
+      } else {
+        span.textContent = '';
+        span.style.display = 'none';
+      }
+    });
+
+    // Update bulk publish action button & count spans
+    const selectedCount = checkboxes.length;
+    const publishCountEl = document.getElementById('publish-count');
+    if (publishCountEl) publishCountEl.innerText = selectedCount;
+
+    const countEl = document.getElementById('selected-count');
+    if (countEl) countEl.innerText = selectedCount;
+
+    const btnBulk = document.getElementById('btn-bulk-publish');
+    if (btnBulk) {
+      btnBulk.style.display = selectedCount > 0 ? 'inline-flex' : 'none';
+    }
+  }
+
+  /**
+   * Convenience Toggle for all Draft checkboxes
+   */
+  function toggleAllDraftCheckboxes(checkedState) {
+    const checkboxes = document.querySelectorAll('.bulk-publish-cb, .bulk-publish-check');
+    checkboxes.forEach(cb => {
+      // only toggle visible cards if filters are active
+      const card = cb.closest('.program-card');
+      if (!card || card.style.display !== 'none') {
+        cb.checked = checkedState;
+      }
+    });
+    updateScoreboardProjections();
+  }
+
+  /**
+   * Execute Bulk Publishing of Staged Draft Results
+   */
+  async function bulkPublishSelected() {
+    const checkedBoxes = Array.from(document.querySelectorAll('.bulk-publish-cb:checked, .bulk-publish-check:checked'));
+    const programIds = checkedBoxes.map(cb => parseInt(cb.value));
+
+    if (programIds.length === 0) return;
+
+    if (!confirm("Are you sure you want to publish these " + programIds.length + " results to the public?")) {
+      return;
+    }
+
+    const btn = document.getElementById('btn-bulk-publish');
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = '<span>⏳</span> Publishing Results...';
+    }
+
+    try {
+      const response = await fetch('/api/bulk-publish/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': CSRF_TOKEN
+        },
+        body: JSON.stringify({ program_ids: programIds })
+      });
+
+      const data = await response.json();
+
+      if (response.ok && data.status === 'success') {
+        showToast(`✓ ${data.message || 'Results published successfully!'}`);
+        setTimeout(() => {
+          window.location.reload();
+        }, 1000);
+      } else {
+        alert(data.message || 'Failed to bulk publish results.');
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = `<span>🚀</span> Publish Selected (<span id="publish-count">${programIds.length}</span>)`;
+        }
+      }
+    } catch (err) {
+      console.error(err);
+      alert('Network error while executing bulk publish.');
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = `<span>🚀</span> Publish Selected (<span id="publish-count">${programIds.length}</span>)`;
+      }
+    }
+  }
+
+  /**
+   * Frontend Real-time Search and Status Filter
+   */
+  function filterPrograms() {
+    const searchVal = document.getElementById('filter-search').value.toLowerCase().trim();
+    const statusVal = document.getElementById('filter-status').value;
+    const catVal = document.getElementById('filter-category').value;
+    const cards = document.querySelectorAll('.program-card');
+
+    cards.forEach(card => {
+      const cardSearch = card.getAttribute('data-search') || '';
+      const cardStatus = card.getAttribute('data-status') || '';
+      const cardCategory = card.getAttribute('data-category') || '';
+
+      const matchSearch = !searchVal || cardSearch.includes(searchVal);
+      const matchStatus = !statusVal || cardStatus === statusVal;
+      const matchCat = !catVal || cardCategory === catVal;
+
+      if (matchSearch && matchStatus && matchCat) {
+        card.style.display = 'flex';
+      } else {
+        card.style.display = 'none';
+      }
+    });
+  }
+
+  /**
+   * Trigger Global Auto-Generate Endpoint
+   */
+  async function triggerGlobalAutoResult() {
+    if (!confirm('This will automatically calculate ranks from judge scores and create DRAFT results for all pending programs. Continue?')) {
+      return;
+    }
+
+    const btn = document.getElementById('btn-global-auto-result');
+    btn.disabled = true;
+    btn.innerHTML = '<span>⏳</span> Generating Ranks...';
+
+    try {
+      const response = await fetch('/api/results/global-auto/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': CSRF_TOKEN
+        }
+      });
+
+      const data = await response.json();
+
+      if (response.ok && data.status === 'success') {
+        showToast(`✓ ${data.message || 'Auto-draft complete!'}`);
+        setTimeout(() => {
+          window.location.reload();
+        }, 1200);
+      } else {
+        alert(data.message || 'Failed to auto-generate results.');
+        btn.disabled = false;
+        btn.innerHTML = '<span>⚡</span> Auto-Generate Pending Results';
+      }
+    } catch (err) {
+      console.error(err);
+      alert('Network error while executing auto-generation.');
+      btn.disabled = false;
+      btn.innerHTML = '<span>⚡</span> Auto-Generate Pending Results';
+    }
+  }
+
+  /**
+   * Floating Toast Helper
+   */
+  function showToast(msg) {
+    const toast = document.getElementById('results-toast');
+    const msgEl = document.getElementById('results-toast-msg');
+    if (!toast || !msgEl) return;
+    msgEl.innerText = msg;
+    toast.style.display = 'flex';
+    setTimeout(() => {
+      toast.style.opacity = '1';
+      toast.style.transform = 'translateY(-6px)';
+    }, 10);
+    setTimeout(() => {
+      toast.style.opacity = '0';
+      toast.style.transform = 'translateY(0)';
+      setTimeout(() => { toast.style.display = 'none'; }, 300);
+    }, 3200);
+  }
+
+  /**
+   * Open Program Result Editor in Glassmorphic Modal Popup
+   */
+  async function openProgramResultModal(programId) {
+    const modal = document.getElementById('result-editor-modal');
+    const modalContainer = document.getElementById('result-editor-modal-container');
+    const modalBody = document.getElementById('result-editor-modal-body');
+    const directLink = document.getElementById('modal-direct-link');
+
+    if (!modal || !modalBody) return;
+
+    if (directLink) {
+      directLink.href = `/results/program/${programId}/`;
+    }
+
+    // Show loading spinner inside modal
+    modalBody.innerHTML = `
+      <div style="text-align: center; padding: 60px 20px; color: var(--text-muted);">
+        <div style="font-size: 2.2rem; margin-bottom: 12px; display: inline-block;">⏳</div>
+        <div style="font-weight: 700; font-size: 1.05rem; color: var(--text-main);">Loading Result Editor...</div>
+        <div style="font-size: 0.84rem; margin-top: 4px; color: var(--text-muted);">Fetching participant registrations and judge score breakdown</div>
+      </div>
+    `;
+
+    modal.style.display = 'flex';
+    document.body.style.overflow = 'hidden';
+    setTimeout(() => {
+      modal.style.opacity = '1';
+      if (modalContainer) modalContainer.style.transform = 'scale(1)';
+    }, 10);
+
+    try {
+      const res = await fetch(`/results/program/${programId}/?modal=1`, {
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+      });
+      if (!res.ok) throw new Error('Failed to load program result editor');
+      const html = await res.text();
+      modalBody.innerHTML = html;
+
+      // Execute scripts embedded inside the loaded HTML
+      const scripts = modalBody.querySelectorAll('script');
+      scripts.forEach(s => {
+        const newScript = document.createElement('script');
+        if (s.src) {
+          newScript.src = s.src;
+        } else {
+          newScript.textContent = s.textContent;
+        }
+        document.body.appendChild(newScript);
+        newScript.remove();
+      });
+    } catch (err) {
+      console.error(err);
+      modalBody.innerHTML = `
+        <div style="text-align: center; padding: 40px 20px; color: #ef4444;">
+          <div style="font-size: 2rem; margin-bottom: 8px;">⚠️</div>
+          <div style="font-weight: 700; font-size: 1.05rem;">Failed to load editor</div>
+          <p style="font-size: 0.85rem; color: var(--text-muted); margin: 8px 0 16px 0;">Could not retrieve participant data.</p>
+          <a href="/results/program/${programId}/" class="btn-action" style="display: inline-block; padding: 8px 16px; text-decoration: none;">
+            Open in Full Page
+          </a>
+        </div>
+      `;
+    }
+  }
+
+  /**
+   * Close Program Result Editor Modal Popup
+   */
+  function closeProgramResultModal() {
+    const modal = document.getElementById('result-editor-modal');
+    const modalContainer = document.getElementById('result-editor-modal-container');
+    if (!modal) return;
+
+    modal.style.opacity = '0';
+    if (modalContainer) modalContainer.style.transform = 'scale(0.95)';
+    document.body.style.overflow = '';
+    setTimeout(() => {
+      modal.style.display = 'none';
+      const modalBody = document.getElementById('result-editor-modal-body');
+      if (modalBody) modalBody.innerHTML = '';
+    }, 250);
+  }
+
+  // Close modal when clicking backdrop or pressing Escape
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+      const modal = document.getElementById('result-editor-modal');
+      if (modal && modal.style.display !== 'none') {
+        closeProgramResultModal();
+      }
+    }
+  });
+
+  document.addEventListener('click', function(e) {
+    const modal = document.getElementById('result-editor-modal');
+    if (modal && e.target === modal) {
+      closeProgramResultModal();
+    }
+  });
+
+  /**
+   * Real-time callback triggered when in-modal save or publish finishes
+   */
+  window.handleProgramResultSaved = function(programId, isPublish, data) {
+    // Update card on dashboard
+    const card = document.getElementById(`program-card-${programId}`);
+    if (card) {
+      const newStatus = isPublish ? 'Published' : 'Draft';
+      card.setAttribute('data-status', newStatus);
+      const badge = card.querySelector('.card-header .badge:last-of-type') || card.querySelector('.badge[style*="border"]');
+      if (badge) {
+        if (isPublish) {
+          badge.innerText = '✓ Published';
+          badge.style.background = 'rgba(16, 185, 129, 0.15)';
+          badge.style.color = '#10b981';
+          badge.style.borderColor = '#10b98140';
+        } else {
+          badge.innerText = '✏️ Draft';
+          badge.style.background = 'rgba(245, 158, 11, 0.15)';
+          badge.style.color = '#f59e0b';
+          badge.style.borderColor = '#f59e0b40';
+        }
+      }
+    }
+  };
+</script>
+
+<!-- Glassmorphic Result Editor Modal Popup -->
+<div id="result-editor-modal" style="display: none; position: fixed; inset: 0; z-index: 99999; background: rgba(5, 8, 22, 0.82); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); align-items: center; justify-content: center; padding: 20px; opacity: 0; transition: opacity 0.25s ease;">
+  
+  <div class="glass-panel" id="result-editor-modal-container" style="background: rgba(15, 23, 42, 0.96); border: 1px solid var(--glass-border); border-radius: 16px; width: 100%; max-width: 1100px; max-height: 90vh; display: flex; flex-direction: column; box-shadow: 0 25px 60px rgba(0,0,0,0.65); overflow: hidden; transform: scale(0.95); transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);">
+    
+    <!-- Modal Top Bar -->
+    <div style="display: flex; justify-content: space-between; align-items: center; padding: 14px 20px; border-bottom: 1px solid var(--glass-border); background: rgba(255, 255, 255, 0.02);">
+      <div style="display: flex; align-items: center; gap: 8px; font-family: var(--font-display); font-weight: 700; font-size: 1.05rem; color: var(--text-main);">
+        <span>🏆</span> Program Result Editor
+      </div>
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <a id="modal-direct-link" href="#" target="_blank" title="Open in dedicated full page tab" style="color: var(--text-muted); text-decoration: none; font-size: 0.82rem; padding: 4px 10px; border-radius: 6px; border: 1px solid var(--glass-border); display: inline-flex; align-items: center; gap: 4px; background: rgba(255,255,255,0.03);">
+          <span>↗</span> Full Page
+        </a>
+        <button type="button" onclick="closeProgramResultModal()" style="background: rgba(255,255,255,0.06); border: 1px solid var(--glass-border); color: var(--text-light); font-size: 1.25rem; line-height: 1; border-radius: 50%; width: 32px; height: 32px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background-color 0.2s;" title="Close (Esc)">
+          &times;
+        </button>
+      </div>
+    </div>
+
+    <!-- Modal Body / Content -->
+    <div id="result-editor-modal-body" style="padding: 16px 24px 24px 24px; overflow-y: auto; flex-grow: 1;">
+      <!-- Content populated dynamically -->
+    </div>
+
+  </div>
+</div>
+
+{% endblock %}

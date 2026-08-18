@@ -1,0 +1,710 @@
+{% extends 'live_quiz/base_quiz.html' %}
+
+{% block content %}
+<div style="padding: 0 0 60px;">
+
+    <!-- ── TOP TOOLBAR ─────────────────────────────────────────── -->
+    <div style="background: var(--bg-surface); border-bottom: 1px solid var(--glass-border); backdrop-filter: blur(12px); padding: 14px 20px; margin-bottom: 24px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; border-radius: 16px;">
+        <div style="display: flex; align-items: center; gap: 12px;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <span style="font-size: 1.3rem;">🏆</span>
+                <div>
+                    <div style="font-family: var(--font-display); font-weight: 700; font-size: 1rem; color: var(--text-main);">{{ quiz.title }}</div>
+                    <div style="font-size: 0.75rem; color: var(--text-muted);">Round-Based Builder · {{ existing_rounds|length }} round{{ existing_rounds|length|pluralize }}</div>
+                </div>
+            </div>
+        </div>
+        <div style="display: flex; gap: 10px; align-items: center;">
+            {% if active_round %}
+            <a href="{% url 'live_quiz:build_rounds' quiz.id %}" style="text-decoration: none;">
+                <button style="width: auto; padding: 9px 20px; font-size: 0.85rem; background: linear-gradient(135deg, var(--success) 0%, #059669 100%); box-shadow: 0 4px 14px var(--success-glow);">
+                    ➕ Add Next Round
+                </button>
+            </a>
+            {% endif %}
+            <a href="{% url 'live_quiz:quiz_list' %}" style="text-decoration: none;">
+                <button class="secondary" style="width: auto; padding: 9px 18px; font-size: 0.85rem;">✅ Done Building</button>
+            </a>
+        </div>
+    </div>
+
+    <!-- ── ROUNDS NAVIGATION PILLS ─────────────────────────────── -->
+    {% if existing_rounds %}
+    <div style="margin-bottom: 24px;">
+        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+            <span style="font-size: 0.75rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; flex-shrink: 0;">Rounds:</span>
+            {% for round in existing_rounds %}
+            <a href="{% url 'live_quiz:build_rounds' quiz.id %}?round={{ round.id }}"
+                class="round-pill {% if active_round and active_round.id == round.id %}round-pill-active{% endif %}"
+                style="text-decoration: none;">
+                <span class="round-pill-type-dot"></span>
+                Round {{ forloop.counter }}: {{ round.name }}
+                <span class="badge" style="background: var(--glass-bg); color: var(--text-muted); border-color: var(--glass-border); font-size: 0.65rem; padding: 1px 6px; margin-left: 2px;">
+                    {{ round.questions.count }}Q
+                </span>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- ── MAIN CONTENT ─────────────────────────────────────────── -->
+    <div style="max-width: 900px; margin: 0 auto;">
+
+        {% if active_round %}
+        <!-- ═══════════════════════════════════════════════════════════ -->
+        <!--  STATE B: ACTIVE ROUND — Question Builder                  -->
+        <!-- ═══════════════════════════════════════════════════════════ -->
+
+        <!-- Round Header Card -->
+        <div class="card" style="margin-bottom: 24px;">
+            <div class="card-header" style="background: linear-gradient(135deg, var(--accent-primary-glow) 0%, transparent 100%); border-bottom-color: var(--glass-border-focus); padding: 18px 20px;">
+                <div style="display: flex; align-items: center; gap: 14px; flex: 1;">
+                    <div style="width: 48px; height: 48px; border-radius: 12px; background: var(--accent-primary-glow); border: 1px solid rgba(139,92,246,0.3); display: flex; align-items: center; justify-content: center; font-size: 1.5rem; flex-shrink: 0;">
+                        {% if active_round.question_type == 'MCQ' %}📝
+                        {% elif active_round.question_type == 'MULTI' %}☑️
+                        {% elif active_round.question_type == 'TF' %}🔄
+                        {% elif active_round.question_type == 'WORD' %}✍️
+                        {% elif active_round.question_type == 'TEXT' %}📄
+                        {% elif active_round.question_type == 'TABLE' %}🗃️
+                        {% elif active_round.question_type == 'HINT' %}💡
+                        {% else %}🎯{% endif %}
+                    </div>
+                    <div>
+                        <div style="font-family: var(--font-display); font-weight: 800; font-size: 1.15rem; color: var(--text-main);">
+                            Round {{ active_round.index|add:1 }}: {{ active_round.name }}
+                        </div>
+                        <div style="display: flex; gap: 8px; align-items: center; margin-top: 4px; flex-wrap: wrap;">
+                            <span class="badge info">{{ active_round.get_question_type_display }}</span>
+                            <span style="font-size: 0.78rem; color: var(--text-muted);">⏱ {{ active_round.default_time_limit }}s</span>
+                            <span style="font-size: 0.78rem; color: var(--text-muted);">🏅 {{ active_round.default_points }} pts</span>
+                            <span style="font-size: 0.78rem; color: var(--text-muted);">{{ active_questions|length }} question{{ active_questions|length|pluralize }}</span>
+                        </div>
+                    </div>
+                </div>
+                <div style="text-align: right; flex-shrink: 0;">
+                    <span class="badge" style="background: var(--glass-bg); color: var(--text-muted); border-color: var(--glass-border);">Inherited Settings</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── ADD QUESTION FORM ────────────────────────────────────── -->
+        <div class="card" style="margin-bottom: 28px;" id="add-question-card">
+            <div class="card-header" style="padding: 16px 20px;">
+                <h3 style="font-size: 1rem; display: flex; align-items: center; gap: 8px; margin: 0;">
+                    <span>➕</span> Add Question to Round {{ active_round.index|add:1 }}
+                </h3>
+                <span class="badge info">{{ active_round.get_question_type_display }}</span>
+            </div>
+            <div class="card-body" style="padding: 20px; gap: 16px;">
+                <form method="POST" action="{% url 'live_quiz:add_question_to_round' quiz.id active_round.id %}" id="round-q-form" enctype="multipart/form-data">
+                    {% csrf_token %}
+
+                    <!-- Question Text -->
+                    <div class="form-group" style="margin-bottom: 16px;">
+                        <label style="font-weight: 600; margin-bottom: 6px; font-size: 0.9rem;">Question Text <span style="color: var(--danger);">*</span></label>
+                        <textarea name="text" rows="3" class="form-control" placeholder="Type the question text here..." required style="resize: vertical; font-size: 0.95rem;"></textarea>
+                    </div>
+
+                    <!-- Options based on round type -->
+                    {% if active_round.question_type == 'MCQ' or active_round.question_type == 'MULTI' %}
+                    <div class="form-group" style="margin-bottom: 16px;">
+                        <label style="font-weight: 600; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; font-size: 0.9rem;">
+                            Answer Options
+                            <button type="button" onclick="addRoundOption()" style="background: var(--glass-bg); border: 1px solid var(--glass-border); color: var(--text-muted); padding: 4px 12px; font-size: 0.75rem; border-radius: 6px; box-shadow: none; width: auto; cursor: pointer;">+ Add Option</button>
+                        </label>
+                        <p style="font-size: 0.75rem; color: var(--text-muted); margin: 0 0 10px;">
+                            {% if active_round.question_type == 'MCQ' %}Select the single correct answer checkbox.{% else %}Check all correct answers.{% endif %}
+                        </p>
+                        <div id="round-options-container">
+                            <div class="option-row" style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
+                                <input type="text" name="option_text[]" placeholder="Option 1" class="form-control" style="flex: 1;" required>
+                                <label style="display: flex; align-items: center; gap: 4px; cursor: pointer; flex-shrink: 0; font-size: 0.8rem; color: var(--success); white-space: nowrap;">
+                                    <input type="checkbox" name="is_correct_0" style="accent-color: var(--success); width: 15px; height: 15px;"> Correct
+                                </label>
+                                <button type="button" onclick="removeRoundOption(this)" class="opt-del-btn">✕</button>
+                            </div>
+                            <div class="option-row" style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
+                                <input type="text" name="option_text[]" placeholder="Option 2" class="form-control" style="flex: 1;" required>
+                                <label style="display: flex; align-items: center; gap: 4px; cursor: pointer; flex-shrink: 0; font-size: 0.8rem; color: var(--success); white-space: nowrap;">
+                                    <input type="checkbox" name="is_correct_1" style="accent-color: var(--success); width: 15px; height: 15px;"> Correct
+                                </label>
+                                <button type="button" onclick="removeRoundOption(this)" class="opt-del-btn">✕</button>
+                            </div>
+                            <div class="option-row" style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
+                                <input type="text" name="option_text[]" placeholder="Option 3" class="form-control" style="flex: 1;">
+                                <label style="display: flex; align-items: center; gap: 4px; cursor: pointer; flex-shrink: 0; font-size: 0.8rem; color: var(--success); white-space: nowrap;">
+                                    <input type="checkbox" name="is_correct_2" style="accent-color: var(--success); width: 15px; height: 15px;"> Correct
+                                </label>
+                                <button type="button" onclick="removeRoundOption(this)" class="opt-del-btn">✕</button>
+                            </div>
+                            <div class="option-row" style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
+                                <input type="text" name="option_text[]" placeholder="Option 4" class="form-control" style="flex: 1;">
+                                <label style="display: flex; align-items: center; gap: 4px; cursor: pointer; flex-shrink: 0; font-size: 0.8rem; color: var(--success); white-space: nowrap;">
+                                    <input type="checkbox" name="is_correct_3" style="accent-color: var(--success); width: 15px; height: 15px;"> Correct
+                                </label>
+                                <button type="button" onclick="removeRoundOption(this)" class="opt-del-btn">✕</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    {% elif active_round.question_type == 'TF' %}
+                    <div class="form-group" style="margin-bottom: 16px;">
+                        <label style="font-weight: 600; margin-bottom: 10px; font-size: 0.9rem;">Which answer is correct?</label>
+                        <div style="display: flex; gap: 14px;">
+                            <label class="tf-radio-label">
+                                <input type="radio" name="tf_answer" value="true" checked> ✅ True
+                            </label>
+                            <label class="tf-radio-label">
+                                <input type="radio" name="tf_answer" value="false"> ❌ False
+                            </label>
+                        </div>
+                    </div>
+
+                    {% elif active_round.question_type == 'WORD' %}
+                    <div class="form-group" style="margin-bottom: 16px;">
+                        <label style="font-weight: 600; margin-bottom: 6px; font-size: 0.9rem;">Exact Correct Answer</label>
+                        <input type="text" name="correct_answer" class="form-control" placeholder="e.g. Paris" required>
+                        <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 5px;">Matching is case-insensitive during grading.</p>
+                    </div>
+
+                    {% elif active_round.question_type == 'HINT' %}
+                    <div class="form-group" style="margin-bottom: 16px;">
+                        <label style="font-weight: 600; margin-bottom: 6px; font-size: 0.9rem;">Hints (shown progressively)</label>
+                        <textarea name="hints" rows="3" class="form-control" placeholder="Separate hints by a new line..."></textarea>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 16px;">
+                        <label style="font-weight: 600; margin-bottom: 6px; font-size: 0.9rem;">Correct Answer</label>
+                        <input type="text" name="correct_answer" class="form-control" placeholder="The solution...">
+                    </div>
+
+                    {% elif active_round.question_type == 'TEXT' or active_round.question_type == 'TABLE' %}
+                    <div style="padding: 12px 16px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 8px; margin-bottom: 16px;">
+                        <p style="font-size: 0.82rem; color: var(--text-muted); margin: 0;">
+                            ℹ️ {{ active_round.get_question_type_display }} questions are graded manually on the Teacher Remote's Live Grading Desk.
+                        </p>
+                    </div>
+                    {% endif %}
+
+                    <!-- Image Upload -->
+                    <div class="form-group" style="margin-bottom: 20px; border-top: 1px solid var(--glass-border); padding-top: 14px;">
+                        <label style="font-weight: 600; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; font-size: 0.85rem;">
+                            🖼️ Question Image <span style="font-weight: 400; color: var(--text-muted);">(optional)</span>
+                        </label>
+                        <div class="img-upload-zone" id="round-upload-zone" onclick="document.getElementById('round-media-file').click()">
+                            <div class="img-upload-placeholder" id="round-upload-placeholder">
+                                <span style="font-size: 1.8rem; line-height: 1;">📷</span>
+                                <span style="font-size: 0.82rem; font-weight: 600; color: var(--text-muted); margin-top: 4px;">Click to upload image</span>
+                                <span style="font-size: 0.72rem; color: var(--text-muted); opacity: 0.7;">JPG, PNG, GIF, WebP</span>
+                            </div>
+                            <img id="round-upload-preview" src="" alt="Preview" class="img-upload-preview" style="display: none;">
+                        </div>
+                        <input type="file" name="media_file" id="round-media-file" accept="image/*" style="display: none;"
+                               onchange="previewImage(this, 'round-upload-preview', 'round-upload-placeholder', 'round-upload-zone')">
+                    </div>
+
+                    <button type="submit" style="width: 100%; padding: 12px; font-size: 0.95rem; background: linear-gradient(135deg, var(--success) 0%, #059669 100%); box-shadow: 0 4px 18px var(--success-glow);">
+                        ➕ Add Question to Round
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- ── QUESTIONS IN THIS ROUND ──────────────────────────────── -->
+        <div class="card" style="padding: 0;">
+            <div class="card-header" style="background: rgba(255,255,255,0.02); padding: 16px 20px;">
+                <h3 style="font-size: 1rem; margin: 0; display: flex; align-items: center; gap: 8px;">
+                    <span>📋</span> Questions in This Round
+                </h3>
+                <span class="badge success">{{ active_questions|length }} total</span>
+            </div>
+            <div class="card-body" style="padding: 16px; gap: 16px;">
+                {% for q in active_questions %}
+                <div class="card" id="question-{{ q.id }}" style="padding: 0; background: var(--glass-bg); border-radius: 12px;" data-question-id="{{ q.id }}" data-question-type="{{ q.question_type }}">
+
+                    <!-- ── DISPLAY LAYER ─────────────────────────────────── -->
+                    <div class="question-display" id="display-{{ q.id }}" style="padding: 14px 16px; display: flex; gap: 14px; align-items: flex-start;">
+                        {% if q.media_file %}
+                        <div style="flex-shrink: 0; width: 70px; height: 70px; border-radius: 8px; overflow: hidden; background: rgba(0,0,0,0.2); display: flex; align-items: center; justify-content: center; border: 1px solid var(--glass-border);">
+                            {% if q.media_type == 'image' %}
+                            <img src="{{ q.media_file.url }}" style="max-width: 100%; max-height: 100%; object-fit: contain;">
+                            {% else %}
+                            <span style="font-size: 1.4rem;">📎</span>
+                            {% endif %}
+                        </div>
+                        {% endif %}
+                        <div style="flex: 1; min-width: 0;">
+                            <h4 style="margin: 0 0 8px; font-size: 1rem; color: var(--text-light); line-height: 1.4;">{{ q.text }}</h4>
+                            <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                                <span class="badge info" style="font-size: 0.7rem;">{{ q.get_question_type_display }}</span>
+                                <span class="badge warning" style="font-size: 0.7rem;">⏱ {{ q.time_limit_seconds }}s</span>
+                                <span class="badge success" style="font-size: 0.7rem;">🏅 {{ q.points }}pts</span>
+
+                                {% if q.options.count %}
+                                <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; width: 100%;">
+                                    {% for opt in q.options.all %}
+                                    <span style="font-size: 0.72rem; padding: 3px 8px; border-radius: 4px; background: {% if opt.is_correct %}var(--success-glow){% else %}rgba(255,255,255,0.05){% endif %}; color: {% if opt.is_correct %}var(--success){% else %}var(--text-muted){% endif %}; border: 1px solid {% if opt.is_correct %}var(--success-glow){% else %}var(--glass-border){% endif %};">
+                                        {{ opt.text|truncatechars:20 }}{% if opt.is_correct %} ✓{% endif %}
+                                    </span>
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                            </div>
+                            <div style="display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; border-top: 1px solid var(--glass-border); padding-top: 10px;">
+                                <button type="button" class="secondary" style="padding: 5px 12px; font-size: 0.8rem;" onclick="toggleEdit({{ q.id }})">✏️ Edit</button>
+                                <a href="{% url 'live_quiz:question_delete' quiz.id q.id %}" onclick="return confirm('Delete this question?')">
+                                    <button type="button" style="padding: 5px 12px; font-size: 0.8rem; background: var(--danger-glow); border: 1px solid var(--danger); color: var(--danger); box-shadow: none;">🗑</button>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ── EDIT LAYER ────────────────────────────────────── -->
+                    <div class="question-edit-form" id="edit-{{ q.id }}" style="display: none; padding: 16px; background: rgba(0,0,0,0.2); border-radius: 12px;">
+                        <h4 style="font-size: 0.95rem; margin: 0 0 12px; color: var(--text-light); display: flex; align-items: center; gap: 6px;">
+                            <span>✏️</span> Edit Question
+                        </h4>
+                        <form method="POST" action="{% url 'live_quiz:add_question_to_round' quiz.id active_round.id %}" enctype="multipart/form-data">
+                            {% csrf_token %}
+                            <input type="hidden" name="question_id" value="{{ q.id }}">
+
+                            <div class="form-group">
+                                <label style="font-weight: 600; margin-bottom: 6px; font-size: 0.85rem;">Question Text</label>
+                                <textarea name="text" rows="3" class="form-control" required style="resize: vertical; font-size: 0.9rem; padding: 8px;">{{ q.text }}</textarea>
+                            </div>
+
+                            {% if q.question_type == 'MCQ' or q.question_type == 'MULTI' %}
+                            <div class="form-group" style="margin-top: 12px;">
+                                <label style="font-weight: 600; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem;">
+                                    Answer Options
+                                    <button type="button" onclick="addInlineRoundOption({{ q.id }})" style="background: var(--glass-bg); border: 1px solid var(--glass-border); color: var(--text-muted); padding: 2px 8px; font-size: 0.72rem; border-radius: 4px; cursor: pointer;">+ Add Option</button>
+                                </label>
+                                <div id="inline-options-container-{{ q.id }}">
+                                    {% for opt in q.options.all %}
+                                    <div class="option-row" style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
+                                        <input type="text" name="option_text[]" value="{{ opt.text }}" class="form-control" style="flex: 1; padding: 6px; font-size: 0.85rem;">
+                                        <label style="display: flex; align-items: center; gap: 4px; cursor: pointer; flex-shrink: 0; font-size: 0.78rem; color: var(--success); white-space: nowrap;">
+                                            <input type="checkbox" name="is_correct_{{ forloop.counter0 }}" {% if opt.is_correct %}checked{% endif %} style="accent-color: var(--success); width: 15px; height: 15px;"> Correct
+                                        </label>
+                                        <button type="button" onclick="removeRoundOption(this)" class="opt-del-btn">✕</button>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+
+                            {% elif q.question_type == 'TF' %}
+                            <div class="form-group" style="margin-top: 12px;">
+                                <label style="font-weight: 600; margin-bottom: 8px; font-size: 0.85rem;">Which answer is correct?</label>
+                                <div style="display: flex; gap: 12px;">
+                                    {% for opt in q.options.all %}{% if opt.text|lower == 'true' %}
+                                    <label class="tf-radio-label">
+                                        <input type="radio" name="tf_answer" value="true" {% if opt.is_correct %}checked{% endif %}> ✅ True
+                                    </label>
+                                    {% endif %}{% endfor %}
+                                    {% for opt in q.options.all %}{% if opt.text|lower == 'false' %}
+                                    <label class="tf-radio-label">
+                                        <input type="radio" name="tf_answer" value="false" {% if opt.is_correct %}checked{% endif %}> ❌ False
+                                    </label>
+                                    {% endif %}{% endfor %}
+                                </div>
+                            </div>
+
+                            {% elif q.question_type == 'WORD' %}
+                            <div class="form-group" style="margin-top: 12px;">
+                                <label style="font-weight: 600; margin-bottom: 6px; font-size: 0.85rem;">Correct Answer</label>
+                                <input type="text" name="correct_answer" value="{% for o in q.options.all %}{% if o.is_correct %}{{ o.text }}{% endif %}{% endfor %}" class="form-control" style="padding: 6px; font-size: 0.85rem;">
+                            </div>
+
+                            {% elif q.question_type == 'HINT' %}
+                            <div class="form-group" style="margin-top: 12px;">
+                                <label style="font-weight: 600; margin-bottom: 6px; font-size: 0.85rem;">Hints</label>
+                                <textarea name="hints" rows="2" class="form-control" style="padding: 6px; font-size: 0.85rem;">{{ q.hints|default:'' }}</textarea>
+                            </div>
+                            {% endif %}
+
+                            <div class="form-group" style="margin-top: 12px;">
+                                <label style="font-weight: 600; margin-bottom: 6px; display: flex; align-items: center; gap: 6px; font-size: 0.85rem;">🖼️ Update Image (optional)</label>
+                                <input type="file" name="media_file" accept="image/*" style="font-size: 0.8rem; color: var(--text-muted);">
+                            </div>
+
+                            <div style="display: flex; gap: 10px; margin-top: 16px;">
+                                <button type="submit" style="flex: 1; padding: 10px; font-size: 0.85rem;">✅ Save Changes</button>
+                                <button type="button" class="secondary" style="flex: 1; padding: 10px; font-size: 0.85rem;" onclick="cancelEdit({{ q.id }})">Cancel</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+                {% empty %}
+                <div style="text-align: center; padding: 40px 20px; color: var(--text-muted);">
+                    <div style="font-size: 2.5rem; margin-bottom: 10px;">📭</div>
+                    <p style="font-size: 0.9rem; margin: 0;">No questions yet.<br>Add your first question using the form above.</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        {% else %}
+        <!-- ═══════════════════════════════════════════════════════════ -->
+        <!--  STATE A: ADD ROUND FORM                                   -->
+        <!-- ═══════════════════════════════════════════════════════════ -->
+        <div style="max-width: 680px; margin: 0 auto;">
+            <div class="card">
+                <div class="card-header" style="padding: 16px 20px;">
+                    <h3 style="display: flex; align-items: center; gap: 8px; font-size: 1rem;">
+                        <span>🎯</span>
+                        {% if existing_rounds %}Add the Next Round{% else %}Create Your First Round{% endif %}
+                    </h3>
+                    <span class="badge">Round {{ existing_rounds|length|add:1 }}</span>
+                </div>
+                <div class="card-body" style="padding: 20px; gap: 20px;">
+                    <form method="POST" action="{% url 'live_quiz:add_round' quiz.id %}" id="round-form">
+                        {% csrf_token %}
+
+                        <!-- Round Name -->
+                        <div class="form-group" style="margin-bottom: 20px;">
+                            <label style="font-weight: 600; margin-bottom: 8px;">Round Name <span style="color: var(--danger);">*</span></label>
+                            <input type="text" name="name" id="id_round_name" class="form-control" placeholder="e.g. 'Geography', 'Music Trivia', 'Rapid Fire'" required>
+                        </div>
+
+                        <!-- Question Type — Clickable Cards -->
+                        <div class="form-group" style="margin-bottom: 20px;">
+                            <label style="font-weight: 600; margin-bottom: 10px; display: block;">Question Type for This Round <span style="color: var(--danger);">*</span></label>
+                            <p style="font-size: 0.78rem; color: var(--text-muted); margin: 0 0 12px;">All questions in this round will inherit this type.</p>
+                            <input type="hidden" name="question_type" id="id_question_type" value="MCQ">
+                            <div class="type-cards-grid" id="type-cards">
+                                <div class="type-card selected" data-type="MCQ" onclick="selectRoundQType('MCQ')">
+                                    <span class="type-card-icon">📝</span>
+                                    <span class="type-card-name">MCQ</span>
+                                    <span class="type-card-desc">One correct answer</span>
+                                </div>
+                                <div class="type-card" data-type="MULTI" onclick="selectRoundQType('MULTI')">
+                                    <span class="type-card-icon">☑️</span>
+                                    <span class="type-card-name">Multi-Select</span>
+                                    <span class="type-card-desc">Multiple correct</span>
+                                </div>
+                                <div class="type-card" data-type="TF" onclick="selectRoundQType('TF')">
+                                    <span class="type-card-icon">🔄</span>
+                                    <span class="type-card-name">True / False</span>
+                                    <span class="type-card-desc">Binary choice</span>
+                                </div>
+                                <div class="type-card" data-type="WORD" onclick="selectRoundQType('WORD')">
+                                    <span class="type-card-icon">✍️</span>
+                                    <span class="type-card-name">Word Answer</span>
+                                    <span class="type-card-desc">Short text reply</span>
+                                </div>
+                                <div class="type-card" data-type="TEXT" onclick="selectRoundQType('TEXT')">
+                                    <span class="type-card-icon">📄</span>
+                                    <span class="type-card-name">Long Text</span>
+                                    <span class="type-card-desc">Essay / teacher-graded</span>
+                                </div>
+                                <div class="type-card" data-type="TABLE" onclick="selectRoundQType('TABLE')">
+                                    <span class="type-card-icon">🗃️</span>
+                                    <span class="type-card-name">Table</span>
+                                    <span class="type-card-desc">Tabular data entry</span>
+                                </div>
+                                <div class="type-card" data-type="HINT" onclick="selectRoundQType('HINT')">
+                                    <span class="type-card-icon">💡</span>
+                                    <span class="type-card-name">Hinting</span>
+                                    <span class="type-card-desc">Progressive hints</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Time + Points -->
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px;">
+                            <div class="form-group">
+                                <label style="font-weight: 600; margin-bottom: 8px; display: flex; align-items: center; gap: 5px;">⏱️ Default Time <span style="font-weight: 400; color: var(--text-muted); font-size: 0.78rem;">(seconds)</span></label>
+                                <input type="number" name="default_time_limit" id="id_default_time_limit" value="30" min="5" max="600" class="form-control">
+                            </div>
+                            <div class="form-group">
+                                <label style="font-weight: 600; margin-bottom: 8px; display: flex; align-items: center; gap: 5px;">🏅 Default Points</label>
+                                <input type="number" name="default_points" id="id_default_points" value="1000" min="0" class="form-control">
+                            </div>
+                        </div>
+
+                        <button type="submit" style="width: 100%; padding: 13px; font-size: 0.95rem; background: linear-gradient(135deg, var(--success) 0%, #059669 100%); box-shadow: 0 4px 18px var(--success-glow);">
+                            ✅ Create Round &amp; Start Adding Questions
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- ── STYLES ──────────────────────────────────────────────────────── -->
+<style>
+    /* Round pills */
+    .round-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 14px;
+        border-radius: 30px;
+        border: 1px solid var(--glass-border);
+        background: var(--glass-bg);
+        color: var(--text-light);
+        font-size: 0.8rem;
+        font-weight: 500;
+        font-family: var(--font-display);
+        transition: var(--transition-fast);
+        cursor: pointer;
+    }
+
+    .round-pill:hover {
+        border-color: var(--accent-primary-glow);
+        background: var(--table-row-hover);
+        color: var(--text-main);
+        transform: translateY(-1px);
+    }
+
+    .round-pill-active {
+        background: var(--accent-primary-glow) !important;
+        border-color: var(--accent-primary) !important;
+        color: var(--accent-primary-hover) !important;
+        font-weight: 700;
+        box-shadow: 0 0 14px var(--accent-primary-glow);
+    }
+
+    .round-pill-type-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        flex-shrink: 0;
+        background: var(--accent-primary);
+    }
+
+    /* Question type card grid */
+    .type-cards-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 10px;
+    }
+
+    @media (max-width: 600px) {
+        .type-cards-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+
+    .type-card {
+        background: var(--glass-bg);
+        border: 2px solid var(--glass-border);
+        border-radius: 12px;
+        padding: 12px 8px;
+        cursor: pointer;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 5px;
+        text-align: center;
+        transition: var(--transition-normal);
+        user-select: none;
+    }
+
+    .type-card:hover {
+        border-color: var(--accent-primary-glow);
+        background: var(--table-row-hover);
+        transform: translateY(-2px);
+    }
+
+    .type-card.selected {
+        border-color: var(--accent-primary);
+        background: var(--accent-primary-glow);
+        box-shadow: 0 0 18px var(--accent-primary-glow);
+    }
+
+    .type-card-icon {
+        font-size: 1.6rem;
+        line-height: 1;
+    }
+
+    .type-card-name {
+        font-family: var(--font-display);
+        font-weight: 700;
+        font-size: 0.78rem;
+        color: var(--text-main);
+    }
+
+    .type-card-desc {
+        font-size: 0.68rem;
+        color: var(--text-muted);
+        line-height: 1.3;
+    }
+
+    .type-card.selected .type-card-name {
+        color: var(--accent-primary-hover);
+    }
+
+    /* TF radio labels */
+    .tf-radio-label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 12px 20px;
+        border: 2px solid var(--glass-border);
+        border-radius: 12px;
+        cursor: pointer;
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: var(--text-light);
+        transition: var(--transition-fast);
+        flex: 1;
+        justify-content: center;
+        background: var(--glass-bg);
+    }
+
+    .tf-radio-label:has(input:checked) {
+        border-color: var(--success);
+        background: var(--success-glow);
+        color: var(--success);
+    }
+
+    /* Image upload zone */
+    .img-upload-zone {
+        border: 2px dashed var(--glass-border);
+        border-radius: 12px;
+        min-height: 90px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: var(--transition-normal);
+        overflow: hidden;
+        position: relative;
+        background: var(--glass-bg);
+    }
+
+    .img-upload-zone:hover {
+        border-color: var(--accent-primary);
+        background: var(--accent-primary-glow);
+    }
+
+    .img-upload-zone.has-image {
+        border-style: solid;
+        border-color: var(--accent-primary);
+        min-height: 130px;
+    }
+
+    .img-upload-placeholder {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        padding: 14px;
+        pointer-events: none;
+    }
+
+    .img-upload-preview {
+        max-width: 100%;
+        max-height: 160px;
+        object-fit: contain;
+        border-radius: 8px;
+        display: block;
+        padding: 8px;
+    }
+
+    .opt-del-btn {
+        background: var(--danger-glow);
+        border: 1px solid var(--danger-glow);
+        color: var(--danger);
+        padding: 4px 8px;
+        border-radius: 6px;
+        font-size: 0.75rem;
+        box-shadow: none;
+        width: auto;
+        cursor: pointer;
+        flex-shrink: 0;
+    }
+</style>
+
+{% block extra_js %}
+{{ block.super }}
+<script>
+    function toggleEdit(questionId) {
+        document.getElementById('display-' + questionId).style.display = 'none';
+        document.getElementById('edit-' + questionId).style.display = 'block';
+    }
+
+    function cancelEdit(questionId) {
+        document.getElementById('edit-' + questionId).style.display = 'none';
+        document.getElementById('display-' + questionId).style.display = 'flex';
+    }
+
+    function addInlineRoundOption(questionId) {
+        const container = document.getElementById('inline-options-container-' + questionId);
+        if (!container) return;
+        const optionCount = container.children.length;
+
+        const div = document.createElement('div');
+        div.className = 'option-row';
+        div.style.cssText = 'display: flex; align-items: center; gap: 8px; margin-bottom: 8px;';
+
+        div.innerHTML = `
+            <input type="text" name="option_text[]" placeholder="New Option" class="form-control" style="flex: 1; padding: 6px; font-size: 0.85rem;">
+            <label style="display: flex; align-items: center; gap: 4px; cursor: pointer; flex-shrink: 0; font-size: 0.75rem; color: var(--success); white-space: nowrap;">
+                <input type="checkbox" name="is_correct_${optionCount}" style="accent-color: var(--success); width: 14px; height: 14px;">
+                Correct
+            </label>
+            <button type="button" onclick="removeRoundOption(this)" class="opt-del-btn">✕</button>
+        `;
+        container.appendChild(div);
+    }
+
+    function previewImage(input, previewId, placeholderId, zoneId) {
+        var file = input.files[0];
+        if (!file) return;
+        var preview = document.getElementById(previewId);
+        var placeholder = document.getElementById(placeholderId);
+        var zone = document.getElementById(zoneId);
+        var url = URL.createObjectURL(file);
+        preview.src = url;
+        preview.style.display = 'block';
+        if (placeholder) placeholder.style.display = 'none';
+        zone.classList.add('has-image');
+    }
+
+    function selectRoundQType(type) {
+        document.getElementById('id_question_type').value = type;
+        document.querySelectorAll('.type-card').forEach(function (card) {
+            card.classList.toggle('selected', card.dataset.type === type);
+        });
+    }
+
+    function addRoundOption() {
+        var container = document.getElementById('round-options-container');
+        if (!container) return;
+        var idx = container.querySelectorAll('.option-row').length;
+        var row = document.createElement('div');
+        row.className = 'option-row';
+        row.style.cssText = 'display: flex; align-items: center; gap: 8px; margin-bottom: 8px;';
+        row.innerHTML = `
+            <input type="text" name="option_text[]" placeholder="Option ${idx + 1}" class="form-control" style="flex: 1;">
+            <label style="display: flex; align-items: center; gap: 4px; cursor: pointer; flex-shrink: 0; font-size: 0.8rem; color: var(--success); white-space: nowrap;">
+                <input type="checkbox" name="is_correct_${idx}" style="accent-color: var(--success); width: 15px; height: 15px;"> Correct
+            </label>
+            <button type="button" onclick="removeRoundOption(this)" class="opt-del-btn">✕</button>
+        `;
+        container.appendChild(row);
+        reindexRoundOptions();
+    }
+
+    function removeRoundOption(btn) {
+        btn.closest('.option-row').remove();
+        reindexRoundOptions();
+    }
+
+    function reindexRoundOptions() {
+        var container = document.getElementById('round-options-container');
+        if (!container) return;
+        container.querySelectorAll('.option-row').forEach(function (row, idx) {
+            var cb = row.querySelector('input[type="checkbox"]');
+            if (cb) cb.name = 'is_correct_' + idx;
+            var inp = row.querySelector('input[type="text"]');
+            if (inp) inp.placeholder = 'Option ' + (idx + 1);
+        });
+    }
+</script>
+{% endblock %}
+{% endblock %}

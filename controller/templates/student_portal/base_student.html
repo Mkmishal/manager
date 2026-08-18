@@ -1,0 +1,207 @@
+{% extends 'core_base.html' %}
+{% load static %}
+
+{% block wrapper %}
+    <!-- Candidate Navigation Bar -->
+    <nav>
+        <h1>Candidate Portal</h1>
+        <div class="nav-container">
+            <div style="display: flex; align-items: center; gap: 15px;">
+                <div class="nav-toggle" id="sidebar-toggle" onclick="toggleSidebar()">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </div>
+                <div class="nav-logo" style="display: flex; align-items: center; gap: 10px;">
+                    <span style="font-size: 1.4rem;">🎓</span>
+                    <span style="font-family: var(--font-display); font-weight: 800; font-size: 1.2rem; background: linear-gradient(135deg, var(--text-main) 0%, var(--accent-primary-hover) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Candidate Portal</span>
+                    {% if ACTIVE_FEST %}
+                    <span class="badge" style="background: rgba(99, 102, 241, 0.15); color: #a5b4fc; font-size: 0.75rem; padding: 2px 8px; border: 1px solid rgba(99, 102, 241, 0.3);">
+                        {{ ACTIVE_FEST.name }}
+                    </span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="nav-user-actions">
+                <!-- Theme Switcher -->
+                <div class="theme-switcher" style="position: relative;">
+                    <button class="theme-switcher-btn" id="themeSwitcherBtn" title="Change Theme">🎨</button>
+                    <div class="theme-dropdown" id="themeDropdown">
+                        <button class="theme-option" data-theme="dark">
+                            <span class="theme-icon">🌙</span>
+                            <span>Dark</span>
+                            <span class="theme-check">✓</span>
+                        </button>
+                        <button class="theme-option" data-theme="light">
+                            <span class="theme-icon">☀️</span>
+                            <span>Light</span>
+                            <span class="theme-check">✓</span>
+                        </button>
+                        <button class="theme-option" data-theme="mixed">
+                            <span class="theme-icon">🌊</span>
+                            <span>Midnight Ocean</span>
+                            <span class="theme-check">✓</span>
+                        </button>
+                    </div>
+                </div>
+
+                {% if student %}
+                <span class="user-greeting">👋 Hi, {{ student.name }}</span>
+                {% endif %}
+
+                <a href="{% url 'student_portal_logout' %}" title="Logout">⏻</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Slide-out Sidebar for Candidate Portal -->
+    <aside class="sidebar animate-fade-in-up" id="dashboard-sidebar">
+        <div class="sidebar-links stagger-children">
+            <a href="{% url 'student_portal_dashboard' %}">
+                🎓 My Dashboard
+            </a>
+            <a href="{% url 'student_portal_results' %}">
+                🏆 My Results & Scores
+            </a>
+            <a href="{% url 'webpage' %}" target="_blank">
+                📊 Live Fest Leaderboard ↗
+            </a>
+            <a href="{% url 'timetable' %}">
+                📅 Fest Timetable
+            </a>
+        </div>
+        <div class="sidebar-footer">
+            <a href="{% url 'student_portal_logout' %}" style="color: #f87171;">
+                ⏻ Logout
+            </a>
+        </div>
+    </aside>
+    <div id="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+    <!-- Main Content Area -->
+    <main class="main_area animate-fade-in-scale">
+        {% if messages %}
+        <div style="width: 100%; margin: 0 auto 20px auto; padding: 0 15px;">
+            {% for message in messages %}
+            <div style="padding: 14px 20px; border-radius: 10px; margin-bottom: 15px; border: 1px solid {% if 'success' in message.tags %}var(--success){% else %}var(--danger){% endif %}; background: {% if 'success' in message.tags %}var(--success-glow){% else %}var(--danger-glow){% endif %}; color: {% if 'success' in message.tags %}var(--success){% else %}var(--danger){% endif %}; font-family: var(--font-body); font-size: 0.95rem; font-weight: 500; display: flex; align-items: center; gap: 10px;">
+                <span>{% if 'success' in message.tags %}✓{% else %}⚠️{% endif %}</span>
+                <span>{{ message }}</span>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        {% block content %}
+        {% endblock %}
+    </main>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function toggleSidebar() {
+        const sidebar = document.getElementById('dashboard-sidebar');
+        const overlay = document.getElementById('sidebar-overlay');
+        const toggle = document.getElementById('sidebar-toggle');
+        
+        if (sidebar) {
+            sidebar.classList.toggle('active');
+            if (overlay) {
+                overlay.style.display = sidebar.classList.contains('active') ? 'block' : 'none';
+            }
+            if (toggle) {
+                toggle.classList.toggle('active');
+            }
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        const navToggle = document.getElementById('sidebar-toggle');
+        if (navToggle) {
+            navToggle.addEventListener('click', toggleSidebar);
+        }
+
+        document.querySelectorAll('.sidebar-links a').forEach(link => {
+            link.addEventListener('click', () => {
+                const sidebar = document.getElementById('dashboard-sidebar');
+                if (sidebar && sidebar.classList.contains('active')) {
+                    toggleSidebar();
+                }
+            });
+        });
+
+        // Active link highlighting for student portal
+        const currentPath = window.location.pathname;
+        const normalize = path => path ? path.replace(/\/+$/, '') : '';
+        const normCurrent = normalize(currentPath);
+
+        const links = Array.from(document.querySelectorAll('.sidebar-links a'));
+        links.forEach(l => l.classList.remove('active'));
+
+        let matchedLink = links.find(link => {
+            const href = link.getAttribute('href');
+            return href && href !== '#' && normalize(href) === normCurrent;
+        });
+
+        if (!matchedLink) {
+            let longestLen = 0;
+            links.forEach(link => {
+                const href = link.getAttribute('href');
+                if (!href || href === '#') return;
+                const normHref = normalize(href);
+                if (normHref && normCurrent.startsWith(normHref + '/')) {
+                    if (normHref.length > longestLen) {
+                        longestLen = normHref.length;
+                        matchedLink = link;
+                    }
+                }
+            });
+        }
+
+        if (matchedLink) {
+            matchedLink.classList.add('active');
+        }
+    });
+
+    // Theme Switcher Logic for Candidate Portal
+    (function() {
+        const btn = document.getElementById('themeSwitcherBtn');
+        const dropdown = document.getElementById('themeDropdown');
+        const options = document.querySelectorAll('.theme-option');
+        const currentTheme = localStorage.getItem('app-theme') || 'dark';
+
+        function updateActiveOption(theme) {
+            options.forEach(opt => {
+                opt.classList.toggle('active', opt.dataset.theme === theme);
+            });
+            const icons = { dark: '🌙', light: '☀️', mixed: '🌊' };
+            if (btn) btn.textContent = icons[theme] || '🎨';
+        }
+
+        updateActiveOption(currentTheme);
+
+        if (btn && dropdown) {
+            btn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                dropdown.classList.toggle('show');
+            });
+
+            options.forEach(opt => {
+                opt.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    const theme = this.dataset.theme;
+                    document.documentElement.setAttribute('data-theme', theme);
+                    localStorage.setItem('app-theme', theme);
+                    updateActiveOption(theme);
+                    dropdown.classList.remove('show');
+                });
+            });
+
+            document.addEventListener('click', function() {
+                dropdown.classList.remove('show');
+            });
+        }
+    })();
+</script>
+{% endblock %}

@@ -1,0 +1,132 @@
+{% extends 'core_base.html' %}
+{% load static %}
+
+{% block title %}Workspace Portal{% endblock %}
+
+{% block wrapper %}
+<style>
+    .portal-container {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 2rem;
+    }
+    
+    .portal-header {
+        margin-bottom: 4rem;
+        text-align: center;
+    }
+    
+    .portal-header h1 {
+        font-family: var(--font-display);
+        font-size: 3.5rem;
+        font-weight: 800;
+        margin-bottom: 0.5rem;
+        background: linear-gradient(135deg, var(--text-main) 30%, var(--accent-primary-hover) 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        filter: drop-shadow(0 2px 10px var(--glass-border));
+    }
+    
+    .portal-header p {
+        color: var(--text-muted);
+        font-size: 1.25rem;
+    }
+    
+    .app-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+        gap: 2rem;
+        width: 100%;
+        max-width: 900px;
+    }
+    
+    .app-card {
+        background: var(--bg-surface);
+        border: 1px solid var(--glass-border);
+        border-radius: 24px;
+        padding: 3rem 2rem;
+        text-align: center;
+        text-decoration: none;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        box-shadow: var(--shadow-lg);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1.5rem;
+    }
+    
+    .app-card:hover {
+        transform: translateY(-8px);
+        border-color: var(--accent-primary-glow);
+        box-shadow: 0 20px 40px var(--accent-primary-glow);
+    }
+    
+    .app-icon {
+        width: 80px;
+        height: 80px;
+        background: linear-gradient(135deg, var(--accent-primary) 0%, #6d28d9 100%);
+        border-radius: 20px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2.5rem;
+        color: white;
+        box-shadow: 0 10px 20px var(--accent-primary-glow);
+    }
+    
+    .app-card:nth-child(2) .app-icon {
+        background: linear-gradient(135deg, var(--accent-secondary) 0%, #0891b2 100%);
+        box-shadow: 0 10px 20px var(--accent-secondary-glow);
+    }
+    
+    .app-card:nth-child(2):hover {
+        border-color: var(--accent-secondary-glow);
+        box-shadow: 0 20px 40px var(--accent-secondary-glow);
+    }
+    
+    .app-info h2 {
+        color: var(--text-main);
+        font-family: var(--font-display);
+        font-size: 1.8rem;
+        font-weight: 700;
+        margin-bottom: 0.5rem;
+    }
+    
+    .app-info p {
+        color: var(--text-muted);
+        font-size: 1rem;
+        margin: 0;
+    }
+</style>
+
+<div class="portal-container">
+    <div class="portal-header">
+        <h1>Welcome, {{ request.user.first_name|default:request.user.username }}</h1>
+        <p>Select a workspace to continue</p>
+    </div>
+    
+    <div class="app-grid">
+        <a href="{% url 'dashboard' %}" class="app-card">
+            <div class="app-icon">🛠️</div>
+            <div class="app-info">
+                <h2>Controller System</h2>
+                <p>Manage users, sessions, programs, and fest utilities.</p>
+            </div>
+        </a>
+        
+        <a href="{% url 'live_quiz:quiz_list' %}" class="app-card">
+            <div class="app-icon">🎮</div>
+            <div class="app-info">
+                <h2>Live Quiz</h2>
+                <p>Create, manage, and host real-time interactive quizzes.</p>
+            </div>
+        </a>
+    </div>
+</div>
+{% endblock %}

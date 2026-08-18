@@ -1,0 +1,30 @@
+{% extends 'controller/base_controller.html' %}
+{% load static %}
+{% block content %}
+<div class="control_panel" style="max-width: 600px;">
+    <h1>Active Sessions</h1>
+    <p style="color: var(--text-muted); margin-bottom: 20px;">Live status of connected users and operators</p>
+    
+    <div hx-ext="ws" ws-connect="/ws/online-users/">
+        <div id="online-users-trigger"></div>
+        <div id="online-users-box">
+            {% include 'partials/online_users.html' %}
+        </div>
+    </div>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+  function refreshOnlineUsers() {
+    $.ajax({
+      url: "{% url 'session' %}?ajax=1",
+      success: function(data) {
+        $('#online-users-box').html(data);
+      }
+    });
+  }
+
+  // Initial fetch on page load
+  refreshOnlineUsers();
+</script>
+{% endblock %}

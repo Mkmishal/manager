@@ -10,8 +10,11 @@ class OnlineProfile(models.Model):
     def __str__(self):
         return f"{self.user.username} - {'Online' if self.is_online else 'Offline'}"
 
+class Fest(models.Model):
+    name = models.CharField(max_length=255)
+    is_active_fest = models.BooleanField(default=False)
+    managers = models.ManyToManyField(User, related_name='managed_fests', blank=True)
 
-class FestConfiguration(models.Model):
     bidding_mode = models.BooleanField(default=False)
     auction_active = models.BooleanField(default=False)
     min_bid_amount = models.IntegerField(default=1000)
@@ -25,55 +28,172 @@ class FestConfiguration(models.Model):
     selected_grade = models.CharField(max_length=100, null=True, blank=True)
     judging_conditions = models.TextField(null=True, blank=True)
 
-    def save(self, *args, **kwargs):
-        self.pk = 1
-        super().save(*args, **kwargs)
+    class Meta:
+        verbose_name = "Fest"
+        verbose_name_plural = "Fests"
+
+
 
     def __str__(self):
-        return f"Fest Configuration (Round: {self.current_round}, Bidding: {self.bidding_mode})"
+        return f"{self.name} (Active: {self.is_active_fest})"
+
+class Category(models.Model):
+    name = models.CharField(max_length=255)
+    color = models.CharField(max_length=7, default='#4f46e5')
+    fest = models.ForeignKey(Fest, on_delete=models.CASCADE, related_name='categories')
+
+    class Meta:
+        verbose_name_plural = "Categories"
+
+    def __str__(self):
+        return f"{self.name} ({self.fest.name})"
+
+class Venue(models.Model):
+    name = models.CharField(max_length=255)
+    fest = models.ForeignKey(Fest, on_delete=models.CASCADE, related_name='venues')
+
+    def __str__(self):
+        return self.name
+
+class FestTimeline(models.Model):
+    fest = models.ForeignKey(Fest, on_delete=models.CASCADE, related_name='timelines')
+    date = models.DateField()
+    start_time = models.TimeField()
+    end_time = models.TimeField()
+    
+    class Meta:
+        ordering = ['date']
+        unique_together = ('fest', 'date')
+
+    def __str__(self):
+        return f"{self.fest.name} - {self.date}"
+
+class FestBreak(models.Model):
+    timeline = models.ForeignKey(FestTimeline, on_delete=models.CASCADE, related_name='breaks')
+    name = models.CharField(max_length=100)
+    start_time = models.TimeField()
+    end_time = models.TimeField()
+
+    class Meta:
+        ordering = ['start_time']
+
+    def __str__(self):
+        return f"{self.name} ({self.start_time} - {self.end_time}) on {self.timeline.date}"
 
 
 class SystemSetting(models.Model):
     SETTING_TYPES = [
-        ('CATEGORY', 'Category'),
         ('SKILL', 'Skill'),
         ('TYPE', 'Program Type'),
         ('MODE', 'Program Mode'),
         ('HOUSE', 'House'),
-        ('FEST_NAME', 'Fest Name'),
         ('OTHER', 'Other')
     ]
     setting_type = models.CharField(max_length=50, choices=SETTING_TYPES)
     key = models.CharField(max_length=50)
     value = models.CharField(max_length=100)
+    fest = models.ForeignKey(Fest, on_delete=models.CASCADE, related_name='settings', null=True, blank=True)
 
     def __str__(self):
         return f"[{self.setting_type}] {self.key} = {self.value}"
+
+class GradeRule(models.Model):
+    fest = models.ForeignKey(Fest, on_delete=models.CASCADE, related_name='grade_rules')
+    grade_name = models.CharField(max_length=10)
+    min_percentage = models.DecimalField(max_digits=5, decimal_places=2)
+
+    def __str__(self):
+        return f"{self.fest.name} - {self.grade_name} (>= {self.min_percentage}%)"
+
+class PointSchema(models.Model):
+    fest = models.ForeignKey(Fest, on_delete=models.CASCADE, related_name='point_schemas')
+    program_type = models.CharField(max_length=50) # e.g., 'Individual', 'Group', 'House'
+    is_starred_level = models.BooleanField(default=False)
+    participant_count_threshold = models.IntegerField(default=1, help_text="Minimum participant count (e.g. > 2 for large groups)")
+    first_place_points = models.IntegerField(default=0)
+    second_place_points = models.IntegerField(default=0)
+    third_place_points = models.IntegerField(default=0)
+
+    def __str__(self):
+        return f"{self.fest.name} - {self.program_type} (Starred: {self.is_starred_level})"
 
 class Program(models.Model):
     code = models.CharField(max_length=10, null=True, blank=True)
     name = models.CharField(max_length=100, null=True, blank=True)
     mode = models.CharField(max_length=10, null=True, blank=True)
-    category = models.CharField(max_length=20, null=True, blank=True)
+    category = models.ForeignKey(Category, on_delete=models.SET_NULL, null=True, blank=True, related_name='programs')
     section = models.CharField(max_length=10, null=True, blank=True)
     type = models.CharField(max_length=10, null=True, blank=True)
     skill = models.CharField(max_length=100, null=True, blank=True)
     program_duration = models.CharField(max_length=2, null=True, blank=True)
     event_duration = models.CharField(max_length=3, null=True, blank=True)
-    count = models.CharField(max_length=3, null=True)
-    group_count = models.IntegerField(null=True)
+    count = models.CharField(max_length=3, null=True, blank=True)
+    group_count = models.IntegerField(null=True, blank=True)
     is_quiz = models.BooleanField(null=True, blank=True)
     date = models.DateField(null=True, blank=True)
-    language = models.CharField(max_length=20, null=True, blank=True)
-    is_multilingual = models.BooleanField(default=False)
+    genre = models.CharField(max_length=20, null=True, blank=True)
+    language = models.CharField(max_length=50, null=True, blank=True)
     start_time = models.TimeField(null=True, blank=True)
     end_time = models.TimeField(null=True, blank=True)
     min_participants = models.IntegerField(default=1, null=True, blank=True)
     max_participants = models.IntegerField(default=1, null=True, blank=True)
     max_entries_per_house = models.IntegerField(null=True, blank=True, help_text="Max participants/teams a single house can send to this program")
+    fest = models.ForeignKey(Fest, on_delete=models.CASCADE, related_name='programs', null=True, blank=True)
+    is_starred = models.BooleanField(default=False)
+    total_rounds = models.IntegerField(default=1, null=True, blank=True)
+    concept_note = models.TextField(null=True, blank=True, help_text="Detailed description, theme, or rules for this program.")
+    max_marks = models.IntegerField(default=100, help_text="Maximum possible score for this event.")
+    requires_content_registration = models.BooleanField(
+        default=False,
+        help_text="Enable if this program requires lyrics, speeches, or topic scripts to be submitted."
+    )
+    point_strategy = models.CharField(
+        max_length=20,
+        choices=[
+            ('NORMAL', 'Normal (Student & House)'),
+            ('HOUSE_ONLY', 'House Only'),
+            ('SPLIT', 'Split Among Group'),
+        ],
+        default='NORMAL'
+    )
 
     def __str__(self):
         return self.name or f"Program {self.id}"
+
+class ProgramSchedule(models.Model):
+    program = models.ForeignKey(Program, on_delete=models.CASCADE, related_name='schedules')
+    venue = models.ForeignKey(Venue, on_delete=models.SET_NULL, null=True, blank=True, related_name='schedules')
+    round = models.IntegerField(default=1)
+    date = models.DateField(null=True, blank=True)
+    start_time = models.TimeField(null=True, blank=True)
+    end_time = models.TimeField(null=True, blank=True)
+    is_hidden = models.BooleanField(default=False)
+
+    class Meta:
+        unique_together = ('program', 'round')
+        ordering = ['date', 'start_time']
+
+    def __str__(self):
+        return f"{self.program.name} - Round {self.round} at {self.venue.name if self.venue else 'TBD'}"
+    
+
+class ParticipationRule(models.Model):
+    SCOPE_CHOICES = [
+        ('Student', 'Student'),
+        ('House', 'House'),
+    ]
+
+    name = models.CharField(max_length=100)
+    fest = models.ForeignKey(Fest, on_delete=models.CASCADE, related_name='participation_rules')
+    scope = models.CharField(max_length=20, choices=SCOPE_CHOICES, default='Student')
+    min_allowed = models.IntegerField(default=0)
+    max_allowed = models.IntegerField(default=1)
+    programs = models.ManyToManyField('Program', related_name='applied_rules', blank=True)
+
+    def __str__(self):
+        fest_name = self.fest.name if self.fest else "Any Fest"
+        return f"{fest_name} | {self.scope}: '{self.name}' (Max: {self.max_allowed})"
+    
 
 class ProgramSectionCount(models.Model):
     program = models.ForeignKey(Program, on_delete=models.CASCADE, related_name='section_counts')
@@ -86,8 +206,35 @@ class ProgramSectionCount(models.Model):
     def __str__(self):
         return f"{self.program.name} - {self.section}: {self.count}"
 
+class LeaderProfile(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="leader_profiles")
+    fest = models.ForeignKey(Fest, on_delete=models.CASCADE, related_name="leader_profiles", null=True, blank=True)
+    house = models.CharField(max_length=255, null=True, blank=True)
+    section = models.CharField(max_length=255, null=True, blank=True)
+    amount = models.IntegerField(null=True, blank=True)
+
+    class Meta:
+        unique_together = ('user', 'fest')
+
+    def __str__(self):
+        return f"{self.user.username} - {self.fest.name if self.fest else 'No Fest'} ({self.house})"
+
+
+class ControllerProfile(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="controller_profiles")
+    fest = models.ForeignKey(Fest, on_delete=models.CASCADE, related_name="controller_profiles")
+    section = models.CharField(max_length=255, null=True, blank=True)
+    house = models.CharField(max_length=255, null=True, blank=True)
+
+    class Meta:
+        unique_together = ('user', 'fest')
+
+    def __str__(self):
+        section_display = self.section if self.section else 'All Sections'
+        return f"{self.user.username} - {self.fest.name} ({section_display})"
+
+
 class Student(models.Model):
-    user = models.OneToOneField(User, null=True, on_delete=models.CASCADE, related_name="student")
     adno = models.CharField(max_length=5, null=True, blank=True)
     name = models.CharField(max_length=50, null=True, blank=True)
     father = models.CharField(max_length=50, null=True, blank=True)
@@ -96,16 +243,43 @@ class Student(models.Model):
     state = models.CharField(max_length=50, null=True, blank=True)
     village = models.CharField(max_length=50, null=True, blank=True)
     grade = models.CharField(max_length=3, null=True, blank=True)
-    scode = models.CharField(max_length=5, null=True, blank=True)
+    chest_number = models.CharField(max_length=20, null=True, blank=True, help_text="Unique or fest-assigned chest number")
+    category = models.ForeignKey(Category, on_delete=models.SET_NULL, null=True, blank=True, related_name='students')
     house = models.CharField(max_length=50, null=True, blank=True)
-    category = models.CharField(max_length=50, null=True, blank=True)
     point = models.IntegerField(null=True, blank=True)
     amount = models.IntegerField(null=True, blank=True)
+    profile_image_url = models.URLField(max_length=500, null=True, blank=True, help_text="External image URL for live result dashboards (e.g. Cloudinary, Imgur, Google Drive).")
     assigned_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name="assigned_students")
     assigned_at = models.DateTimeField(null=True, blank=True)
+    enrolled_programs = models.ManyToManyField(Program, related_name='enrolled_students', blank=True)
+    fest = models.ForeignKey(Fest, on_delete=models.CASCADE, related_name='students', null=True, blank=True)
+
+    @property
+    def display_house_name(self):
+        if self.house:
+            from controller.models import LeaderProfile
+            qs = LeaderProfile.objects.filter(user__username=self.house)
+            if self.fest:
+                qs = qs.filter(fest=self.fest)
+            profile = qs.first()
+            if profile and profile.house:
+                return profile.house
+            return self.house
+
+        if self.assigned_by:
+            from controller.models import LeaderProfile
+            qs = LeaderProfile.objects.filter(user=self.assigned_by)
+            if self.fest:
+                qs = qs.filter(fest=self.fest)
+            profile = qs.first()
+            if profile and profile.house:
+                return profile.house
+
+        return ""
 
     def __str__(self):
-        return f"{self.name} ({self.adno})" if self.name else f"Student {self.id}"
+        chest_tag = f" [#{self.chest_number}]" if self.chest_number else ""
+        return f"{self.name} ({self.adno}){chest_tag}" if self.name else f"Student {self.id}"
 
 
 class LiveAuctionState(models.Model):
@@ -129,141 +303,65 @@ class BidLog(models.Model):
         return f"Bid of {self.amount} for {self.student.name} by {self.leader.username} at {self.timestamp}"
 
 
-class ParticipationRule(models.Model):
-    category = models.CharField(max_length=50)
-    program_type = models.CharField(max_length=10, null=True, blank=True)
-    program_mode = models.CharField(max_length=10, null=True, blank=True)
-    language = models.CharField(max_length=20, null=True, blank=True)
-    is_multilingual = models.BooleanField(null=True, blank=True)
-    skill = models.CharField(max_length=50, null=True, blank=True)
-    role = models.CharField(max_length=20, null=True, blank=True)
-    min_count = models.IntegerField(default=0)
-    max_count = models.IntegerField()
 
-    def __str__(self):
-        parts = [f"Category '{self.category}'"]
-        if self.program_type:
-            parts.append(f"Type: {self.program_type}")
-        if self.program_mode:
-            parts.append(f"Mode: {self.program_mode}")
-        if self.language:
-            parts.append(f"Language: {self.language}")
-        if self.is_multilingual is not None:
-            parts.append(f"Multilingual: {self.is_multilingual}")
-        if self.skill:
-            parts.append(f"Skill: {self.skill}")
-        if self.role:
-            parts.append(f"Role: {self.role}")
-        return f"Rule: " + " | ".join(parts) + f" | Min: {self.min_count} | Max: {self.max_count}"
 
 class ProgramParticipant(models.Model):
     program = models.ForeignKey(Program, on_delete=models.CASCADE, related_name="program_participants", null=True)
     participant = models.ForeignKey(Student, on_delete=models.CASCADE, related_name="student_programs", null=True)
     role = models.CharField(max_length=20, default='Participant')
+    group_index = models.IntegerField(default=0, null=True, blank=True)
+    chest_number = models.CharField(max_length=20, null=True, blank=True, help_text="Stage/lot chest number for this program")
+    
+    # Scoring Fields
+    obtained_marks = models.DecimalField(max_digits=7, decimal_places=2, null=True, blank=True)
+    max_marks = models.DecimalField(max_digits=7, decimal_places=2, null=True, blank=True)
+    percentage = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    grade = models.CharField(max_length=5, null=True, blank=True)
+    position = models.IntegerField(null=True, blank=True)
+    points_awarded = models.IntegerField(default=0)
+
+    # Content Registration Fields
+    topic_title = models.CharField(max_length=255, null=True, blank=True, help_text="The title of the song, speech, or topic.")
+    topic_description = models.TextField(null=True, blank=True, help_text="The lyrics, abstract, or full description of the content.")
+    content_submitted_at = models.DateTimeField(null=True, blank=True, help_text="Timestamp of when the leader submitted this content.")
+    content_title = models.CharField(max_length=255, null=True, blank=True)
+    content_text = models.TextField(null=True, blank=True, help_text="Lyrics, speech, or content body.")
+
+    def save(self, *args, **kwargs):
+        # Keep topic_* and content_* synchronized
+        if self.topic_title and not self.content_title:
+            self.content_title = self.topic_title
+        elif self.content_title and not self.topic_title:
+            self.topic_title = self.content_title
+
+        if self.topic_description and not self.content_text:
+            self.content_text = self.topic_description
+        elif self.content_text and not self.topic_description:
+            self.topic_description = self.content_text
+
+        super().save(*args, **kwargs)
 
     class Meta:
         unique_together = ('program', 'participant')
+
+    @property
+    def display_chest_number(self):
+        if self.chest_number:
+            return self.chest_number
+        if self.participant and self.participant.chest_number:
+            return self.participant.chest_number
+        return ""
 
     def clean(self):
         super().clean()
         if not self.participant or not self.program:
             return
 
+        from controller.utils import check_registration_limits
+        check_registration_limits(self.participant, self.program)
 
-
-        # 2. House Quota Check
-        house_limit = None
-        if self.program.max_entries_per_house is not None:
-            house_limit = self.program.max_entries_per_house
-        elif self.program.count and self.program.count.isdigit():
-            house_limit = int(self.program.count)
-
-        if house_limit is not None and self.participant.house:
-            house_query = ProgramParticipant.objects.filter(
-                program=self.program,
-                participant__house=self.participant.house
-            )
-            if self.pk:
-                house_query = house_query.exclude(pk=self.pk)
-            if house_query.count() >= house_limit:
-                raise ValidationError(
-                    f"House '{self.participant.house}' has reached the maximum entry limit of "
-                    f"{house_limit} for the program '{self.program.name}'."
-                )
-
-        # 3. Time/Schedule Clash Check
-        if self.program.date and self.program.start_time and self.program.end_time:
-            clash_query = ProgramParticipant.objects.filter(
-                participant=self.participant,
-                program__date=self.program.date,
-                program__start_time__isnull=False,
-                program__end_time__isnull=False
-            )
-            if self.pk:
-                clash_query = clash_query.exclude(pk=self.pk)
-            for p in clash_query:
-                if self.program.start_time < p.program.end_time and p.program.start_time < self.program.end_time:
-                    raise ValidationError(
-                        f"Schedule clash! Student {self.participant.name} is already registered in "
-                        f"'{p.program.name}' which overlaps in time ({p.program.start_time} - {p.program.end_time})."
-                    )
-
-        # 4. Expanded Participation Rules Checks
-        student_category = self.participant.category
-        if student_category:
-            rules = ParticipationRule.objects.filter(category__iexact=student_category)
-            
-            for rule in rules:
-                # Check if current program & role match the rule's criteria
-                p_type = self.program.type.lower() if self.program.type else ""
-                r_type = rule.program_type.lower() if rule.program_type else ""
-                if p_type in ("single", "individual"): p_type = "single"
-                if r_type in ("single", "individual"): r_type = "single"
-                type_matches = not rule.program_type or (p_type == r_type)
-                
-                mode_matches = not rule.program_mode or (self.program.mode and self.program.mode.lower() == rule.program_mode.lower())
-                lang_matches = not rule.language or (self.program.language and self.program.language.lower() == rule.language.lower())
-                multi_matches = rule.is_multilingual is None or (self.program.is_multilingual == rule.is_multilingual)
-                skill_matches = not rule.skill or (self.program.skill and self.program.skill.lower() == rule.skill.lower())
-                role_matches = not rule.role or (self.role and self.role.lower() == rule.role.lower())
-                
-                if type_matches and mode_matches and lang_matches and multi_matches and skill_matches and role_matches:
-                    # Count current participant assignments matching the rule criteria
-                    query = ProgramParticipant.objects.filter(participant=self.participant)
-                    if self.pk:
-                        query = query.exclude(pk=self.pk)
-                    
-                    current_count = 0
-                    for p in query:
-                        p_t = p.program.type.lower() if p.program.type else ""
-                        r_t = rule.program_type.lower() if rule.program_type else ""
-                        if p_t in ("single", "individual"): p_t = "single"
-                        if r_t in ("single", "individual"): r_t = "single"
-                        p_type_matches = not rule.program_type or (p_t == r_t)
-                        
-                        p_mode_matches = not rule.program_mode or (p.program.mode and p.program.mode.lower() == rule.program_mode.lower())
-                        p_lang_matches = not rule.language or (p.program.language and p.program.language.lower() == rule.language.lower())
-                        p_multi_matches = rule.is_multilingual is None or (p.program.is_multilingual == rule.is_multilingual)
-                        p_skill_matches = not rule.skill or (p.program.skill and p.program.skill.lower() == rule.skill.lower())
-                        p_role_matches = not rule.role or (p.role and p.role.lower() == rule.role.lower())
-                        
-                        if p_type_matches and p_mode_matches and p_lang_matches and p_multi_matches and p_skill_matches and p_role_matches:
-                            current_count += 1
-                    
-                    if current_count >= rule.max_count:
-                        desc_parts = []
-                        if rule.program_type: desc_parts.append(f"type='{rule.program_type}'")
-                        if rule.program_mode: desc_parts.append(f"mode='{rule.program_mode}'")
-                        if rule.language: desc_parts.append(f"language='{rule.language}'")
-                        if rule.is_multilingual is not None: desc_parts.append(f"multilingual={rule.is_multilingual}")
-                        if rule.skill: desc_parts.append(f"skill='{rule.skill}'")
-                        if rule.role: desc_parts.append(f"role='{rule.role}'")
-                        desc = ", ".join(desc_parts) or "overall limits"
-                        raise ValidationError(
-                            f"Student {self.participant.name} cannot participate in {self.program.name}. "
-                            f"This exceeds the maximum limit of {rule.max_count} programs for category '{self.participant.category}' "
-                            f"with {desc}."
-                        )
+        # Note: House quota and schedule clash validations are handled in the frontend UI
+        # (assign_students.html) as non-blocking violations so leaders can fix them later.
 
     def save(self, *args, **kwargs):
         self.full_clean()
@@ -272,25 +370,110 @@ class ProgramParticipant(models.Model):
     def __str__(self):
         return f"{self.participant} in {self.program}"
 
+class JudgeProfile(models.Model):
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="judge_profile")
+    max_programs = models.IntegerField(default=5, help_text="Maximum programs this judge can handle")
+
+    def __str__(self):
+        return f"{self.user.get_full_name() or self.user.username} (Max: {self.max_programs})"
+
+
+class PriorityOption(models.Model):
+    OPTION_TYPES = [
+        ('Language', 'Language'),
+        ('Genre', 'Genre'),
+        ('General', 'General'),
+    ]
+    name = models.CharField(max_length=100)
+    option_type = models.CharField(max_length=50, choices=OPTION_TYPES, default='Language')
+    fest = models.ForeignKey(Fest, on_delete=models.CASCADE, related_name="priority_options", null=True, blank=True)
+
+    class Meta:
+        unique_together = ('fest', 'name', 'option_type')
+        ordering = ['option_type', 'name']
+
+    def __str__(self):
+        return f"{self.name} ({self.option_type})"
+
+
+class JudgePriority(models.Model):
+    judge = models.ForeignKey(User, on_delete=models.CASCADE, related_name="priorities")
+    option = models.ForeignKey(PriorityOption, on_delete=models.CASCADE, related_name="judge_priorities")
+    priority = models.IntegerField(default=0, help_text="Priority score (e.g. 1-10 or 0)")
+
+    class Meta:
+        unique_together = ('judge', 'option')
+
+    def __str__(self):
+        return f"{self.judge.username} - {self.option.name}: {self.priority}"
+
+
 class ProgramJudge(models.Model):
-    program = models.ForeignKey(Program, on_delete=models.CASCADE, related_name="program_judges")
+    program = models.ForeignKey(Program, on_delete=models.CASCADE, related_name="program_judges", null=True, blank=True)
     judge = models.ForeignKey(User, on_delete=models.CASCADE, related_name="judged_programs")
+    fest = models.ForeignKey(Fest, on_delete=models.CASCADE, related_name="program_judges", null=True, blank=True)
 
     class Meta:
         unique_together = ('program', 'judge')
 
     def __str__(self):
-        return f"{self.judge.username} for {self.program}"
+        if self.program:
+            return f"{self.judge.username} for {self.program}"
+        return f"{self.judge.username} (Judge)"
 
-class Marks(models.Model):
-    program = models.ForeignKey(Program, on_delete=models.CASCADE, related_name="marks")
-    participant = models.ForeignKey(Student, on_delete=models.CASCADE, related_name="marks")
-    judge = models.ForeignKey(User, on_delete=models.CASCADE, related_name="given_marks")
-    score = models.DecimalField(max_digits=5, decimal_places=2)
+Registration = ProgramParticipant
+
+class Score(models.Model):
+    registration = models.ForeignKey(ProgramParticipant, on_delete=models.CASCADE, related_name='scores')
+    judge = models.ForeignKey(User, on_delete=models.CASCADE, related_name='given_scores')
+    fest = models.ForeignKey(Fest, on_delete=models.CASCADE, related_name='scores', null=True, blank=True)
+    marks = models.DecimalField(max_digits=5, decimal_places=2)
     remarks = models.TextField(blank=True, null=True)
 
     class Meta:
-        unique_together = ('program', 'participant', 'judge')
+        unique_together = ('registration', 'judge')
 
     def __str__(self):
-        return f"{self.participant} - {self.program} ({self.judge.username}): {self.score}"
+        return f"{self.registration} - {self.judge.username}: {self.marks}"
+
+Marks = Score
+
+class Result(models.Model):
+    program = models.ForeignKey(Program, on_delete=models.CASCADE, related_name='results')
+    registration = models.OneToOneField(ProgramParticipant, on_delete=models.CASCADE, related_name='result')
+    position = models.IntegerField(null=True, blank=True, help_text="1 for 1st, 2 for 2nd, etc.")
+    grade = models.CharField(max_length=2, null=True, blank=True, help_text="A, B, C, etc.")
+    house_points = models.DecimalField(max_digits=6, decimal_places=2, default=0)
+    student_points = models.DecimalField(max_digits=6, decimal_places=2, default=0)
+    is_published = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ['position', '-house_points']
+
+    def __str__(self):
+        return f"{self.program.name} - {self.registration}: Pos {self.position}, Gr {self.grade}"
+
+
+class ContentRegistrationSetting(models.Model):
+    is_registration_open = models.BooleanField(default=False)
+    registration_deadline = models.DateTimeField(null=True, blank=True)
+    similarity_threshold = models.IntegerField(default=75, help_text="Percentage 1-100")
+    similarity_scope = models.CharField(
+        max_length=20,
+        choices=[
+            ('PROGRAM', 'Same Program'),
+            ('CATEGORY', 'Same Category'),
+            ('SECTION', 'Same Section')
+        ],
+        default='PROGRAM'
+    )
+    min_words = models.IntegerField(default=0)
+    max_words = models.IntegerField(default=5000)
+
+    def save(self, *args, **kwargs):
+        self.pk = 1  # Ensure Singleton pattern
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"Content Registration Settings (Open: {self.is_registration_open}, Scope: {self.similarity_scope}, Threshold: {self.similarity_threshold}%)"
+

@@ -1,0 +1,97 @@
+{% extends 'controller/base_controller.html' %}
+{% load static %}
+{% block content %}
+
+<div class="control_panel" style="max-width: 1100px; margin: 0 auto; padding-bottom: 60px;">
+  
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 15px; border-bottom: 1px solid var(--glass-border); padding-bottom: 18px;">
+    <div>
+      <h1 style="margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 2rem; background: linear-gradient(135deg, var(--text-main) 0%, var(--accent-primary-hover) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+        🏆 Official Published Results
+      </h1>
+      <p style="color: var(--text-muted); font-size: 0.92rem; margin: 4px 0 0 0;">
+        Viewing officially published positions, grades, and awarded points for completed events.
+      </p>
+    </div>
+    {% if fest %}
+      <span class="badge" style="background: var(--glass-bg); padding: 6px 14px; border-radius: 20px; font-weight: 600; border: 1px solid var(--glass-border); font-size: 0.85rem;">
+        {{ fest.name }}
+      </span>
+    {% endif %}
+  </div>
+
+  <div class="card" style="padding: 0; overflow: hidden; border: 1px solid var(--glass-border); background: var(--card-bg, rgba(17, 24, 39, 0.7)); border-radius: 12px;">
+    <div style="overflow-x: auto;">
+      <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9rem;">
+        <thead>
+          <tr style="background: rgba(255, 255, 255, 0.03); border-bottom: 1px solid var(--glass-border); color: var(--text-muted); text-transform: uppercase; font-size: 0.76rem; letter-spacing: 0.05em;">
+            <th style="padding: 14px 18px;">Program</th>
+            <th style="padding: 14px 18px;">Position</th>
+            <th style="padding: 14px 18px;">Participant / Team</th>
+            <th style="padding: 14px 18px;">House</th>
+            <th style="padding: 14px 18px; text-align: center;">Grade</th>
+            <th style="padding: 14px 18px; text-align: center;">House Pts</th>
+            <th style="padding: 14px 18px; text-align: center;">Student Pts</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in results %}
+          <tr style="border-bottom: 1px solid rgba(255, 255, 255, 0.05);">
+            <td style="padding: 14px 18px;">
+              <div style="font-weight: 700; color: var(--text-main);">{{ r.program.name }}</div>
+              <div style="font-size: 0.8rem; color: var(--text-muted);">{{ r.program.code|default:"" }}</div>
+            </td>
+            <td style="padding: 14px 18px;">
+              {% if r.position == 1 %}
+                <span class="badge" style="background: rgba(234, 179, 8, 0.15); color: #eab308; border: 1px solid rgba(234, 179, 8, 0.3); font-weight: 700;">🥇 1st Place</span>
+              {% elif r.position == 2 %}
+                <span class="badge" style="background: rgba(148, 163, 184, 0.15); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.3); font-weight: 700;">🥈 2nd Place</span>
+              {% elif r.position == 3 %}
+                <span class="badge" style="background: rgba(217, 119, 6, 0.15); color: #d97706; border: 1px solid rgba(217, 119, 6, 0.3); font-weight: 700;">🥉 3rd Place</span>
+              {% elif r.position %}
+                <span class="badge" style="background: rgba(255, 255, 255, 0.05); color: var(--text-light);">{{ r.position }}th Place</span>
+              {% else %}
+                <span style="color: var(--text-muted);">-</span>
+              {% endif %}
+            </td>
+            <td style="padding: 14px 18px;">
+              <strong style="color: var(--text-main);">{{ r.registration.participant.name|default:"Participant" }}</strong>
+            </td>
+            <td style="padding: 14px 18px;">
+              {% if r.registration.participant.house %}
+                <span class="badge" style="background: rgba(255, 255, 255, 0.07); color: var(--text-main); border: 1px solid var(--glass-border);">
+                  {{ r.registration.participant.house }}
+                </span>
+              {% else %}
+                <span style="color: var(--text-muted);">-</span>
+              {% endif %}
+            </td>
+            <td style="padding: 14px 18px; text-align: center;">
+              {% if r.grade %}
+                <span class="badge" style="background: rgba(99, 102, 241, 0.15); color: var(--accent-primary-hover); font-weight: 700;">Grade {{ r.grade }}</span>
+              {% else %}
+                <span style="color: var(--text-muted);">-</span>
+              {% endif %}
+            </td>
+            <td style="padding: 14px 18px; text-align: center; font-weight: 700; color: #60a5fa;">
+              {{ r.house_points }}
+            </td>
+            <td style="padding: 14px 18px; text-align: center; font-weight: 700; color: #a78bfa;">
+              {{ r.student_points }}
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="7" style="text-align: center; padding: 40px; color: var(--text-muted);">
+              No official results published yet. Check back soon!
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+{% endblock %}

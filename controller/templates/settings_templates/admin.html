@@ -1,0 +1,405 @@
+{% extends 'settings_templates/base_settings.html' %}
+{% block settings_content %}
+
+<style>
+    .admin-grid {
+        display: grid;
+        grid-template-columns: 1.8fr 1.2fr;
+        gap: 24px;
+        align-items: start;
+    }
+    @media (max-width: 992px) {
+        .admin-grid {
+            grid-template-columns: 1fr !important;
+        }
+    }
+    .timeline-day-card {
+        background: var(--glass-bg);
+        border: 1px solid var(--glass-border);
+        border-radius: 14px;
+        overflow: hidden;
+        transition: all 0.3s ease;
+        margin-bottom: 16px;
+    }
+    .timeline-day-card:hover {
+        border-color: rgba(255, 255, 255, 0.16);
+        box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+    }
+    .timeline-day-header {
+        background: rgba(255, 255, 255, 0.03);
+        border-bottom: 1px solid var(--glass-border);
+        padding: 14px 18px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+    .break-chip {
+        background: rgba(99, 102, 241, 0.1);
+        border: 1px solid rgba(99, 102, 241, 0.25);
+        border-radius: 20px;
+        padding: 4px 12px;
+        font-size: 0.82rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--text-light);
+        transition: all 0.2s ease;
+    }
+    .break-chip:hover {
+        background: rgba(99, 102, 241, 0.18);
+        border-color: rgba(99, 102, 241, 0.4);
+    }
+    .add-break-toolbar {
+        background: rgba(15, 23, 42, 0.4);
+        border: 1px dashed var(--glass-border);
+        border-radius: 10px;
+        padding: 12px 14px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+    .add-break-toolbar input[type="text"],
+    .add-break-toolbar input[type="time"] {
+        padding: 7px 12px;
+        border-radius: 6px;
+        border: 1px solid var(--glass-border);
+        background: rgba(15, 23, 42, 0.6);
+        color: var(--text-main);
+        font-size: 0.85rem;
+        outline: none;
+    }
+    .add-break-toolbar input[type="text"]:focus,
+    .add-break-toolbar input[type="time"]:focus {
+        border-color: var(--accent-primary);
+    }
+</style>
+
+{% if 'Admin' in groups %}
+<!-- Fests Administration Card -->
+<div class="dashboard-contents-container" style="grid-column: 1 / -1; margin-bottom: 25px;">
+    <div style="border-bottom: 1px solid var(--glass-border); padding-bottom: 15px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px;">
+        <h3 style="font-family: var(--font-display); font-size: 1.3rem; font-weight: 700; color: var(--text-main); margin: 0; display: flex; align-items: center; gap: 10px;">
+            <span>🔑</span> Fest Administration Panel
+            <span style="font-size: 0.82rem; font-weight: 600; padding: 3px 10px; border-radius: 12px; background: rgba(99, 102, 241, 0.12); color: var(--accent-primary-hover); border: 1px solid rgba(99, 102, 241, 0.3);">
+                {{ total_fests_count }} Total Fest{{ total_fests_count|pluralize }}
+            </span>
+        </h3>
+        <button class="btn-submit" onclick="openCreateFestModal()" style="width: auto; padding: 8px 20px; font-size: 0.9rem; margin: 0; display: inline-flex; align-items: center; gap: 6px;">
+            <span>✨</span> Create New Fest
+        </button>
+    </div>
+
+    <!-- Fests List -->
+    <div style="background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 14px; padding: 20px; box-sizing: border-box;">
+        <div style="display: flex; flex-direction: column; gap: 12px; max-height: 400px; overflow-y: auto; padding-right: 5px;">
+            {% for fest in fests %}
+            <div style="background: rgba({% if fest.is_active_fest %}139, 92, 246, 0.06{% else %}255,255,255,0.02{% endif %}); border: 1px solid {% if fest.is_active_fest %}var(--accent-primary-glow){% else %}var(--glass-border){% endif %}; border-radius: 12px; padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; gap: 15px; flex-wrap: wrap; transition: all 0.3s ease;">
+                <div style="display: flex; flex-direction: column; gap: 6px; text-align: left; flex: 1; min-width: 250px;">
+                    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                        <span style="font-size: 1.15rem; font-weight: 700; color: #fff;">{{ fest.name }}</span>
+                        {% if fest.is_active_fest %}
+                        <span class="badge success" style="font-size: 0.72rem; padding: 2px 8px;">Active Default</span>
+                        {% endif %}
+                    </div>
+                    {% if fest.start_date %}
+                    <span style="font-size: 0.82rem; color: var(--text-muted);">📅 Starts: <strong>{{ fest.start_date }}</strong></span>
+                    {% endif %}
+                    
+                    <!-- Managers List -->
+                    <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 4px;">
+                        <span style="font-size: 0.78rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600;">Managers:</span>
+                        {% for manager in fest.managers.all %}
+                        <span style="display: inline-flex; align-items: center; gap: 5px; font-size: 0.75rem; background: rgba(255,255,255,0.06); color: var(--text-main); padding: 2px 8px; border-radius: 12px; border: 1px solid var(--glass-border);">
+                            <span>👤</span> {{ manager.first_name|default:manager.username }}
+                            <form method="POST" action="{% url 'settings_admin' %}" style="display: inline; margin: 0;">
+                                {% csrf_token %}
+                                <input type="hidden" name="unassign_manager" value="1">
+                                <input type="hidden" name="fest_id" value="{{ fest.id }}">
+                                <input type="hidden" name="manager_id" value="{{ manager.id }}">
+                                <button type="submit" style="background: none; border: none; color: #f87171; cursor: pointer; padding: 0 0 0 4px; font-size: 0.85rem; line-height: 1; font-weight: bold;" title="Unassign Manager">&times;</button>
+                            </form>
+                        </span>
+                        {% empty %}
+                        <span style="font-size: 0.8rem; color: var(--text-muted); font-style: italic;">None assigned</span>
+                        {% endfor %}
+                    </div>
+                </div>
+                
+                <div>
+                    <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                        {% if fest.id != viewing_fest_id %}
+                        <form method="POST" action="{% url 'settings_admin' %}" style="margin: 0;">
+                            {% csrf_token %}
+                            <input type="hidden" name="view_fest" value="1">
+                            <input type="hidden" name="fest_id" value="{{ fest.id }}">
+                            <button type="submit" class="btn-submit" style="width: auto; padding: 7px 16px; font-size: 0.85rem; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 8px;">
+                                View Settings
+                            </button>
+                        </form>
+                        {% else %}
+                        <span style="font-size: 0.82rem; color: var(--accent-primary-hover); font-weight: 600; background: rgba(99, 102, 241, 0.12); padding: 6px 12px; border-radius: 8px; border: 1px solid rgba(99, 102, 241, 0.3);">Currently Viewing</span>
+                        {% endif %}
+
+                        {% if not fest.is_active_fest %}
+                        <form method="POST" action="{% url 'settings_admin' %}" style="margin: 0;">
+                            {% csrf_token %}
+                            <input type="hidden" name="make_active_fest" value="1">
+                            <input type="hidden" name="fest_id" value="{{ fest.id }}">
+                            <button type="submit" class="btn-submit" style="width: auto; padding: 7px 16px; font-size: 0.85rem; background: linear-gradient(135deg, var(--accent-primary) 0%, #6d28d9 100%); border-radius: 8px; box-shadow: 0 4px 12px var(--accent-primary-glow);">
+                                Set as Default Public Fest
+                            </button>
+                        </form>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <div style="text-align: center; padding: 30px; color: var(--text-muted);">
+                ⚠️ No fests created yet.
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% if 'Admin' in groups or 'Manager' in groups %}
+<!-- Timeline & Venues Layout -->
+<div class="dashboard-contents-container" style="grid-column: 1 / -1; margin-bottom: 30px;">
+    <div class="admin-grid">
+        
+        <!-- Fest Timelines & Breaks Column -->
+        <div style="background: var(--glass-bg); padding: 24px; border-radius: 14px; border: 1px solid var(--glass-border); box-sizing: border-box;">
+            
+            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--glass-border); padding-bottom: 14px; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;">
+                <h4 style="margin: 0; color: #fff; font-size: 1.15rem; font-family: var(--font-display); font-weight: 700; display: flex; align-items: center; gap: 8px;">
+                    <span>📅</span> Fest Schedule Windows & Day Timelines
+                </h4>
+                <span class="badge" style="background: rgba(99, 102, 241, 0.12); color: var(--accent-primary-hover); font-size: 0.78rem; padding: 3px 10px; border: 1px solid rgba(99, 102, 241, 0.25);">
+                    {{ timelines|length }} Configured Day{{ timelines|length|pluralize }}
+                </span>
+            </div>
+            
+            <!-- Add Timeline Day Form -->
+            <div style="background: rgba(15, 23, 42, 0.5); border: 1px solid var(--glass-border); border-radius: 12px; padding: 16px 18px; margin-bottom: 22px;">
+                <span style="font-size: 0.78rem; font-weight: 700; color: var(--accent-primary-hover); text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 12px;">
+                    + Add New Festival Day Window
+                </span>
+                <form method="POST" action="{% url 'add_timeline' %}" style="display: grid; grid-template-columns: 1.2fr 1fr 1fr auto; gap: 12px; align-items: end; margin: 0;">
+                    {% csrf_token %}
+                    <div>
+                        <label style="color: var(--text-muted); font-size: 0.78rem; font-weight: 600; text-transform: uppercase; display: block; margin-bottom: 4px;">Festival Date *</label>
+                        <input type="date" name="date" required style="width: 100%; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--glass-border); background: rgba(15, 23, 42, 0.7); color: var(--text-main); box-sizing: border-box; font-size: 0.9rem;">
+                    </div>
+                    <div>
+                        <label style="color: var(--text-muted); font-size: 0.78rem; font-weight: 600; text-transform: uppercase; display: block; margin-bottom: 4px;">Starts At *</label>
+                        <input type="time" name="start_time" required value="09:00" style="width: 100%; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--glass-border); background: rgba(15, 23, 42, 0.7); color: var(--text-main); box-sizing: border-box; font-size: 0.9rem;">
+                    </div>
+                    <div>
+                        <label style="color: var(--text-muted); font-size: 0.78rem; font-weight: 600; text-transform: uppercase; display: block; margin-bottom: 4px;">Ends At *</label>
+                        <input type="time" name="end_time" required value="17:00" style="width: 100%; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--glass-border); background: rgba(15, 23, 42, 0.7); color: var(--text-main); box-sizing: border-box; font-size: 0.9rem;">
+                    </div>
+                    <button type="submit" class="btn-primary" style="padding: 10px 18px; margin: 0; width: auto; font-size: 0.88rem; font-weight: 600; border-radius: 8px; height: 38px; display: inline-flex; align-items: center; justify-content: center; gap: 6px;">
+                        <span>+</span> Add Day
+                    </button>
+                </form>
+            </div>
+
+            <!-- List of Configured Timeline Days -->
+            <div style="display: flex; flex-direction: column; gap: 14px;">
+                {% for tl in timelines %}
+                <div class="timeline-day-card">
+                    
+                    <!-- Day Header Banner -->
+                    <div class="timeline-day-header">
+                        <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+                            <span class="badge" style="background: rgba(255, 255, 255, 0.08); font-size: 0.75rem; padding: 3px 8px; font-weight: 700;">
+                                Day {{ forloop.counter }}
+                            </span>
+                            <span style="font-weight: 700; font-size: 1.05rem; color: #fff;">
+                                {{ tl.date|date:'l, M d, Y' }}
+                            </span>
+                            <span class="badge" style="background: rgba(16, 185, 129, 0.12); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); font-size: 0.75rem; padding: 2px 8px;">
+                                ⏰ {{ tl.start_time|time:'h:i A' }} – {{ tl.end_time|time:'h:i A' }}
+                            </span>
+                        </div>
+                        
+                        <form method="POST" action="{% url 'delete_timeline' tl.id %}" onsubmit="return confirm('Are you sure you want to delete this schedule day and all its configured breaks?');" style="margin: 0;">
+                            {% csrf_token %}
+                            <button type="submit" style="background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.25); color: #f87171; padding: 4px 10px; border-radius: 6px; cursor: pointer; font-size: 0.78rem; font-weight: 600; display: inline-flex; align-items: center; gap: 4px;" title="Delete Day">
+                                <span>🗑️</span> Remove Day
+                            </button>
+                        </form>
+                    </div>
+                    
+                    <!-- Day Body (Breaks & Intermissions) -->
+                    <div style="padding: 16px 18px;">
+                        
+                        <!-- Breaks Section Header -->
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                            <span style="font-size: 0.8rem; font-weight: 700; text-transform: uppercase; color: var(--text-muted); letter-spacing: 0.5px;">
+                                Intermissions & Breaks ({{ tl.breaks.all|length }})
+                            </span>
+                        </div>
+
+                        <!-- Break Chips List -->
+                        <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px;">
+                            {% for brk in tl.breaks.all %}
+                            <div class="break-chip">
+                                <span>☕</span>
+                                <strong>{{ brk.name }}</strong>
+                                <span style="color: var(--text-muted); font-size: 0.78rem;">({{ brk.start_time|time:'h:i A' }} – {{ brk.end_time|time:'h:i A' }})</span>
+                                <form method="POST" action="{% url 'delete_break' brk.id %}" style="display: inline; margin: 0;" onsubmit="return confirm('Delete break?');">
+                                    {% csrf_token %}
+                                    <button type="submit" style="background: none; border: none; color: #f87171; cursor: pointer; padding: 0 2px; font-size: 1rem; line-height: 1; font-weight: bold;" title="Delete Break">&times;</button>
+                                </form>
+                            </div>
+                            {% empty %}
+                            <span style="color: var(--text-muted); font-size: 0.82rem; font-style: italic; padding: 4px 0;">
+                                No breaks configured for this day. Add a meal or prayer intermission below.
+                            </span>
+                            {% endfor %}
+                        </div>
+                        
+                        <!-- Add Break Form (Clean Integrated Toolbar) -->
+                        <form method="POST" action="{% url 'add_break' %}" class="add-break-toolbar">
+                            {% csrf_token %}
+                            <input type="hidden" name="timeline_id" value="{{ tl.id }}">
+                            
+                            <div style="flex: 1.5; min-width: 140px;">
+                                <input type="text" name="name" placeholder="Break Name (e.g. Lunch / Prayer)" required style="width: 100%; box-sizing: border-box;">
+                            </div>
+                            <div style="flex: 1; min-width: 90px;">
+                                <input type="time" name="start_time" required value="13:00" style="width: 100%; box-sizing: border-box;" title="Break Start Time">
+                            </div>
+                            <div style="flex: 1; min-width: 90px;">
+                                <input type="time" name="end_time" required value="14:00" style="width: 100%; box-sizing: border-box;" title="Break End Time">
+                            </div>
+                            <div style="display: flex; align-items: center; gap: 6px; padding: 0 4px;">
+                                <label style="color: var(--text-muted); font-size: 0.78rem; display: flex; align-items: center; gap: 5px; cursor: pointer; user-select: none;">
+                                    <input type="checkbox" name="apply_all_days" value="1" style="accent-color: var(--accent-primary);">
+                                    <span>All Days</span>
+                                </label>
+                            </div>
+                            <button type="submit" style="background: linear-gradient(135deg, var(--accent-primary) 0%, #4f46e5 100%); border: none; color: white; padding: 7px 14px; border-radius: 6px; cursor: pointer; font-size: 0.82rem; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; box-shadow: 0 2px 8px rgba(99, 102, 241, 0.3);">
+                                <span>+</span> Add Break
+                            </button>
+                        </form>
+
+                    </div>
+                </div>
+                {% empty %}
+                <div style="background: rgba(15, 23, 42, 0.3); border: 1px dashed var(--glass-border); border-radius: 12px; color: var(--text-muted); text-align: center; padding: 35px 20px;">
+                    <span style="font-size: 2rem; display: block; margin-bottom: 8px;">🗓️</span>
+                    <strong style="color: #fff; font-size: 0.95rem; display: block;">No Timelines Configured Yet</strong>
+                    <span style="font-size: 0.85rem;">Add schedule day windows above to enable conflict-free stage planning.</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Venues / Stages Column -->
+        <div style="background: var(--glass-bg); padding: 24px; border-radius: 14px; border: 1px solid var(--glass-border); box-sizing: border-box;">
+            
+            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--glass-border); padding-bottom: 14px; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;">
+                <h4 style="margin: 0; color: #fff; font-size: 1.15rem; font-family: var(--font-display); font-weight: 700; display: flex; align-items: center; gap: 8px;">
+                    <span>🏛️</span> Performance Stages & Venues
+                </h4>
+                <span class="badge" style="background: rgba(168, 85, 247, 0.12); color: #c084fc; font-size: 0.78rem; padding: 3px 10px; border: 1px solid rgba(168, 85, 247, 0.25);">
+                    {{ venues|length }} Venue{{ venues|length|pluralize }}
+                </span>
+            </div>
+            
+            <!-- Add Venue Form -->
+            <form method="POST" action="{% url 'settings_admin' %}" style="display: flex; gap: 10px; margin-bottom: 20px;">
+                {% csrf_token %}
+                <input type="hidden" name="add_venue" value="1">
+                <input type="text" name="venue_name" placeholder="Stage Name (e.g. Main Auditorium / Stage B)" required
+                    style="flex: 1; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--glass-border); background: rgba(15, 23, 42, 0.7); color: var(--text-main); box-sizing: border-box; font-size: 0.9rem; outline: none;">
+                <button type="submit" class="btn-primary" style="padding: 10px 20px; width: auto; margin: 0; font-size: 0.88rem; font-weight: 600; border-radius: 8px; display: inline-flex; align-items: center; gap: 6px;">
+                    <span>+</span> Add Stage
+                </button>
+            </form>
+
+            <!-- List Venues -->
+            <div style="max-height: 420px; overflow-y: auto;">
+                <div style="display: flex; flex-direction: column; gap: 8px;">
+                    {% for venue in venues %}
+                    <div style="background: rgba(15, 23, 42, 0.5); border: 1px solid var(--glass-border); border-radius: 10px; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; transition: all 0.2s ease;">
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            <div style="width: 32px; height: 32px; border-radius: 8px; background: rgba(168, 85, 247, 0.15); display: flex; align-items: center; justify-content: center; font-size: 1rem;">
+                                🎭
+                            </div>
+                            <span style="font-weight: 600; color: #fff; font-size: 0.95rem;">{{ venue.name }}</span>
+                        </div>
+                        <form method="POST" action="{% url 'settings_admin' %}" style="margin: 0;" onsubmit="return confirm('Are you sure you want to delete venue \'{{ venue.name }}\'?');">
+                            {% csrf_token %}
+                            <input type="hidden" name="delete_venue" value="1">
+                            <input type="hidden" name="venue_id" value="{{ venue.id }}">
+                            <button type="submit" style="background: none; border: none; font-size: 1rem; cursor: pointer; color: #f87171; padding: 4px 8px; border-radius: 6px;" title="Delete Venue">🗑️</button>
+                        </form>
+                    </div>
+                    {% empty %}
+                    <div style="background: rgba(15, 23, 42, 0.3); border: 1px dashed var(--glass-border); border-radius: 10px; color: var(--text-muted); text-align: center; padding: 25px 15px;">
+                        <span>No venues or stages registered yet.</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+</div>
+{% endif %}
+
+<!-- Create Fest Modal -->
+<div id="createFestModal" class="modal">
+    <div class="modal-content" style="max-height: 80vh; overflow-y: auto; background: var(--bg-surface-solid, #0f172a); border: 1px solid var(--glass-border); border-radius: 18px; box-shadow: 0 25px 60px rgba(0,0,0,0.7);">
+        <span class="close" onclick="closeCreateFestModal()">&times;</span>
+        <h2 style="font-family: var(--font-display); font-weight: 800; font-size: 1.5rem; margin-bottom: 20px; color: #fff;">✨ Create New Fest</h2>
+        <form method="POST" action="{% url 'settings_admin' %}" style="display: flex; flex-direction: column; gap: 16px; text-align: left;">
+            {% csrf_token %}
+            <input type="hidden" name="create_fest" value="1">
+            
+            <div style="display: flex; flex-direction: column; gap: 6px;">
+                <label style="color: var(--text-muted); font-size: 0.85rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">Fest Name *</label>
+                <input type="text" name="name" required placeholder="e.g. Advay 2026 / Festiva"
+                    style="width: 100%; padding: 12px 15px; border-radius: 10px; border: 1px solid var(--glass-border); background: rgba(15, 23, 42, 0.7); color: var(--text-main); font-size: 0.95rem; outline: none; box-sizing: border-box;">
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 6px;">
+                <label style="color: var(--text-muted); font-size: 0.85rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">Assign Manager (Optional)</label>
+                <select name="manager_id" class="form-select" style="width: 100%; padding: 12px 15px; background: rgba(15, 23, 42, 0.7); border: 1px solid var(--glass-border); color: var(--text-main); border-radius: 10px; outline: none; box-sizing: border-box; font-size: 0.95rem;">
+                    <option value="">-- No manager selected --</option>
+                    {% for mgr in managers_list %}
+                    <option value="{{ mgr.id }}">{{ mgr.first_name|default:mgr.username }} ({{ mgr.username }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <button type="submit" class="btn-primary" style="margin-top: 10px; padding: 13px; font-size: 0.95rem; font-weight: 700; width: 100%; border-radius: 10px; display: flex; align-items: center; justify-content: center; gap: 8px;">
+                <span>✨</span> Create Fest
+            </button>
+        </form>
+    </div>
+</div>
+
+<script>
+    function openCreateFestModal() {
+        document.getElementById('createFestModal').style.display = 'block';
+        const overlay = document.getElementById('blur-overlay');
+        if (overlay) overlay.style.display = 'block';
+    }
+
+    function closeCreateFestModal() {
+        document.getElementById('createFestModal').style.display = 'none';
+        const overlay = document.getElementById('blur-overlay');
+        if (overlay) overlay.style.display = 'none';
+    }
+</script>
+
+{% endblock %}

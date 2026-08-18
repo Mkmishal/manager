@@ -1,0 +1,168 @@
+{% extends 'live_quiz/base_quiz.html' %}
+{% load static %}
+
+{% block content %}
+<div class="control_panel">
+    <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--glass-border); padding-bottom: 15px; margin-bottom: 25px;">
+        <div>
+            <h1 style="margin: 0;">Manual Grading</h1>
+            <p style="color: var(--text-muted); margin-top: 5px;">Session: {{ session.quiz.title|default:session.quiz_title }} (PIN: {{ session.join_pin }})</p>
+        </div>
+        <a href="{% url 'live_quiz:session_report' session.id %}" style="text-decoration: none;">
+            <button class="secondary" style="width: auto;">Back to Report</button>
+        </a>
+    </div>
+
+    <div id="grading-content-container">
+        {% if answers %}
+        <div class="card-grid" id="grading-card-grid">
+            {% for answer in answers %}
+            <div class="card" id="answer-card-{{ answer.id }}">
+                <div class="card-header">
+                    <div>
+                        <h3 style="font-size: 1.1rem; margin: 0;">{{ answer.participant.display_name }}</h3>
+                        <span class="badge" style="margin-top: 5px; display: inline-block;">Q{{ answer.question.id }}: {{ answer.question.get_question_type_display }}</span>
+                        {% if answer.hints_used > 0 %}
+                        <span class="badge" style="margin-top: 5px; display: inline-block; background: var(--warning); color: var(--bg-main);">Hints Used: {{ answer.hints_used }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="card-body">
+                    <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 10px;"><strong>Question:</strong> {{ answer.question.text }}</p>
+                    <div style="background: rgba(255,255,255,0.05); padding: 15px; border-radius: 8px; border: 1px dashed var(--glass-border);">
+                        <p style="margin: 0; white-space: pre-wrap;">{{ answer.text_answer|default:"(No answer provided)" }}</p>
+                    </div>
+                </div>
+                <div class="card-footer" style="justify-content: flex-end; align-items: center; gap: 15px;">
+                    <form class="grading-form" data-answer-id="{{ answer.id }}" style="display: flex; gap: 10px; align-items: center; margin: 0;">
+                        {% csrf_token %}
+                        <label style="color: var(--text-muted); font-size: 0.9rem;">Points (Max {{ answer.question.points }}):</label>
+                        <input type="number" name="points" min="0" max="{{ answer.question.points }}" required class="form-input" style="width: 80px; padding: 5px; height: 35px; margin: 0;">
+                        <button type="submit" class="btn-action" style="padding: 5px 15px; height: 35px; width: max-content;">Save Score</button>
+                    </form>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div id="empty-state" style="text-align: center; padding: 50px; background: var(--bg-surface); border: 1px solid var(--glass-border); border-radius: 12px;">
+            <h2 style="color: var(--success); margin-bottom: 15px;">🎉 All Caught Up!</h2>
+            <p style="color: var(--text-muted); font-size: 1.1rem;">There are no ungraded written answers for this session.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('submit', function(e) {
+        if(e.target && e.target.classList.contains('grading-form')) {
+            e.preventDefault();
+            const form = e.target;
+            const answerId = form.dataset.answerId;
+            const points = form.querySelector('input[name="points"]').value;
+            const csrfToken = form.querySelector('input[name="csrfmiddlewaretoken"]').value;
+            const btn = form.querySelector('button[type="submit"]');
+            
+            btn.innerText = 'Saving...';
+            btn.disabled = true;
+
+            fetch("{% url 'live_quiz:live_grading_desk' session.id %}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                    'X-CSRFToken': csrfToken,
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: new URLSearchParams({
+                    'answer_id': answerId,
+                    'points': points
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if(data.status === 'success') {
+                    const card = document.getElementById('answer-card-' + answerId);
+                    card.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
+                    card.style.opacity = '0';
+                    card.style.transform = 'scale(0.95)';
+                    setTimeout(() => {
+                        card.remove();
+                        if(document.querySelectorAll('.card').length === 0) {
+                            location.reload(); 
+                        }
+                    }, 300);
+                } else {
+                    alert('Error saving score. Please try again.');
+                    btn.innerText = 'Save Score';
+                    btn.disabled = false;
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('An error occurred.');
+                btn.innerText = 'Save Score';
+                btn.disabled = false;
+            });
+        }
+    });
+
+    const sessionId = {{ session.id }};
+    const wsProtocol = window.location.protocol === "https:" ? "wss://" : "ws://";
+    const quizSocket = new WebSocket(wsProtocol + window.location.host + '/ws/quiz/session/' + sessionId + '/');
+
+    quizSocket.onmessage = function(e) {
+        const data = JSON.parse(e.data);
+        if (data.type === 'new_manual_answer') {
+            // Remove empty state if present
+            const emptyState = document.getElementById('empty-state');
+            if (emptyState) {
+                emptyState.remove();
+                
+                // create grid if it doesn't exist
+                if (!document.getElementById('grading-card-grid')) {
+                    const grid = document.createElement('div');
+                    grid.className = 'card-grid';
+                    grid.id = 'grading-card-grid';
+                    document.getElementById('grading-content-container').appendChild(grid);
+                }
+            }
+
+            const grid = document.getElementById('grading-card-grid');
+            if (grid && !document.getElementById('answer-card-' + data.answer_id)) {
+                let hintsBadge = '';
+                if (data.hints_used > 0) {
+                    hintsBadge = `<span class="badge" style="margin-top: 5px; display: inline-block; background: var(--warning); color: var(--bg-main);">Hints Used: ${data.hints_used}</span>`;
+                }
+
+                const cardHTML = `
+                <div class="card" id="answer-card-${data.answer_id}" style="animation: slideDown 0.3s ease-out;">
+                    <div class="card-header">
+                        <div>
+                            <h3 style="font-size: 1.1rem; margin: 0;">${data.participant_name}</h3>
+                            <span class="badge" style="margin-top: 5px; display: inline-block;">NEW ANSWER</span>
+                            ${hintsBadge}
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 10px;"><strong>Question:</strong> ${data.question_text}</p>
+                        <div style="background: rgba(255,255,255,0.05); padding: 15px; border-radius: 8px; border: 1px dashed var(--glass-border);">
+                            <p style="margin: 0; white-space: pre-wrap;">${data.answer_text}</p>
+                        </div>
+                    </div>
+                    <div class="card-footer" style="justify-content: flex-end; align-items: center; gap: 15px;">
+                        <form class="grading-form" data-answer-id="${data.answer_id}" style="display: flex; gap: 10px; align-items: center; margin: 0;">
+                            {% csrf_token %}
+                            <label style="color: var(--text-muted); font-size: 0.9rem;">Points:</label>
+                            <input type="number" name="points" min="0" required class="form-input" style="width: 80px; padding: 5px; height: 35px; margin: 0;">
+                            <button type="submit" class="btn-action" style="padding: 5px 15px; height: 35px; width: max-content;">Save Score</button>
+                        </form>
+                    </div>
+                </div>`;
+                grid.insertAdjacentHTML('afterbegin', cardHTML);
+            }
+        }
+    };
+</script>
+{% endblock %}

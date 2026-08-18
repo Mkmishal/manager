@@ -1,0 +1,65 @@
+{% extends 'controller/base_controller.html' %}
+{% load static %}
+{% load custom_filters %}
+{% block content %}
+
+<div class="control_panel">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; flex-wrap: wrap; gap: 20px; border-bottom: 1px solid var(--glass-border); padding-bottom: 20px;">
+    <div>
+        <h1 style="margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 2.2rem; background: linear-gradient(135deg, var(--text-main) 0%, var(--accent-primary-hover) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Judging: {{ program.name }}</h1>
+        <p style="margin: 5px 0 0 0; color: var(--text-muted);">Category: {{ program.category }} | Mode: {{ program.mode }}</p>
+    </div>
+    {% if fest %}
+      <span style="background: var(--input-bg); padding: 8px 16px; border-radius: 20px; font-weight: 600;">Fest: {{ fest.name }}</span>
+    {% endif %}
+  </div>
+  
+  <a href="{% url 'judging' %}" style="display: inline-block; margin-bottom: 20px; color: var(--accent-primary); text-decoration: none;">&larr; Back to Dashboard</a>
+
+  <form action="{% url 'submit_marks' program.id %}" method="POST">
+      {% csrf_token %}
+      <div class="card-grid">
+          {% for pp in participants %}
+          <div class="card">
+              <div class="card-header">
+                  <h3 title="{{ pp.participant.name }}">{{ pp.participant.name }}</h3>
+                  <span class="badge" style="background: var(--glass-bg); color: var(--text-light); font-size: 0.75rem; padding: 2px 6px;">{{ pp.participant.adno }}</span>
+              </div>
+              <div class="card-body">
+                  <div>
+                      <span class="badge info">{{ pp.participant.display_house_name }}</span>
+                  </div>
+                  <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 4px;">
+                      <div>
+                          <label style="display: block; font-size: 0.78rem; color: var(--text-muted); margin-bottom: 3px; font-weight: 600;">Score (Max 100)</label>
+                          <input type="number" step="0.01" name="score_{{ pp.participant.id }}" 
+                            value="{% for pid, mark_data in marks_map.items %}{% if pid == pp.participant.id %}{{ mark_data.score }}{% endif %}{% endfor %}"
+                            style="background: var(--glass-bg); color: var(--text-main); border: 1px solid var(--glass-border); border-radius: 6px; padding: 6px 10px; width: 100%; box-sizing: border-box; font-size: 0.9rem;">
+                      </div>
+                      <div>
+                          <label style="display: block; font-size: 0.78rem; color: var(--text-muted); margin-bottom: 3px; font-weight: 600;">Remarks</label>
+                          <input type="text" name="remarks_{{ pp.participant.id }}" 
+                            value="{% for pid, mark_data in marks_map.items %}{% if pid == pp.participant.id %}{{ mark_data.remarks }}{% endif %}{% endfor %}"
+                            placeholder="Optional remarks" 
+                            style="background: var(--glass-bg); color: var(--text-main); border: 1px solid var(--glass-border); border-radius: 6px; padding: 6px 10px; width: 100%; box-sizing: border-box; font-size: 0.85rem;">
+                      </div>
+                  </div>
+              </div>
+          </div>
+          {% empty %}
+          <div class="card" style="grid-column: 1 / -1; text-align: center; padding: 40px; background: var(--glass-bg);">
+              <p style="color: var(--text-muted); margin-bottom: 0;">No participants found for this program.</p>
+          </div>
+          {% endfor %}
+      </div>
+      
+      <div style="margin-top: 20px; display: flex; justify-content: flex-end;">
+          <button type="submit" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); border: none; color: var(--text-main); padding: 12px 24px; border-radius: 8px; font-weight: 600; font-size: 1.1rem; cursor: pointer; transition: transform 0.2s;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
+              Submit Marks
+          </button>
+      </div>
+  </form>
+
+</div>
+
+{% endblock %}

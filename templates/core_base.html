@@ -1,0 +1,33 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Workspace{% endblock %}</title>
+    <!-- Global Workspace Styles -->
+    <link rel="stylesheet" href="{% static 'css/global.css' %}">
+    
+    <!-- HTMX and WebSocket Extension -->
+    <script src="https://unpkg.com/htmx.org@1.9.10"></script>
+    <script src="https://unpkg.com/htmx.org@1.9.10/dist/ext/ws.js"></script>
+    <script src="{% static 'js/async_engine.js' %}"></script>
+    
+    <!-- FOUC Prevention: Apply saved theme immediately before render -->
+    <script>
+        (function() {
+            var t = localStorage.getItem('app-theme') || 'dark';
+            document.documentElement.setAttribute('data-theme', t);
+        })();
+    </script>
+    
+    {% block extra_head %}{% endblock %}
+</head>
+<body data-theme="dark">
+    {% block wrapper %}
+    {% endblock %}
+    
+    {% block extra_js %}
+    {% endblock %}
+</body>
+</html>

@@ -6,6 +6,21 @@ def get_item(dictionary, key):
     return dictionary.get(key, [])
 
 @register.filter
+def get_student_assignments(assignments, student):
+    if not isinstance(assignments, dict): return {}
+    return assignments.get(student.id, {})
+
+@register.filter
+def get_program_group(student_assignments, program):
+    if not isinstance(student_assignments, dict): return 0
+    return student_assignments.get(program.id, 0)
+
+@register.filter
+def get_program_registration(registration_map, program):
+    if not isinstance(registration_map, dict): return None
+    return registration_map.get(program.id, None)
+
+@register.filter
 def index(sequence, position):
     try:
         return sequence[position]

@@ -1,4 +1,4 @@
-{% extends 'dashboard.html' %}
+{% extends 'controller/base_controller.html' %}
 {% load static %}
 {% load custom_tags %}
 {% block content %}
@@ -28,21 +28,21 @@
     left: 0;
     height: 20px;
     width: 20px;
-    background-color: rgba(255, 255, 255, 0.05);
+    background-color: var(--glass-bg);
     border: 1px solid var(--glass-border);
     border-radius: 4px;
     transition: var(--transition-fast);
   }
 
   .custom-checkbox:hover input~.checkmark {
-    background-color: rgba(255, 255, 255, 0.12);
+    background-color: var(--input-bg);
     border-color: var(--accent-primary-hover);
   }
 
   .custom-checkbox input:checked~.checkmark {
     background: linear-gradient(135deg, var(--accent-secondary) 0%, #0891b2 100%);
     border-color: transparent;
-    box-shadow: 0 0 10px rgba(6, 182, 212, 0.4);
+    box-shadow: 0 0 10px var(--accent-secondary-glow);
   }
 
   .checkmark:after {
@@ -68,6 +68,8 @@
   /* Grid Table styles */
   .grid-table-container {
     overflow-x: auto;
+    overflow-y: auto;
+    max-height: 70vh;
     max-width: 100%;
     border-radius: 12px;
     border: 1px solid var(--glass-border);
@@ -84,9 +86,9 @@
 
   .grid-table th,
   .grid-table td {
-    padding: 14px 18px;
+    padding: 4px 6px;
     border-bottom: 1px solid var(--glass-border);
-    border-right: 1px solid rgba(255, 255, 255, 0.04);
+    border-right: 1px solid var(--glass-border);
   }
 
   .grid-table th {
@@ -98,11 +100,13 @@
     white-space: nowrap;
     text-transform: uppercase;
     letter-spacing: 0.05em;
+    position: sticky;
+    top: 0;
+    z-index: 9;
   }
 
-  /* Sticky first column (Student Name) */
-  .grid-table th:first-child,
-  .grid-table td:first-child {
+  /* Sticky first column (Student Name / Program Name) */
+  .grid-table .sticky-col {
     position: sticky;
     left: 0;
     background-color: #130a24;
@@ -110,21 +114,25 @@
     text-align: left;
     border-right: 2px solid var(--glass-border);
     font-weight: 500;
-    color: #fff;
+    color: var(--text-main);
     min-width: 200px;
     box-shadow: 4px 0 8px rgba(0, 0, 0, 0.2);
   }
 
-  .grid-table td:first-child {
+  .grid-table th.sticky-col {
+    z-index: 12;
+  }
+
+  .grid-table td.sticky-col {
     background-color: #1a0f30;
   }
 
-  .grid-table tr:hover td:first-child {
+  .grid-table tr:hover td.sticky-col {
     background-color: #241642;
   }
 
   .grid-table tbody tr:hover {
-    background-color: rgba(255, 255, 255, 0.03);
+    background-color: var(--glass-bg);
   }
 
   .grid-table tbody tr:last-child td {
@@ -166,7 +174,7 @@
 
   /* Actions styling for headers */
   .btn-action-small {
-    background: rgba(255, 255, 255, 0.05);
+    background: var(--glass-bg);
     border: 1px solid var(--glass-border);
     color: var(--text-light);
     padding: 6px 12px;
@@ -181,14 +189,14 @@
   }
 
   .btn-action-small:hover {
-    background: rgba(255, 255, 255, 0.12);
-    color: #fff;
+    background: var(--input-bg);
+    color: var(--text-main);
     border-color: var(--accent-primary-hover);
   }
 </style>
 
 <div class="control_panel"
-  style="width: 95%; max-width: 1300px; margin: 0 auto 30px auto; background: var(--bg-surface);">
+  style="width: 98%; max-width: 100%; margin: 0 auto 30px auto; background: var(--bg-surface);">
   <div
     style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; margin-bottom: 25px; border-bottom: 1px solid var(--glass-border); padding-bottom: 20px;">
     <div>
@@ -219,25 +227,19 @@
           {% endfor %}
         </select>
       </div>
+      <a href="{% url 'content_registration_portal' %}" class="btn-action-small"
+        style="padding: 8px 16px; border-radius: 8px; font-size: 0.85rem; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; background: rgba(99, 102, 241, 0.15); border: 1px solid rgba(99, 102, 241, 0.3); color: #c7d2fe;">
+        <span>🎙️</span> Content Registration
+      </a>
     </form>
   </div>
 
-  {% if messages %}
-  <div
-    style="background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.2); padding: 15px; border-radius: 10px; margin-bottom: 25px;">
-    <ul style="list-style: none; padding: 0; margin: 0;">
-      {% for message in messages %}
-      <li style="color: var(--success); font-weight: 500;">✅ {{ message }}</li>
-      {% endfor %}
-    </ul>
-  </div>
-  {% endif %}
 
-  {% if not candidate_registration_active and not is_admin %}
-  <div
-    style="background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.2); padding: 15px; border-radius: 10px; margin-bottom: 25px;">
-    <p style="color: var(--warning); font-weight: 500; margin: 0;">⚠️ Candidate registration is currently closed. You
-      can view your assignments, but changes are disabled.</p>
+
+  {% if not candidate_registration_active and not is_super_admin %}
+  <div class="alert alert-warning" style="margin-bottom: 20px; background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.3); color: #fbbf24; padding: 15px; border-radius: 8px;">
+    <i class="fas fa-exclamation-triangle" style="margin-right: 8px;"></i>
+    Candidate Registration is currently closed. You can view assignments but cannot make changes.
   </div>
   {% endif %}
 
@@ -247,7 +249,7 @@
     <!-- Sticky Form Action Header at top of page -->
     <div style="position: sticky; top: 100px; z-index: 100; margin-bottom: 30px;">
       <div
-        style="display: flex; justify-content: space-between; align-items: center; background: rgba(19, 10, 36, 0.85); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid var(--glass-border); padding: 15px 25px; border-radius: 12px; box-shadow: var(--shadow-lg);">
+        style="display: flex; justify-content: space-between; align-items: center; background: var(--bg-surface); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid var(--glass-border); padding: 15px 25px; border-radius: 12px; box-shadow: var(--shadow-lg);">
         <div>
           <span
             style="color: var(--text-muted); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em;">Configuring
@@ -257,9 +259,10 @@
             🏡 {{ selected_house }}
           </h2>
         </div>
-        {% if candidate_registration_active or is_admin %}
+        <!-- Save Button (Only show if registration is active or user is super admin) -->
+        {% if candidate_registration_active or is_super_admin %}
         <div style="width: auto;">
-          <button type="submit" style="width: auto; padding: 10px 30px; font-size: 0.95rem; margin: 0;">Save
+          <button type="submit" style="width: auto; padding: 10px 30px; font-size: 0.95rem; margin: 0; background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 100%);">Save
             Assignments</button>
         </div>
         {% endif %}
@@ -267,12 +270,12 @@
       {% if grids %}
       {% for grid in grids %}
       <div class="grid-card"
-        style="margin-bottom: 40px; background: rgba(255, 255, 255, 0.01); border: 1px solid var(--glass-border); padding: 25px; border-radius: 16px;">
+        style="margin-bottom: 40px; background: var(--glass-bg); border: 1px solid var(--glass-border); padding: 25px; border-radius: 16px;">
         <div
           style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 15px; margin-bottom: 20px;">
           <div>
             <h3
-              style="font-family: var(--font-display); font-size: 1.25rem; color: #fff; margin: 0 0 5px 0; display: flex; align-items: center; gap: 8px;">
+              style="font-family: var(--font-display); font-size: 1.25rem; color: var(--text-main); margin: 0 0 5px 0; display: flex; align-items: center; gap: 8px;">
               <span>📂</span> Category: {{ grid.category }}
             </h3>
             <p style="color: var(--text-muted); font-size: 0.85rem; margin: 0;">
@@ -294,11 +297,11 @@
           <table class="grid-table normal-table">
             <thead>
               <tr>
-                <th rowspan="2" style="border-right: 2px solid var(--glass-border); vertical-align: middle;">Student
+                <th class="sticky-col" rowspan="2" style="border-right: 2px solid var(--glass-border); vertical-align: middle;">Student
                 </th>
                 {% for block in grid.blocks %}
                 <th colspan="{{ block.colspan }}"
-                  style="text-align: center; font-family: var(--font-display); font-size: 0.75rem; font-weight: 700; color: #fff; background-color: {{ block.bg }}; border-bottom: 2px solid {{ block.color }}; border-left: 1px solid var(--glass-border); border-right: 1px solid var(--glass-border); letter-spacing: 0.05em; padding: 8px 10px; text-transform: uppercase;">
+                  style="text-align: center; font-family: var(--font-display); font-size: 0.75rem; font-weight: 700; color: var(--text-main); background-color: {{ block.bg }}; border-bottom: 2px solid {{ block.color }}; border-left: 1px solid var(--glass-border); border-right: 1px solid var(--glass-border); letter-spacing: 0.05em; padding: 8px 10px; text-transform: uppercase;">
                   {{ block.label }}
                 </th>
                 {% endfor %}
@@ -314,8 +317,10 @@
                      </span>
                      <span class="program-limit-badge" data-program-id="{{ program.id }}"
                        data-limit="{{ program.team_limit|default:'' }}"
-                       style="font-size: 0.72rem; font-weight: 600; opacity: 0.95; display: inline-block; padding: 2px 4px; border-radius: 4px; background: rgba(0,0,0,0.22); border: 1px solid var(--glass-border); white-space: nowrap; color: #fff;">
-                       (<span class="current-count">0</span>/{{ program.team_limit|default:'∞' }})
+                       data-type="{{ program.type|default:'' }}"
+                       data-group-count="{{ program.group_count|default:'1' }}"
+                       style="font-size: 0.72rem; font-weight: 600; opacity: 0.95; display: inline-block; padding: 2px 4px; border-radius: 4px; background: var(--glass-bg); border: 1px solid var(--glass-border); white-space: nowrap; color: var(--text-main);">
+                       (<span class="current-count">0</span>/<span class="max-count">{{ program.team_limit|default:'∞' }}</span>)
                      </span>
                    </div>
                  </th>
@@ -326,72 +331,35 @@
             <tbody>
               {% for student in grid.students %}
               <tr>
-                <td>
+                <td class="sticky-col">
                   <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%;">
                     <!-- Left: Student Info & Specific Constraint Badges -->
                     <div style="flex: 1; min-width: 0;">
-                      <div style="font-weight: 600; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ student.name }}</div>
-                      <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 2px;">
-                        Adno: {{ student.adno }} | Gr: {{ student.grade }}
+                      <div class="student-name" style="display: flex; align-items: center; gap: 8px; padding: 3px;">
+                          <!-- The "👤" icon from styles.css automatically appears here on the left -->
+                          
+                          <!-- Inner wrapper to stack the text vertically -->
+                          <div style="display: flex; flex-direction: column; gap: 2px; line-height: 1; min-width: 0;">
+                              <span style="font-weight: 600; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                                  {{ student.name }}
+                              </span>
+                              <span style="font-size: 0.72rem; color: var(--text-muted); font-weight: normal;">
+                                  (Adno: {{ student.adno }} | Gr: {{ student.grade }})
+                              </span>
+                          </div>
                       </div>
                       
-                      <!-- Student Category Rules Indicators -->
+                      <!-- Hidden student rules data for JS limit validation -->
                       {% if student.rules %}
-                      <div class="student-rule-badges" style="display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; justify-content: flex-start;">
+                      <div class="student-rules-data" style="display: none;">
                         {% for rule in student.rules %}
-                        {% with mode=rule.program_mode|upper type=rule.program_type|upper %}
-                        {% if rule.language or rule.is_multilingual|yesno:'true,false,none' != 'none' or rule.skill or rule.role or rule.program_mode and not rule.program_type or not rule.program_mode and rule.program_type %}
-                        <span class="student-rule-badge" data-student-id="{{ student.id }}" data-rule-id="{{ rule.id }}"
-                          data-mode="{{ rule.program_mode|default:'' }}" data-type="{{ rule.program_type|default:'' }}"
-                          data-lang="{{ rule.language|default:'' }}"
-                          data-multi="{{ rule.is_multilingual|yesno:'true,false,none' }}"
-                          data-skill="{{ rule.skill|default:'' }}" data-role="{{ rule.role|default:'' }}"
-                          data-max="{{ rule.max_count }}" {% if mode == 'STAGE' and type == 'INDIVIDUAL' %}
-                          data-normal-color="#c084fc" data-normal-bg="rgba(192, 132, 252, 0.06)"
-                          data-normal-border="rgba(192, 132, 252, 0.25)"
-                          style="font-size: 0.65rem; padding: 1px 4px; border-radius: 4px; color: #c084fc; background: rgba(192, 132, 252, 0.06); border: 1px solid rgba(192, 132, 252, 0.25); display: inline-flex; align-items: center; gap: 2px; transition: all 0.2s;"
-                          {% elif mode == 'STAGE' and type == 'GROUP' %} data-normal-color="#818cf8"
-                          data-normal-bg="rgba(129, 140, 248, 0.06)" data-normal-border="rgba(129, 140, 248, 0.25)"
-                          style="font-size: 0.65rem; padding: 1px 4px; border-radius: 4px; color: #818cf8; background: rgba(129, 140, 248, 0.06); border: 1px solid rgba(129, 140, 248, 0.25); display: inline-flex; align-items: center; gap: 2px; transition: all 0.2s;"
-                          {% elif mode == 'NON STAGE' and type == 'INDIVIDUAL' %} data-normal-color="#fb923c"
-                          data-normal-bg="rgba(255, 146, 60, 0.06)" data-normal-border="rgba(255, 146, 60, 0.25)"
-                          style="font-size: 0.65rem; padding: 1px 4px; border-radius: 4px; color: #fb923c; background: rgba(255, 146, 60, 0.06); border: 1px solid rgba(255, 146, 60, 0.25); display: inline-flex; align-items: center; gap: 2px; transition: all 0.2s;"
-                          {% elif mode == 'NON STAGE' and type == 'GROUP' %} data-normal-color="#2dd4bf"
-                          data-normal-bg="rgba(45, 212, 191, 0.06)" data-normal-border="rgba(45, 212, 191, 0.25)"
-                          style="font-size: 0.65rem; padding: 1px 4px; border-radius: 4px; color: #2dd4bf; background: rgba(45, 212, 191, 0.06); border: 1px solid rgba(45, 212, 191, 0.25); display: inline-flex; align-items: center; gap: 2px; transition: all 0.2s;"
-                          {% else %} data-normal-color="var(--text-muted)" data-normal-bg="rgba(255,255,255,0.04)"
-                          data-normal-border="var(--glass-border)"
-                          style="font-size: 0.65rem; padding: 1px 4px; border-radius: 4px; color: var(--text-muted); background: rgba(255,255,255,0.04); border: 1px solid var(--glass-border); display: inline-flex; align-items: center; gap: 2px; transition: all 0.2s;"
-                          {% endif %}>
-                          <span class="rule-label" style="font-weight: 500; max-width: 80px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
-                            {% if mode == 'STAGE' and type == 'INDIVIDUAL' %}🎭 STAGE IND
-                            {% elif mode == 'STAGE' and type == 'GROUP' %}👥 STAGE GRP
-                            {% elif mode == 'STAGE' and type == '' %}🎭 STAGE
-                            {% elif mode == 'NON STAGE' and type == 'INDIVIDUAL' %}📝 NON-STAGE IND
-                            {% elif mode == 'NON STAGE' and type == 'GROUP' %}🤝 NON-STAGE GRP
-                            {% elif mode == 'NON STAGE' and type == '' %}📝 NON-STAGE
-                            {% else %}
-                            {% if rule.program_mode %}{{ rule.program_mode|upper }} {% endif %}
-                            {% if rule.program_type %}{{ rule.program_type|upper }} {% endif %}
-                            {% if rule.language %}LANG:{{ rule.language|upper }} {% endif %}
-                            {% if rule.is_multilingual|yesno:'true,false,none' != 'none' %}MULTI:{{ rule.is_multilingual|yesno:'YES,NO' }} {% endif %}
-                            {% if rule.skill %}SKILL:{{ rule.skill|upper }} {% endif %}
-                            {% endif %}
-                          </span>:
-                          <strong style="color: #fff;"><span class="rule-current">0</span>/{{ rule.max_count }}</strong>
-                        </span>
-                        {% else %}
-                        <!-- Hidden badge so JavaScript can extract total limit constraint -->
-                        <span class="student-rule-badge" data-student-id="{{ student.id }}" data-rule-id="{{ rule.id }}"
-                          data-mode="{{ rule.program_mode|default:'' }}" data-type="{{ rule.program_type|default:'' }}"
-                          data-lang="{{ rule.language|default:'' }}"
-                          data-multi="{{ rule.is_multilingual|yesno:'true,false,none' }}"
-                          data-skill="{{ rule.skill|default:'' }}" data-role="{{ rule.role|default:'' }}"
-                          data-max="{{ rule.max_count }}" style="display: none;">
-                          <span class="rule-current">0</span>
-                        </span>
-                        {% endif %}
-                        {% endwith %}
+                        <span class="student-rule-data" 
+                          data-student-id="{{ student.id }}"
+                          data-rule-name="{{ rule.name }}"
+                          data-scope="{{ rule.scope }}"
+                          data-program-ids="{% for p in rule.programs.all %}{{ p.id }},{% endfor %}"
+                          data-min="{{ rule.min_allowed }}"
+                          data-max="{{ rule.max_allowed }}"></span>
                         {% endfor %}
                       </div>
                       {% endif %}
@@ -399,31 +367,45 @@
                     
                     <!-- Right: Dynamic Assignment Summary Metrics in 2 rows -->
                     <div class="student-assignment-summary" data-student-id="{{ student.id }}"
-                      style="display: flex; flex-direction: column; gap: 4px; background: rgba(0,0,0,0.15); padding: 4px 6px; border-radius: 6px; border: 1px solid var(--glass-border); font-size: 0.65rem; font-weight: 600; text-align: center; min-width: 65px;">
+                      style="display: flex; flex-direction: column; gap: 1px; background: var(--glass-bg); padding: 2px 2px; border-radius: 6px; border: 1px solid var(--glass-border); font-size: 0.65rem; font-weight: 600; text-align: center; min-width: 65px;">
                       <!-- Row 1: Tot and Stage -->
-                      <div style="display: flex; gap: 4px; justify-content: center; align-items: center;">
+                      <div style="display: flex; gap: 4px; justify-content: center; align-items: center; margin-bottom: 0px;">
                         <span style="color: #60a5fa;" title="Total">Tot:<span class="sum-total">0</span></span>
                         <span style="color: #c084fc;" title="Stage Individual"><span class="sum-stage-ind">0</span></span>
                         <span style="color: #818cf8;" title="Stage Group"><span class="sum-stage-grp">0</span></span>
                       </div>
                       <!-- Row 2: Non-Stage -->
-                      <div style="display: flex; gap: 4px; justify-content: center; align-items: center;">
+                      <div style="display: flex; gap: 4px; justify-content: center; align-items: center; margin-top: 0px;">
                         <span style="color: #fb923c;" title="Non-Stage Individual"><span class="sum-nonstage-ind">0</span></span>
                         <span style="color: #2dd4bf;" title="Non-Stage Group"><span class="sum-nonstage-grp">0</span></span>
+                      </div>
+                      <!-- Row 3: Languages and Multilingual (Populated dynamically) -->
+                      <div class="sum-langs" style="display: flex; gap: 4px; justify-content: center; align-items: center; margin-top: 0px; flex-wrap: wrap; color: #a78bfa;">
                       </div>
                     </div>
                   </div>
                 </td>
+              {% with student_assignments=assignments|get_student_assignments:student %}
                 {% for block in grid.blocks %}
                 {% for program in block.programs %}
-                <td style="{% if forloop.first %}border-left: 2px solid {{ block.color }}55;{% endif %}">
-                  <label class="custom-checkbox" {% if not candidate_registration_active and not is_admin %}style="cursor: not-allowed;"{% endif %}>
-                    <input type="checkbox" name="assign_{{ student.id }}_{{ program.id }}" data-student-id="{{ student.id }}" data-program-id="{{ program.id }}" data-mode="{{ program.mode|default:'' }}" data-type="{{ program.type|default:'' }}" data-lang="{{ program.language|default:'' }}" data-multi="{{ program.is_multilingual|yesno:'true,false' }}" data-skill="{{ program.skill|default:'' }}" data-role="Participant" {% if program.id in assignments|get_item:student.id %}checked{% endif %} {% if not candidate_registration_active and not is_admin %}disabled{% endif %}>
-                    <span class="checkmark" style="{% if not candidate_registration_active and not is_admin %}opacity: 0.5;{% endif %} border-color: {{ block.color }}88;"></span>
+                {% with group_idx=student_assignments|get_program_group:program %}
+                <td style="{% if forloop.first %}border-left: 2px solid {{ block.color }}55;{% endif %} text-align: center;">
+                  {% if program.type|upper == 'GROUP' %}
+                  <div class="multi-group-selector" data-group-count="{{ program.group_count|default:'1' }}" data-current="{{ group_idx }}" data-student-id="{{ student.id }}" data-program-id="{{ program.id }}" data-mode="{{ program.mode|default:'' }}" data-type="{{ program.type|default:'' }}" data-lang="{{ program.language|default:'' }}" data-multi="{{ program.is_multilingual|yesno:'true,false' }}" data-skill="{{ program.skill|default:'' }}" data-role="Participant" {% if not candidate_registration_active and not is_super_admin %}data-disabled="true"{% endif %} style="cursor: {% if not candidate_registration_active and not is_super_admin %}not-allowed{% else %}pointer{% endif %}; display: inline-block;">
+                    <input type="hidden" name="assign_{{ student.id }}_{{ program.id }}" value="{{ group_idx }}" class="group-input" data-student-id="{{ student.id }}" data-program-id="{{ program.id }}" data-mode="{{ program.mode|default:'' }}" data-type="{{ program.type|default:'' }}" data-lang="{{ program.language|default:'' }}" data-multi="{{ program.is_multilingual|yesno:'true,false' }}" data-skill="{{ program.skill|default:'' }}">
+                    <span class="group-badge" style="width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; border: 1px solid var(--glass-border); font-size: 0.75rem; font-weight: 800; background: var(--glass-bg); transition: all 0.2s;"></span>
+                  </div>
+                  {% else %}
+                  <label class="custom-checkbox" {% if not candidate_registration_active and not is_super_admin %}style="cursor: not-allowed;"{% endif %}>
+                    <input type="checkbox" name="assign_{{ student.id }}_{{ program.id }}" value="1" class="group-input" data-student-id="{{ student.id }}" data-program-id="{{ program.id }}" data-mode="{{ program.mode|default:'' }}" data-type="{{ program.type|default:'' }}" data-lang="{{ program.language|default:'' }}" data-multi="{{ program.is_multilingual|yesno:'true,false' }}" data-skill="{{ program.skill|default:'' }}" data-role="Participant" {% if group_idx > 0 %}checked{% endif %} {% if not candidate_registration_active and not is_super_admin %}disabled{% endif %}>
+                    <span class="checkmark" style="{% if not candidate_registration_active and not is_super_admin %}opacity: 0.5;{% endif %} border-color: {{ block.color }}88;"></span>
                   </label>
+                  {% endif %}
                 </td>
+                {% endwith %}
                 {% endfor %}
                 {% endfor %}
+              {% endwith %}
               </tr>
               {% endfor %}
             </tbody>
@@ -435,7 +417,7 @@
           <table class="grid-table transposed-table">
             <thead>
               <tr>
-                <th>Program</th>
+                <th class="sticky-col">Program</th>
                 {% for student in grid.students %}
                 <th class="axis-header" title="{{ student.name }} (Adno: {{ student.adno }})">
                   <span class="axis-header-text">{{ student.name|truncatechars:20 }}</span>
@@ -448,20 +430,22 @@
               <!-- Block Group Divider Row -->
               <tr style="background: {{ block.bg }}; border-left: 4px solid {{ block.color }};">
                 <td colspan="{{ grid.students|length|add:1 }}"
-                  style="text-align: left; padding: 10px 18px; font-family: var(--font-display); font-size: 0.85rem; font-weight: 700; color: #fff; letter-spacing: 0.05em; text-transform: uppercase; border-bottom: 1px solid var(--glass-border);">
+                  style="text-align: left; padding: 10px 18px; font-family: var(--font-display); font-size: 0.85rem; font-weight: 700; color: var(--text-main); letter-spacing: 0.05em; text-transform: uppercase; border-bottom: 1px solid var(--glass-border);">
                   {{ block.label }}
                 </td>
               </tr>
               {% for program in block.programs %}
               <tr>
-                <td style="text-align: left; border-left: 3px solid {{ block.color }}cc;">
+                <td class="sticky-col" style="text-align: left; border-left: 3px solid {{ block.color }}cc;">
                   <div
-                    style="font-weight: 600; color: #fff; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
+                    style="font-weight: 600; color: var(--text-main); display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
                     <span>{{ program.name }}</span>
                     <span class="program-limit-badge" data-program-id="{{ program.id }}"
                       data-limit="{{ program.team_limit|default:'' }}"
+                      data-type="{{ program.type|default:'' }}"
+                      data-group-count="{{ program.group_count|default:'1' }}"
                       style="font-size: 0.8rem; font-weight: 500; opacity: 0.9;">
-                      (<span class="current-count">0</span>/{{ program.team_limit|default:'∞' }})
+                      (<span class="current-count">0</span>/<span class="max-count">{{ program.team_limit|default:'∞' }}</span>)
                     </span>
                   </div>
                   <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 2px;">
@@ -469,12 +453,23 @@
                   </div>
                 </td>
                 {% for student in grid.students %}
-                <td>
-                  <label class="custom-checkbox" {% if not candidate_registration_active and not is_admin %}style="cursor: not-allowed;"{% endif %}>
-                    <input type="checkbox" name="assign_{{ student.id }}_{{ program.id }}" data-student-id="{{ student.id }}" data-program-id="{{ program.id }}" data-mode="{{ program.mode|default:'' }}" data-type="{{ program.type|default:'' }}" data-lang="{{ program.language|default:'' }}" data-multi="{{ program.is_multilingual|yesno:'true,false' }}" data-skill="{{ program.skill|default:'' }}" data-role="Participant" {% if program.id in assignments|get_item:student.id %}checked{% endif %} {% if not candidate_registration_active and not is_admin %}disabled{% endif %}>
-                    <span class="checkmark" style="{% if not candidate_registration_active and not is_admin %}opacity: 0.5;{% endif %} border-color: {{ block.color }}88;"></span>
+                {% with student_assignments=assignments|get_student_assignments:student %}
+                {% with group_idx=student_assignments|get_program_group:program %}
+                <td style="{% if forloop.first %}border-left: 2px solid {{ block.color }}55;{% endif %} text-align: center; border-bottom: 1px solid var(--glass-border);">
+                  {% if program.type|upper == 'GROUP' %}
+                  <div class="multi-group-selector" data-group-count="{{ program.group_count|default:'1' }}" data-current="{{ group_idx }}" data-student-id="{{ student.id }}" data-program-id="{{ program.id }}" data-mode="{{ program.mode|default:'' }}" data-type="{{ program.type|default:'' }}" data-lang="{{ program.language|default:'' }}" data-multi="{{ program.is_multilingual|yesno:'true,false' }}" data-skill="{{ program.skill|default:'' }}" data-role="Participant" {% if not candidate_registration_active and not is_super_admin %}data-disabled="true"{% endif %} style="cursor: {% if not candidate_registration_active and not is_super_admin %}not-allowed{% else %}pointer{% endif %}; display: inline-block;">
+                    <input type="hidden" name="assign_{{ student.id }}_{{ program.id }}" value="{{ group_idx }}" class="group-input" data-student-id="{{ student.id }}" data-program-id="{{ program.id }}" data-mode="{{ program.mode|default:'' }}" data-type="{{ program.type|default:'' }}" data-lang="{{ program.language|default:'' }}" data-multi="{{ program.is_multilingual|yesno:'true,false' }}" data-skill="{{ program.skill|default:'' }}" data-role="Participant">
+                    <span class="group-badge" style="width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; border: 1px solid var(--glass-border); font-size: 0.75rem; font-weight: 800; background: var(--glass-bg); transition: all 0.2s;"></span>
+                  </div>
+                  {% else %}
+                  <label class="custom-checkbox" {% if not candidate_registration_active and not is_super_admin %}style="cursor: not-allowed;"{% endif %}>
+                    <input type="checkbox" name="assign_{{ student.id }}_{{ program.id }}" value="1" class="group-input" data-student-id="{{ student.id }}" data-program-id="{{ program.id }}" data-mode="{{ program.mode|default:'' }}" data-type="{{ program.type|default:'' }}" data-lang="{{ program.language|default:'' }}" data-multi="{{ program.is_multilingual|yesno:'true,false' }}" data-skill="{{ program.skill|default:'' }}" data-role="Participant" {% if group_idx > 0 %}checked{% endif %} {% if not candidate_registration_active and not is_super_admin %}disabled{% endif %}>
+                    <span class="checkmark" style="{% if not candidate_registration_active and not is_super_admin %}opacity: 0.5;{% endif %} border-color: {{ block.color }}88;"></span>
                   </label>
+                  {% endif %}
                 </td>
+                {% endwith %}
+                {% endwith %}
                 {% endfor %}
               </tr>
               {% endfor %}
@@ -486,12 +481,11 @@
       {% endfor %}
       {% else %}
       <div
-        style="text-align: center; padding: 50px 30px; background: rgba(255, 255, 255, 0.02); border: 1px solid var(--glass-border); border-radius: 16px;">
+        style="text-align: center; padding: 50px 30px; background: var(--card-bg); border: 1px solid var(--glass-border); border-radius: 16px;">
         <span style="font-size: 3rem;">📭</span>
-        <h3 style="color: #fff; margin-top: 15px; font-family: var(--font-display);">No Student-Program Grids</h3>
+        <h3 style="color: var(--text-main); margin-top: 15px; font-family: var(--font-display);">No Student-Program Grids</h3>
         <p style="color: var(--text-muted); max-width: 450px; margin: 10px auto 0 auto; font-size: 0.95rem;">
-          We couldn't find any students and programs belonging to the same category for the house <strong>{{
-            selected_house }}</strong>. Please ensure students have a category assigned.
+          We couldn't find any students and programs belonging to the same category for the house <strong>{{ selected_house }}</strong>. Please ensure students have a category assigned.
         </p>
       </div>
       {% endif %}
@@ -509,17 +503,37 @@
       const limit = limitAttr ? parseInt(limitAttr, 10) : null;
 
       // Count checked boxes corresponding to this program
-      const checkedBoxes = document.querySelectorAll(`input[type="checkbox"][name$="_${programId}"]:checked`);
-
-      // Count unique students to avoid double-counting due to transposed table sync
+      const allInputs = document.querySelectorAll(`.group-input[data-program-id="${programId}"]`);
+      
       const uniqueStudentIds = new Set();
-      checkedBoxes.forEach(cb => {
+      const groupCounts = {}; // Track count per group for this program
+      
+      allInputs.forEach(cb => {
         const parts = cb.name.split('_');
         if (parts.length >= 3) {
-          uniqueStudentIds.add(parts[1]);
+          let val = 0;
+          if (cb.type === 'checkbox' && cb.checked) {
+              val = 1;
+          } else if (cb.type === 'hidden') {
+              val = parseInt(cb.value || 0, 10);
+          }
+          if (val > 0) {
+              uniqueStudentIds.add(parts[1]);
+              groupCounts[val] = (groupCounts[val] || 0) + 1;
+          }
         }
       });
       const currentCount = uniqueStudentIds.size;
+
+      // Calculate allowed total for display and checking
+      let allowedTotal = limit;
+      if (limit !== null) {
+          const pType = badge.getAttribute('data-type');
+          const groupCount = parseInt(badge.getAttribute('data-group-count') || 1, 10) || 1;
+          if (pType && pType.toLowerCase() === 'group') {
+              allowedTotal = limit * groupCount;
+          }
+      }
 
       // Update all badges for this program (both normal and transposed)
       const programBadges = document.querySelectorAll(`.program-limit-badge[data-program-id="${programId}"]`);
@@ -528,19 +542,23 @@
         if (countSpan) {
           countSpan.textContent = currentCount;
         }
+        const maxSpan = b.querySelector('.max-count');
+        if (maxSpan && allowedTotal !== null) {
+          maxSpan.textContent = allowedTotal;
+        }
 
-        if (limit !== null) {
-          if (currentCount > limit) {
+        if (allowedTotal !== null) {
+          if (currentCount > allowedTotal) {
             b.style.color = '#ef4444'; // Red
-            b.style.background = 'rgba(239, 68, 68, 0.15)';
-            b.style.border = '1px solid rgba(239, 68, 68, 0.4)';
+            b.style.background = 'var(--danger-glow)';
+            b.style.border = '1px solid var(--danger)';
             b.style.padding = '1px 6px';
             b.style.borderRadius = '4px';
             b.classList.add('limit-exceeded');
-          } else if (currentCount === limit) {
+          } else if (currentCount === allowedTotal) {
             b.style.color = '#10b981'; // Green
-            b.style.background = 'rgba(16, 185, 129, 0.15)';
-            b.style.border = '1px solid rgba(16, 185, 129, 0.4)';
+            b.style.background = 'var(--success-glow)';
+            b.style.border = '1px solid var(--success)';
             b.style.padding = '1px 6px';
             b.style.borderRadius = '4px';
             b.classList.remove('limit-exceeded');
@@ -558,7 +576,11 @@
     // NOW: Update student category rules counts dynamically!
     // Group all checked checkboxes by student
     const studentAssignments = {};
-    const allCheckedBoxes = document.querySelectorAll('input[type="checkbox"]:checked');
+    const allCheckedBoxes = [];
+    document.querySelectorAll('.group-input').forEach(cb => {
+        if (cb.type === 'checkbox' && cb.checked) allCheckedBoxes.push(cb);
+        if (cb.type === 'hidden' && parseInt(cb.value || 0, 10) > 0) allCheckedBoxes.push(cb);
+    });
     const seenAssignments = new Set();
 
     allCheckedBoxes.forEach(cb => {
@@ -573,75 +595,19 @@
             studentAssignments[studentId] = [];
           }
           studentAssignments[studentId].push({
-            mode: cb.getAttribute('data-mode').toLowerCase(),
-            type: cb.getAttribute('data-type').toLowerCase(),
-            lang: cb.getAttribute('data-lang').toLowerCase(),
+            mode: (cb.getAttribute('data-mode') || '').toLowerCase(),
+            type: (cb.getAttribute('data-type') || '').toLowerCase(),
+            lang: (cb.getAttribute('data-lang') || '').toLowerCase(),
             multi: cb.getAttribute('data-multi'), // "true" or "false"
-            skill: cb.getAttribute('data-skill').toLowerCase(),
-            role: cb.getAttribute('data-role').toLowerCase(),
+            skill: (cb.getAttribute('data-skill') || '').toLowerCase(),
+            role: (cb.getAttribute('data-role') || '').toLowerCase(),
           });
         }
       }
     });
 
-    const studentBadges = document.querySelectorAll('.student-rule-badge');
-    studentBadges.forEach(badge => {
-      const studentId = badge.getAttribute('data-student-id');
-      const max = parseInt(badge.getAttribute('data-max'), 10);
-
-      const bMode = badge.getAttribute('data-mode').toLowerCase();
-      const bType = badge.getAttribute('data-type').toLowerCase();
-      const bLang = badge.getAttribute('data-lang').toLowerCase();
-      const bMulti = badge.getAttribute('data-multi'); // "true", "false", or "none"
-      const bSkill = badge.getAttribute('data-skill').toLowerCase();
-      const bRole = badge.getAttribute('data-role').toLowerCase();
-
-      const assignments = studentAssignments[studentId] || [];
-      let matchCount = 0;
-
-      assignments.forEach(p => {
-        let matches = true;
-
-        let pType = p.type;
-        let rType = bType;
-        if (pType === 'single' || pType === 'individual') pType = 'single';
-        if (rType === 'single' || rType === 'individual') rType = 'single';
-
-        if (bMode && p.mode !== bMode) matches = false;
-        if (bType && pType !== rType) matches = false;
-        if (bLang && p.lang !== bLang) matches = false;
-        if (bMulti !== 'none' && p.multi !== bMulti) matches = false;
-        if (bSkill && p.skill !== bSkill) matches = false;
-        if (bRole && p.role !== bRole) matches = false;
-
-        if (matches) {
-          matchCount++;
-        }
-      });
-
-      // Update badge UI
-      const countSpan = badge.querySelector('.rule-current');
-      if (countSpan) {
-        countSpan.textContent = matchCount;
-      }
-
-      if (matchCount > max) {
-        badge.style.color = '#ef4444'; // Red
-        badge.style.background = 'rgba(239, 68, 68, 0.15)';
-        badge.style.border = '1px solid rgba(239, 68, 68, 0.4)';
-        badge.classList.add('limit-exceeded');
-      } else {
-        const normalColor = badge.getAttribute('data-normal-color') || 'var(--text-muted)';
-        const normalBg = badge.getAttribute('data-normal-bg') || 'rgba(255,255,255,0.04)';
-        const normalBorder = badge.getAttribute('data-normal-border') || 'var(--glass-border)';
-
-        badge.style.color = normalColor;
-        badge.style.background = normalBg;
-        badge.style.border = `1px solid ${normalBorder}`;
-        badge.classList.remove('limit-exceeded');
-      }
-    });
-
+    let violations = [];
+    
     // Update student assignment summaries dynamically
     const allStudents = document.querySelectorAll('.student-assignment-summary');
     allStudents.forEach(summary => {
@@ -671,123 +637,435 @@
             nonStageGrp++;
           }
         }
-      });
 
-      // Look up if there is a general category total programs limit rule and other specific block limits
+        if (p.multi === 'true') {
+          // multilingual tracking removed
+        }
+      });
+      
+      // Evaluate Rules
       let totalLimit = null;
       let stageIndLimit = null;
       let stageGrpLimit = null;
       let nonStageIndLimit = null;
       let nonStageGrpLimit = null;
       
-      const studentBadges = document.querySelectorAll(`.student-rule-badge[data-student-id="${studentId}"]`);
-      studentBadges.forEach(badge => {
-        const bMode = (badge.getAttribute('data-mode') || '').toLowerCase();
-        const bType = (badge.getAttribute('data-type') || '').toLowerCase();
-        const bLang = (badge.getAttribute('data-lang') || '').toLowerCase();
-        const bMulti = badge.getAttribute('data-multi');
-        const bSkill = (badge.getAttribute('data-skill') || '').toLowerCase();
-        const bRole = (badge.getAttribute('data-role') || '').toLowerCase();
-        
-        // General limit
-        if (!bMode && !bType && !bLang && (bMulti === 'none' || !bMulti) && !bSkill && !bRole) {
-          totalLimit = parseInt(badge.getAttribute('data-max'), 10);
+      const studentNameNode = summary.closest('tr').querySelector('.student-name span');
+      const studentName = studentNameNode ? studentNameNode.textContent.trim() : 'Unknown';
+      
+      let hasViolation = false;
+      
+      const studentRules = document.querySelectorAll(`.student-rule-data[data-student-id="${studentId}"]`);
+      studentRules.forEach(rule => {
+        const rName = rule.getAttribute('data-rule-name') || 'Rule';
+        const rScope = rule.getAttribute('data-scope') || 'Student';
+        const rMaxRaw = rule.getAttribute('data-max');
+        const rMax = parseInt(rMaxRaw, 10);
+        if (isNaN(rMax)) return;
+
+        const pidsStr = rule.getAttribute('data-program-ids') || '';
+        const pids = pidsStr.split(',').map(s => s.trim()).filter(Boolean);
+
+        let matchCount = 0;
+        if (pids.length > 0) {
+          assignments.forEach(p => {
+            if (pids.includes(String(p.programId))) {
+              matchCount++;
+            }
+          });
+        } else {
+          matchCount = total;
+          totalLimit = rMax;
         }
-        
-        // Block-specific limits
-        const isBlockOnly = !bLang && (bMulti === 'none' || !bMulti) && !bSkill && !bRole;
-        if (isBlockOnly) {
-          const limitVal = parseInt(badge.getAttribute('data-max'), 10);
-          const isInd = (bType === 'individual' || bType === 'single');
-          if (bMode === 'stage') {
-            if (isInd) {
-              stageIndLimit = limitVal;
-            } else if (bType === 'group') {
-              stageGrpLimit = limitVal;
-            }
-          } else if (bMode === 'non stage' || bMode === 'off-stage') {
-            if (isInd) {
-              nonStageIndLimit = limitVal;
-            } else if (bType === 'group') {
-              nonStageGrpLimit = limitVal;
-            }
-          }
+
+        if (matchCount > rMax && rScope === 'Student') {
+          hasViolation = true;
+          violations.push(`${studentName} exceeded limit for rule '${rName}' (Max ${rMax}, Current ${matchCount})`);
         }
       });
       
+      const applyLimitUI = (span, count, limit) => {
+        if (!span) return;
+        span.textContent = count;
+        if (limit !== null && !isNaN(limit) && count > limit) {
+          span.style.color = '#ef4444';
+          span.style.fontWeight = 'bold';
+        } else {
+          span.style.color = '';
+          span.style.fontWeight = 'normal';
+        }
+      };
+
       const totalSpan = summary.querySelector('.sum-total');
-      if (totalLimit !== null) {
-        totalSpan.textContent = `${total}/${totalLimit}`;
-        if (total > totalLimit) {
+      if (totalSpan) {
+        totalSpan.textContent = total;
+        if (totalLimit !== null && !isNaN(totalLimit) && total > totalLimit) {
           totalSpan.style.color = '#ef4444';
           totalSpan.style.fontWeight = 'bold';
         } else {
           totalSpan.style.color = '#60a5fa';
           totalSpan.style.fontWeight = 'normal';
         }
-      } else {
-        totalSpan.textContent = total;
-        totalSpan.style.color = '#60a5fa';
-        totalSpan.style.fontWeight = 'normal';
       }
       
-      const updateBlockSpan = (selector, count, limit) => {
-        const span = summary.querySelector(selector);
-        if (limit !== null) {
-          span.textContent = `${count}/${limit}`;
-          if (count > limit) {
-            span.style.color = '#ef4444';
-            span.style.fontWeight = 'bold';
-          } else {
-            span.style.color = '';
-            span.style.fontWeight = 'normal';
-          }
-        } else {
-          span.textContent = count;
-          span.style.color = '';
-          span.style.fontWeight = 'normal';
-        }
-      };
+      applyLimitUI(summary.querySelector('.sum-stage-ind'), stageInd, stageIndLimit);
+      applyLimitUI(summary.querySelector('.sum-stage-grp'), stageGrp, stageGrpLimit);
+      applyLimitUI(summary.querySelector('.sum-nonstage-ind'), nonStageInd, nonStageIndLimit);
+      applyLimitUI(summary.querySelector('.sum-nonstage-grp'), nonStageGrp, nonStageGrpLimit);
+
+      const langsContainer = summary.querySelector('.sum-langs');
+      if (langsContainer) {
+        langsContainer.innerHTML = '';
+      }
       
-      updateBlockSpan('.sum-stage-ind', stageInd, stageIndLimit);
-      updateBlockSpan('.sum-stage-grp', stageGrp, stageGrpLimit);
-      updateBlockSpan('.sum-nonstage-ind', nonStageInd, nonStageIndLimit);
-      updateBlockSpan('.sum-nonstage-grp', nonStageGrp, nonStageGrpLimit);
+      if (hasViolation) {
+        summary.style.border = '1px solid #ef4444';
+        summary.style.background = 'var(--danger-glow)';
+        summary.style.boxShadow = '0 0 10px var(--danger)';
+      } else {
+        summary.style.border = '1px solid var(--glass-border)';
+        summary.style.background = 'rgba(0,0,0,0.15)';
+        summary.style.boxShadow = 'none';
+      }
     });
 
-    // Check if any limit is exceeded to disable the save buttons
-    const anyExceeded = document.querySelectorAll('.limit-exceeded').length > 0;
-    const saveButtons = document.querySelectorAll('button[type="submit"]');
-    saveButtons.forEach(btn => {
-      if (anyExceeded) {
-        btn.disabled = true;
-        btn.style.opacity = '0.5';
-        btn.style.cursor = 'not-allowed';
-        btn.title = 'Some constraints or limits are exceeded!';
-      } else {
-        btn.disabled = false;
-        btn.style.opacity = '1';
-        btn.style.cursor = 'pointer';
-        btn.title = '';
+    // Compute group violations
+    // Check program limits including groups
+    const seenProgramIds = new Set();
+    badges.forEach(badge => {
+      const programId = badge.getAttribute('data-program-id');
+      if (seenProgramIds.has(programId)) return;
+      seenProgramIds.add(programId);
+      
+      const limitAttr = badge.getAttribute('data-limit');
+      const limit = limitAttr ? parseInt(limitAttr, 10) : null;
+      if(!limit) return;
+      
+      const thOrTd = badge.closest('th, td');
+      let pName = 'Program';
+      if (thOrTd) {
+          const nameSpan = thOrTd.querySelector('.axis-header-text') || thOrTd.querySelector('span');
+          if (nameSpan) pName = nameSpan.textContent.trim();
+      }
+      
+      const pType = badge.getAttribute('data-type');
+      const groupCount = parseInt(badge.getAttribute('data-group-count') || 1, 10) || 1;
+      
+      let allowedTotal = limit;
+      if(pType && pType.toLowerCase() === 'group') {
+          allowedTotal = limit * groupCount;
+      }
+      
+      const allInputs = document.querySelectorAll(`.group-input[data-program-id="${programId}"]`);
+      let uniqueStudentIds = new Set();
+      let groupCounts = {};
+      allInputs.forEach(cb => {
+        const parts = cb.name.split('_');
+        if (parts.length >= 3) {
+          let val = 0;
+          if (cb.type === 'checkbox' && cb.checked) {
+              val = 1;
+          } else if (cb.type === 'hidden') {
+              val = parseInt(cb.value || 0, 10);
+          }
+          if (val > 0) {
+              // we only want to count one assignment per student for the same program to avoid double count from transposed table
+              let s_id = parts[1];
+              if(!uniqueStudentIds.has(s_id)) {
+                  uniqueStudentIds.add(s_id);
+                  groupCounts[val] = (groupCounts[val] || 0) + 1;
+              }
+          }
+        }
+      });
+      const currentCount = uniqueStudentIds.size;
+      
+      if(currentCount > allowedTotal) {
+          violations.push(`${pName} exceeded total limit (Max ${allowedTotal}, Current ${currentCount})`);
+      }
+      
+      if(pType && pType.toLowerCase() === 'group') {
+          for(let g in groupCounts) {
+              if(groupCounts[g] > limit) {
+                  violations.push(`${pName} Group ${g} exceeded limit (Max ${limit}, Current ${groupCounts[g]})`);
+              }
+          }
       }
     });
+    
+
+    
+    // Render Violations
+    let panel = document.getElementById('violations-panel');
+    if(!panel) {
+        panel = document.createElement('div');
+        panel.id = 'violations-panel';
+        panel.style.position = 'fixed';
+        panel.style.top = '100px';
+        panel.style.right = '20px';
+        panel.style.width = '320px';
+        panel.style.background = 'var(--sidebar-bg)';
+        panel.style.backdropFilter = 'blur(10px)';
+        panel.style.border = '1px solid #ef4444';
+        panel.style.borderRadius = '12px';
+        panel.style.padding = '15px';
+        panel.style.zIndex = '9999';
+        panel.style.boxShadow = '0 10px 25px rgba(0,0,0,0.5)';
+        document.body.appendChild(panel);
+    }
+    
+    if(violations.length === 0) {
+        panel.style.display = 'none';
+        
+        // enable save buttons normally
+        document.querySelectorAll('button[type="submit"]').forEach(btn => {
+            btn.style.boxShadow = '';
+            btn.style.cursor = '';
+            btn.disabled = false;
+        });
+    } else {
+        panel.style.display = 'block';
+        panel.innerHTML = `
+            <h3 style="color: #ef4444; font-size: 1rem; margin-top: 0; margin-bottom: 10px; font-family: var(--font-display);">⚠️ Rule Violations (${violations.length})</h3>
+            <ul style="color: #fca5a5; font-size: 0.8rem; padding-left: 15px; margin: 0; max-height: 250px; overflow-y: auto;">
+                ${violations.map(v => `<li style="margin-bottom: 5px;">${v}</li>`).join('')}
+            </ul>
+            <p style="color: var(--text-muted); font-size: 0.7rem; margin-top: 10px; margin-bottom: 0;">You can save, but these should be fixed later.</p>
+        `;
+        
+        // highlight save buttons to indicate warning
+        document.querySelectorAll('button[type="submit"]').forEach(btn => {
+            btn.style.boxShadow = '0 0 15px var(--danger)';
+            btn.style.cursor = 'not-allowed';
+            btn.disabled = true;
+        });
+    }
   }
 
   // Run on page load
   document.addEventListener('DOMContentLoaded', updateProgramLimits);
 
-  // Dynamic sync between checkboxes of normal and transposed tables
+  // Helper to display rule violations inside the existing #violations-panel
+  function showViolationInPanel(errorMessage) {
+      let panel = document.getElementById('violations-panel');
+      if (!panel) {
+          panel = document.createElement('div');
+          panel.id = 'violations-panel';
+          panel.style.position = 'fixed';
+          panel.style.top = '100px';
+          panel.style.right = '20px';
+          panel.style.width = '320px';
+          panel.style.background = 'var(--sidebar-bg)';
+          panel.style.backdropFilter = 'blur(10px)';
+          panel.style.border = '1px solid #ef4444';
+          panel.style.borderRadius = '12px';
+          panel.style.padding = '15px';
+          panel.style.zIndex = '9999';
+          panel.style.boxShadow = '0 10px 25px rgba(0,0,0,0.5)';
+          document.body.appendChild(panel);
+      }
+      panel.style.display = 'block';
+      panel.innerHTML = `
+          <h3 style="color: #ef4444; font-size: 1rem; margin-top: 0; margin-bottom: 10px; font-family: var(--font-display);">⚠️ Rule Violation</h3>
+          <ul style="color: #fca5a5; font-size: 0.85rem; padding-left: 15px; margin: 0; max-height: 250px; overflow-y: auto;">
+              <li style="margin-bottom: 5px;">${errorMessage}</li>
+          </ul>
+          <p style="color: var(--text-muted); font-size: 0.72rem; margin-top: 10px; margin-bottom: 0;">Assignment was rejected and reverted.</p>
+      `;
+
+      // Shake animation to draw attention
+      panel.style.transition = 'transform 0.1s ease';
+      panel.style.transform = 'translateX(-8px)';
+      setTimeout(() => {
+          panel.style.transform = 'translateX(8px)';
+          setTimeout(() => {
+              panel.style.transform = 'translateX(0)';
+          }, 100);
+      }, 100);
+  }
+
+  // Multi-Group Selector Logic with Live AJAX & Revert
+  const groupColors = ['var(--card-bg)', '#ef4444', '#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#14b8a6'];
+  
+  function updateGroupBadge(selector) {
+      let current = parseInt(selector.getAttribute('data-current') || 0);
+      let badge = selector.querySelector('.group-badge');
+      if(current === 0) {
+          badge.style.background = 'var(--card-bg)';
+          badge.style.borderColor = 'var(--glass-border)';
+          badge.textContent = '';
+      } else {
+          badge.style.background = groupColors[current % groupColors.length];
+          badge.style.borderColor = groupColors[current % groupColors.length];
+          badge.textContent = current;
+          badge.style.color = '#fff';
+      }
+  }
+
+  document.querySelectorAll('.multi-group-selector').forEach(selector => {
+      // Initialize
+      updateGroupBadge(selector);
+      
+      selector.addEventListener('click', function(e) {
+          e.preventDefault();
+          if(this.getAttribute('data-disabled') === 'true') return;
+          
+          const studentId = this.getAttribute('data-student-id');
+          const programId = this.getAttribute('data-program-id');
+          const selectedHouse = "{{ selected_house|default:''|escapejs }}";
+          
+          let previousCurrent = parseInt(this.getAttribute('data-current') || 0);
+          let max = parseInt(this.getAttribute('data-group-count') || 1);
+          
+          let nextCurrent = previousCurrent + 1;
+          if (nextCurrent > max) nextCurrent = 0; // wrap around
+          
+          // Optimistically update UI
+          this.setAttribute('data-current', nextCurrent);
+          this.querySelector('.group-input').value = nextCurrent;
+          
+          // Sync transposed inputs
+          const inputName = this.querySelector('.group-input').name;
+          const matchingInputs = document.querySelectorAll(`input[name="${inputName}"]`);
+          matchingInputs.forEach(inp => {
+              inp.value = nextCurrent;
+              let otherSelector = inp.closest('.multi-group-selector');
+              if(otherSelector) {
+                  otherSelector.setAttribute('data-current', nextCurrent);
+                  updateGroupBadge(otherSelector);
+              }
+          });
+          
+          updateGroupBadge(this);
+          updateProgramLimits();
+
+          // Send Live AJAX Request
+          const action = nextCurrent > 0 ? 'assign' : 'unassign';
+          const formData = new FormData();
+          formData.append('student_id', studentId);
+          formData.append('program_id', programId);
+          formData.append('action', action);
+          formData.append('group_index', nextCurrent);
+          formData.append('house', selectedHouse);
+
+          fetch("{% url 'assign_student_program_ajax' %}", {
+              method: "POST",
+              headers: {
+                  "X-CSRFToken": "{{ csrf_token }}",
+              },
+              body: formData
+          })
+          .then(async res => {
+              const data = await res.json();
+              if (!res.ok || data.status === 'error') {
+                  // Revert multi-group selector back to previousCurrent
+                  matchingInputs.forEach(inp => {
+                      inp.value = previousCurrent;
+                      let otherSelector = inp.closest('.multi-group-selector');
+                      if(otherSelector) {
+                          otherSelector.setAttribute('data-current', previousCurrent);
+                          updateGroupBadge(otherSelector);
+                      }
+                  });
+                  this.setAttribute('data-current', previousCurrent);
+                  updateGroupBadge(this);
+                  updateProgramLimits();
+                  showViolationInPanel(data.message || 'Assignment violates participation rules.');
+              } else {
+                  updateProgramLimits();
+              }
+          })
+          .catch(err => {
+              // Revert on network error
+              matchingInputs.forEach(inp => {
+                  inp.value = previousCurrent;
+                  let otherSelector = inp.closest('.multi-group-selector');
+                  if(otherSelector) {
+                      otherSelector.setAttribute('data-current', previousCurrent);
+                      updateGroupBadge(otherSelector);
+                  }
+              });
+              this.setAttribute('data-current', previousCurrent);
+              updateGroupBadge(this);
+              updateProgramLimits();
+              showViolationInPanel('Network error: Assignment could not be processed.');
+          });
+      });
+  });
+
+  // Dynamic sync and Live AJAX validation on Single/Checkbox inputs
   document.addEventListener('change', function (e) {
     if (e.target.type === 'checkbox' && e.target.name.startsWith('assign_')) {
-      const checked = e.target.checked;
+      const isChecked = e.target.checked;
+      const studentId = e.target.getAttribute('data-student-id');
+      const programId = e.target.getAttribute('data-program-id');
+      const selectedHouse = "{{ selected_house|default:''|escapejs }}";
+
       const checkboxes = document.querySelectorAll(`input[name="${e.target.name}"]`);
       checkboxes.forEach(cb => {
-        cb.checked = checked;
+        cb.checked = isChecked;
       });
       // Recalculate limits
       updateProgramLimits();
+
+      // Send Live AJAX Request
+      const action = isChecked ? 'assign' : 'unassign';
+      const formData = new FormData();
+      formData.append('student_id', studentId);
+      formData.append('program_id', programId);
+      formData.append('action', action);
+      formData.append('group_index', isChecked ? 1 : 0);
+      formData.append('house', selectedHouse);
+
+      fetch("{% url 'assign_student_program_ajax' %}", {
+          method: "POST",
+          headers: {
+              "X-CSRFToken": "{{ csrf_token }}",
+          },
+          body: formData
+      })
+      .then(async res => {
+          const data = await res.json();
+          if (!res.ok || data.status === 'error') {
+              // Rule violation: Revert checkbox UI immediately
+              const revertChecked = !isChecked;
+              checkboxes.forEach(cb => {
+                  cb.checked = revertChecked;
+              });
+              updateProgramLimits();
+              showViolationInPanel(data.message || 'Assignment violates participation rules.');
+          } else {
+              updateProgramLimits();
+          }
+      })
+      .catch(err => {
+          // Revert on network error
+          const revertChecked = !isChecked;
+          checkboxes.forEach(cb => {
+              cb.checked = revertChecked;
+          });
+          updateProgramLimits();
+          showViolationInPanel('Network error: Assignment could not be saved.');
+      });
     }
   });
+
+
+
+  function toggleSubmitButtons(hasViolation) {
+    document.querySelectorAll('button[type="submit"]').forEach(btn => {
+        if (hasViolation) {
+            btn.style.boxShadow = '0 0 15px var(--danger)';
+            btn.style.cursor = 'not-allowed'; // Adds visual indicator for disabled state
+            btn.disabled = true;
+        } else {
+            btn.style.boxShadow = 'none';
+            btn.style.cursor = 'pointer';
+            btn.disabled = false; // Re-enables the button when rules pass
+        }
+    });
+}
+
 
   // Toggle layout between normal and transposed representation
   function toggleTranspose(btn) {

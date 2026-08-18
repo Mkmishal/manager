@@ -1,0 +1,117 @@
+{% extends 'live_quiz/base_quiz.html' %}
+
+{% block content %}
+<div class="control_panel">
+
+    <!-- Header Row -->
+    <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--glass-border); padding-bottom: 15px; margin-bottom: 24px;">
+        <h1 style="margin: 0;">My Quizzes</h1>
+        <div style="display: flex; gap: 12px; align-items: center;">
+            <a href="{% url 'live_quiz:import_quiz' %}" style="text-decoration: none;">
+                <button class="secondary" style="width: auto;">📁 Import CSV</button>
+            </a>
+            <a href="{% url 'live_quiz:quiz_create' %}" style="text-decoration: none;">
+                <button style="width: auto;">✨ New Quiz</button>
+            </a>
+        </div>
+    </div>
+
+    <!-- Quiz Cards Grid -->
+    <div class="card-grid">
+        {% for quiz in quizzes %}
+        <div class="card quiz-card" id="quiz-card-{{ quiz.id }}">
+
+            <!-- Accent bar + header -->
+            <div class="card-header" style="position: relative; overflow: hidden;">
+                <div style="position: absolute; top: 0; left: 0; width: 100%; height: 3px; background: linear-gradient(90deg, var(--accent-primary) 0%, var(--accent-secondary) 100%);"></div>
+                <div style="display: flex; flex-direction: column; gap: 4px; padding-top: 6px; flex: 1;">
+                    <h3 style="margin: 0; font-size: 1.05rem; line-height: 1.3;">{{ quiz.title }}</h3>
+                    {% if quiz.description %}
+                    <p style="margin: 0; font-size: 0.78rem; color: var(--text-muted); line-height: 1.4; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;">{{ quiz.description }}</p>
+                    {% endif %}
+                </div>
+                {% if quiz.has_rounds %}
+                <span class="badge info" style="flex-shrink: 0;">🔄 Round-Based</span>
+                {% endif %}
+                {% if quiz.has_manual_grading %}
+                <span class="badge warning" style="flex-shrink: 0;">✍️ Manual Grading</span>
+                {% endif %}
+            </div>
+
+            <!-- Meta info -->
+            <div class="card-body" style="gap: 10px;">
+                <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+                    <span class="badge success">{{ quiz.questions.count }} Q{% if quiz.questions.count != 1 %}s{% endif %}</span>
+                    {% if quiz.has_rounds %}
+                    <span class="badge info">{{ quiz.rounds.count }} Round{{ quiz.rounds.count|pluralize }}</span>
+                    {% endif %}
+                    <span style="font-size: 0.75rem; color: var(--text-muted); margin-left: auto;">{{ quiz.created_at|date:"M d, Y" }}</span>
+                </div>
+
+                <!-- Sessions stat -->
+                {% with session_count=quiz.sessions.count %}
+                {% if session_count > 0 %}
+                <div style="font-size: 0.78rem; color: var(--text-muted); display: flex; align-items: center; gap: 6px;">
+                    <span>📊</span>
+                    <span>Run {{ session_count }} time{{ session_count|pluralize }}</span>
+                </div>
+                {% endif %}
+                {% endwith %}
+            </div>
+
+            <!-- Actions -->
+            <div class="card-footer" style="flex-wrap: wrap; gap: 8px; justify-content: space-between;">
+                <!-- Left actions -->
+                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                    <a href="{% url 'live_quiz:quiz_builder' quiz.id %}" style="text-decoration: none;">
+                        <button class="secondary" style="width: auto; padding: 7px 14px; font-size: 0.8rem;">🔨 Builder Workspace</button>
+                    </a>
+                    <a href="{% url 'live_quiz:quiz_delete' quiz.id %}" style="text-decoration: none;">
+                        <button class="danger" style="width: auto; padding: 7px 14px; font-size: 0.8rem;">🗑</button>
+                    </a>
+                </div>
+                <!-- Host Live CTA -->
+                <a href="{% url 'live_quiz:start_session' quiz.id %}" style="text-decoration: none;">
+                    <button type="button" class="btn-action host-btn" id="host-btn-{{ quiz.id }}" style="width: auto; padding: 9px 20px; font-size: 0.85rem; gap: 6px;">
+                        ▶️ Host Live
+                    </button>
+                </a>
+            </div>
+        </div>
+        {% empty %}
+        <!-- Empty State -->
+        <div style="grid-column: 1 / -1; text-align: center; padding: 70px 20px; background: var(--glass-bg); border: 1px dashed var(--glass-border); border-radius: 20px;">
+            <div style="font-size: 3rem; margin-bottom: 16px;">🎯</div>
+            <h3 style="color: var(--text-muted); margin-bottom: 8px; font-size: 1.2rem;">No quizzes yet</h3>
+            <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 24px;">Create your first quiz to get started. You can also import from a CSV file.</p>
+            <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
+                <a href="{% url 'live_quiz:quiz_create' %}" style="text-decoration: none;">
+                    <button style="width: auto; padding: 12px 28px;">✨ Create Your First Quiz</button>
+                </a>
+                <a href="{% url 'live_quiz:import_quiz' %}" style="text-decoration: none;">
+                    <button class="secondary" style="width: auto; padding: 12px 28px;">📁 Import from CSV</button>
+                </a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+</div>
+
+<style>
+.quiz-card {
+    transition: var(--transition-normal);
+}
+.quiz-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-lg), 0 0 30px var(--accent-primary-glow);
+}
+.host-btn {
+    transition: var(--transition-normal) !important;
+}
+.host-btn:hover {
+    box-shadow: 0 6px 24px var(--accent-secondary-glow) !important;
+    transform: translateY(-2px) scale(1.03) !important;
+}
+</style>
+{% endblock %}

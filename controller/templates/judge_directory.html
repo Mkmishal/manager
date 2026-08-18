@@ -1,0 +1,498 @@
+{% extends 'controller/base_controller.html' %}
+{% load static %}
+
+{% block content %}
+<style>
+  /* Priority Matrix Table Styles */
+  .matrix-table-container {
+    overflow-x: auto;
+    overflow-y: auto;
+    max-height: 72vh;
+    max-width: 100%;
+    border-radius: 14px;
+    border: 1px solid var(--glass-border);
+    background: rgba(20, 12, 38, 0.45);
+    margin-top: 15px;
+    box-shadow: var(--shadow-md);
+  }
+
+  .matrix-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: center;
+    font-size: 0.88rem;
+  }
+
+  .matrix-table th,
+  .matrix-table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--glass-border);
+    border-right: 1px solid var(--glass-border);
+  }
+
+  .matrix-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background-color: #150a28;
+    font-family: var(--font-display);
+    font-weight: 700;
+    color: var(--text-light);
+    white-space: nowrap;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+  }
+
+  .matrix-table th.sticky-col,
+  .matrix-table td.sticky-col {
+    position: sticky;
+    left: 0;
+    z-index: 11;
+    background-color: #170d2c;
+    border-right: 2px solid var(--glass-border);
+    text-align: left;
+    min-width: 220px;
+  }
+
+  .matrix-table thead th.sticky-col {
+    z-index: 12;
+    background-color: #130724;
+  }
+
+  .matrix-table tr:hover td {
+    background-color: rgba(255, 255, 255, 0.03);
+  }
+
+  .matrix-input {
+    width: 65px;
+    text-align: center;
+    padding: 6px 8px;
+    border-radius: 8px;
+    border: 1px solid var(--glass-border);
+    background: var(--input-bg);
+    color: var(--text-main);
+    font-weight: 700;
+    font-size: 0.92rem;
+    font-family: var(--font-display);
+    transition: all 0.25s ease;
+    box-sizing: border-box;
+  }
+
+  .matrix-input:focus {
+    outline: none;
+    border-color: var(--accent-primary-hover);
+    box-shadow: 0 0 10px var(--accent-primary-glow);
+    background: rgba(0, 0, 0, 0.4);
+  }
+
+  /* Auto-save flash animations */
+  .save-success {
+    background-color: rgba(16, 185, 129, 0.25) !important;
+    border-color: #10b981 !important;
+    box-shadow: 0 0 12px rgba(16, 185, 129, 0.6) !important;
+  }
+
+  .save-error {
+    background-color: rgba(239, 68, 68, 0.25) !important;
+    border-color: #ef4444 !important;
+    box-shadow: 0 0 12px rgba(239, 68, 68, 0.6) !important;
+  }
+
+  .option-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    color: var(--text-main);
+  }
+
+  .option-pill .btn-delete-opt {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 1rem;
+    padding: 0;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    transition: color 0.15s;
+  }
+
+  .option-pill .btn-delete-opt:hover {
+    color: #ef4444;
+  }
+</style>
+
+<div class="control_panel">
+  <!-- Page Header -->
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px; flex-wrap: wrap; gap: 15px; border-bottom: 1px solid var(--glass-border); padding-bottom: 18px;">
+    <div>
+      <h1 style="margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 2.2rem; background: linear-gradient(135deg, var(--text-main) 0%, var(--accent-primary-hover) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Judge Priority Matrix</h1>
+      <p style="color: var(--text-muted); margin: 4px 0 0 0; font-size: 0.88rem;">Configure judge capacity limits and language/genre domain priority scores in real time.</p>
+    </div>
+
+    <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+      {% if fest %}
+        <span style="background: var(--input-bg); padding: 8px 16px; border-radius: 20px; font-weight: 600; border: 1px solid var(--glass-border); font-size: 0.88rem;">Fest: {{ fest.name }}</span>
+      {% endif %}
+
+      <!-- CSV Export Button -->
+      <a href="{% url 'export_judge_matrix_csv' %}" style="text-decoration: none;">
+        <button type="button" class="btn-action" style="padding: 9px 16px; font-size: 0.88rem; border-radius: 8px; display: inline-flex; align-items: center; gap: 6px; height: auto;">
+          📥 Export CSV
+        </button>
+      </a>
+
+      <!-- CSV Import Button -->
+      <button type="button" class="btn-action" onclick="openImportWizard('judges')" style="padding: 9px 16px; font-size: 0.88rem; border-radius: 8px; display: inline-flex; align-items: center; gap: 6px; height: auto; background: rgba(99, 102, 241, 0.15); border: 1px solid rgba(99, 102, 241, 0.4); color: var(--accent-primary-hover);">
+        📤 Import CSV/Excel
+      </button>
+
+      <a href="{% url 'print_all_sheets' %}" target="_blank" style="text-decoration: none;">
+        <button type="button" class="btn-action" style="padding: 9px 16px; font-size: 0.88rem; border-radius: 8px; display: inline-flex; align-items: center; gap: 6px; height: auto; background: rgba(255,255,255,0.06); border: 1px solid var(--glass-border); color: var(--text-main);">
+          🖨️ Print Judging Sheets
+        </button>
+      </a>
+
+      <a href="{% url 'judging' %}" style="text-decoration: none;">
+        <button type="button" class="btn-action" style="padding: 9px 18px; font-size: 0.88rem; border-radius: 8px; display: inline-flex; align-items: center; gap: 6px; height: auto;">
+          ⚖️ Assign Judges ↗
+        </button>
+      </a>
+    </div>
+  </div>
+
+  <!-- Top Section: Configure Priority Options -->
+  <div class="card" style="padding: 20px; border-radius: 14px; margin-bottom: 22px; height: auto; flex-direction: column; background: var(--glass-bg); border: 1px solid var(--glass-border);">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 15px;">
+      <div>
+        <h3 style="margin: 0; font-size: 1.15rem; font-family: var(--font-display); color: var(--text-main); display: flex; align-items: center; gap: 8px;">
+          <span>⚙️</span> Configure Priority Options
+        </h3>
+        <p style="color: var(--text-muted); font-size: 0.82rem; margin: 3px 0 0 0;">Add or remove language and domain/genre columns from the priority matrix.</p>
+      </div>
+
+      <!-- Add Option Form -->
+      <form method="POST" action="{% url 'add_priority_option' %}" style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 0;">
+        {% csrf_token %}
+        <input type="text" name="name" placeholder="e.g. English, Dance, Duff..." required
+               style="background: var(--input-bg); color: var(--text-main); border: 1px solid var(--glass-border); padding: 8px 14px; border-radius: 8px; font-size: 0.88rem; width: 200px; outline: none;">
+        
+        <select name="option_type" style="background: var(--input-bg); color: var(--text-main); border: 1px solid var(--glass-border); padding: 8px 12px; border-radius: 8px; font-size: 0.88rem; outline: none;">
+          <option value="Language">🗣️ Language</option>
+          <option value="Genre">🎭 Genre</option>
+          <option value="General">🏷️ General</option>
+        </select>
+
+        <button type="submit" class="btn-submit" style="padding: 8px 16px; font-size: 0.88rem; border-radius: 8px; white-space: nowrap; height: auto;">
+          ➕ Add Option
+        </button>
+      </form>
+    </div>
+
+    <!-- Active Options Pill Badges -->
+    <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center; border-top: 1px solid var(--glass-border); padding-top: 14px;">
+      <span style="font-size: 0.78rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-right: 4px;">Active Columns ({{ priority_options|length }}):</span>
+      {% for opt in priority_options %}
+      <div class="option-pill" style="{% if opt.option_type == 'Language' %}border-color: rgba(99, 102, 241, 0.4); background: rgba(99, 102, 241, 0.1);{% elif opt.option_type == 'Genre' %}border-color: rgba(236, 72, 153, 0.4); background: rgba(236, 72, 153, 0.1);{% endif %}">
+        <span>{% if opt.option_type == 'Language' %}🗣️{% elif opt.option_type == 'Genre' %}🎭{% else %}🏷️{% endif %}</span>
+        <span>{{ opt.name }}</span>
+        <form method="POST" action="{% url 'delete_priority_option' opt.id %}" style="display: inline; margin: 0;" onsubmit="return confirm('Remove column {{ opt.name }} from the Priority Matrix?');">
+          {% csrf_token %}
+          <button type="submit" class="btn-delete-opt" title="Delete {{ opt.name }}">&times;</button>
+        </form>
+      </div>
+      {% empty %}
+      <span style="color: var(--text-muted); font-size: 0.85rem; font-style: italic;">No priority options created yet. Add one above to create matrix columns!</span>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Search and Metrics Bar -->
+  <div style="display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 16px; flex-wrap: wrap;">
+    <div style="flex: 1; min-width: 260px;">
+      <input type="text" id="judgeSearch" onkeyup="filterJudges()" 
+             placeholder="🔍 Search judges by name or username..." 
+             style="background: var(--input-bg); color: var(--text-main); border: 1px solid var(--glass-border); padding: 10px 16px; border-radius: 10px; font-size: 0.9rem; width: 100%; box-sizing: border-box; outline: none;">
+    </div>
+    <div style="display: flex; gap: 10px; align-items: center;">
+      <span class="badge info" id="judgeCountBadge" style="font-size: 0.82rem; padding: 6px 12px; border-radius: 8px;">👨‍⚖️ Judges: {{ total_judges }}</span>
+      <span class="badge success" style="font-size: 0.82rem; padding: 6px 12px; border-radius: 8px;">⚡ Auto-Save Enabled</span>
+    </div>
+  </div>
+
+  <!-- The Matrix Table (Async Rendered with Universal Async Engine) -->
+  <div class="matrix-table-container">
+    <table class="matrix-table" id="priorityMatrixTable">
+      <thead>
+        <tr>
+          <th class="sticky-col">👨‍⚖️ Judge Name</th>
+          <th style="min-width: 110px; border-right: 2px solid var(--glass-border);" title="Maximum programs this judge can evaluate">
+            📊 Max Programs
+          </th>
+          {% for option in priority_options %}
+          <th style="min-width: 90px;" title="{{ option.name }} ({{ option.option_type }})">
+            <div>
+              <span style="display: block; font-size: 0.72rem; font-weight: normal; color: var(--text-muted); text-transform: uppercase;">
+                {% if option.option_type == 'Language' %}🗣️ Lang{% elif option.option_type == 'Genre' %}🎭 Genre{% else %}🏷️ General{% endif %}
+              </span>
+              <span style="font-weight: 700; color: var(--text-main);">{{ option.name }}</span>
+            </div>
+          </th>
+          {% empty %}
+          <th style="color: var(--text-muted); font-weight: normal; padding: 15px;">
+            Add options above to display priority rating columns
+          </th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody id="matrixTbody">
+        {% for i in "123456" %}
+        <tr class="skeleton-table-row">
+          <td class="sticky-col">
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <div class="skeleton-cell" style="width: 32px; height: 32px; border-radius: 50%;"></div>
+              <div class="skeleton-text-line" style="width: 120px; height: 16px;"></div>
+            </div>
+          </td>
+          <td style="border-right: 2px solid var(--glass-border);"><div class="skeleton-cell" style="width: 50px;"></div></td>
+          {% for option in priority_options %}
+          <td><div class="skeleton-cell" style="width: 45px;"></div></td>
+          {% empty %}
+          <td><div class="skeleton-cell" style="width: 45px;"></div></td>
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- CSV Import Modal -->
+<div id="importModal" style="display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.75); backdrop-filter: blur(8px); z-index: 9999; justify-content: center; align-items: center;">
+  <div class="card" style="width: 100%; max-width: 480px; margin: 20px; padding: 24px; border-radius: 14px; border: 1px solid var(--glass-border); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6); height: auto; flex-direction: column;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; border-bottom: 1px solid var(--glass-border); padding-bottom: 12px;">
+      <div>
+        <h3 style="margin: 0; font-size: 1.25rem; font-weight: 700; color: var(--text-main); font-family: var(--font-display);">📤 Import Priority Matrix CSV</h3>
+        <p style="margin: 3px 0 0 0; color: var(--text-muted); font-size: 0.82rem;">Upload a CSV file to bulk-update judge capacities and domain priority scores.</p>
+      </div>
+      <button type="button" onclick="closeImportModal()" style="background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 1.5rem; line-height: 1;">&times;</button>
+    </div>
+
+    <form method="POST" action="{% url 'import_judge_matrix_csv' %}" enctype="multipart/form-data" style="display: flex; flex-direction: column; gap: 16px; margin: 0;">
+      {% csrf_token %}
+      <div style="background: var(--input-bg); border: 2px dashed var(--glass-border); border-radius: 10px; padding: 20px; text-align: center;">
+        <input type="file" name="csv_file" accept=".csv" required style="font-size: 0.88rem; color: var(--text-main); cursor: pointer;">
+        <p style="color: var(--text-muted); font-size: 0.75rem; margin: 10px 0 0 0;">
+          💡 Tip: You can first <a href="{% url 'export_judge_matrix_csv' %}" style="color: var(--accent-primary-hover);">Export CSV</a> to get the exact matrix format.
+        </p>
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 10px; border-top: 1px solid var(--glass-border); padding-top: 14px;">
+        <button type="button" class="secondary" onclick="closeImportModal()" style="padding: 8px 16px; font-size: 0.85rem; border-radius: 8px;">Cancel</button>
+        <button type="submit" class="btn-submit" style="padding: 8px 20px; font-size: 0.85rem; border-radius: 8px;">Upload & Update Matrix</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- AJAX Auto-Save Script -->
+<script>
+  function openImportModal() {
+    const modal = document.getElementById('importModal');
+    if (modal) modal.style.display = 'flex';
+  }
+
+  function closeImportModal() {
+    const modal = document.getElementById('importModal');
+    if (modal) modal.style.display = 'none';
+  }
+
+  // Real-time Search Filter
+  function filterJudges() {
+    const filter = (document.getElementById('judgeSearch')?.value || '').toLowerCase().trim();
+    const rows = document.querySelectorAll('.judge-row');
+    rows.forEach(row => {
+      const name = row.getAttribute('data-name') || '';
+      if (name.includes(filter)) {
+        row.style.display = '';
+      } else {
+        row.style.display = 'none';
+      }
+    });
+  }
+
+  // Visual feedback helper
+  function flashInputFeedback(input, isSuccess) {
+    if (isSuccess) {
+      input.classList.add('save-success');
+      input.classList.remove('save-error');
+      setTimeout(() => input.classList.remove('save-success'), 1200);
+    } else {
+      input.classList.add('save-error');
+      input.classList.remove('save-success');
+      setTimeout(() => input.classList.remove('save-error'), 1500);
+    }
+  }
+
+  function escapeHtml(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
+  }
+
+  // Build Matrix Rows with DocumentFragment
+  function buildMatrixRows(data, fragment) {
+    const matrixRows = data.matrix_rows || [];
+    const options = data.options || [];
+    const colSpan = options.length + 2;
+
+    if (matrixRows.length === 0) {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td colspan="${colSpan}" style="padding: 40px; text-align: center; color: var(--text-muted);">No teacher accounts found in the system.</td>`;
+      fragment.appendChild(tr);
+      return;
+    }
+
+    matrixRows.forEach(row => {
+      const tr = document.createElement('tr');
+      tr.className = 'judge-row';
+      tr.dataset.name = `${(row.name || '').toLowerCase()} ${(row.username || '').toLowerCase()}`;
+
+      let cellsHtml = '';
+      row.cells.forEach(cell => {
+        cellsHtml += `
+          <td>
+            <input type="number" 
+                   class="matrix-input auto-save-priority" 
+                   data-judge-id="${row.judge_id}" 
+                   data-option-id="${cell.option_id}" 
+                   value="${cell.value}" 
+                   min="0" max="100" 
+                   title="${escapeHtml(row.name)} priority score">
+          </td>
+        `;
+      });
+      if (row.cells.length === 0) {
+        cellsHtml = `<td style="color: var(--text-muted); font-size: 0.8rem;">—</td>`;
+      }
+
+      tr.innerHTML = `
+        <td class="sticky-col">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <div style="width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 100%); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.85rem; color: #fff; flex-shrink: 0;">
+              ${escapeHtml(row.initial || 'J')}
+            </div>
+            <div style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+              <strong style="display: block; color: var(--text-main); font-size: 0.9rem;" title="${escapeHtml(row.name)}">
+                ${escapeHtml(row.name)}
+              </strong>
+              <span style="color: var(--text-muted); font-size: 0.75rem;">@${escapeHtml(row.username)}</span>
+            </div>
+          </div>
+        </td>
+        <td style="border-right: 2px solid var(--glass-border);">
+          <input type="number" 
+                 class="matrix-input auto-save-max" 
+                 data-judge-id="${row.judge_id}" 
+                 value="${row.max_programs}" 
+                 min="1" max="50" 
+                 title="Maximum programs for ${escapeHtml(row.name)}">
+        </td>
+        ${cellsHtml}
+      `;
+
+      fragment.appendChild(tr);
+    });
+  }
+
+  // Bind Auto-Save Event Handlers on dynamic matrix inputs
+  function bindAutoSaveHandlers() {
+    // Auto-Save: Max Programs Capacity
+    document.querySelectorAll('.auto-save-max').forEach(input => {
+      input.addEventListener('change', function () {
+        const judgeId = this.getAttribute('data-judge-id');
+        const maxPrograms = this.value;
+
+        const formData = new FormData();
+        formData.append('judge_id', judgeId);
+        formData.append('max_programs', maxPrograms);
+
+        fetch("{% url 'update_judge_max_programs' %}", {
+          method: "POST",
+          headers: {
+            "X-CSRFToken": "{{ csrf_token }}",
+          },
+          body: formData
+        })
+        .then(async res => {
+          const data = await res.json();
+          if (res.ok && data.status === 'success') {
+            flashInputFeedback(this, true);
+          } else {
+            flashInputFeedback(this, false);
+          }
+        })
+        .catch(err => {
+          flashInputFeedback(this, false);
+        });
+      });
+    });
+
+    // Auto-Save: Priority Option Score
+    document.querySelectorAll('.auto-save-priority').forEach(input => {
+      input.addEventListener('change', function () {
+        const judgeId = this.getAttribute('data-judge-id');
+        const optionId = this.getAttribute('data-option-id');
+        const priority = this.value;
+
+        const formData = new FormData();
+        formData.append('judge_id', judgeId);
+        formData.append('option_id', optionId);
+        formData.append('priority', priority);
+
+        fetch("{% url 'update_judge_priority' %}", {
+          method: "POST",
+          headers: {
+            "X-CSRFToken": "{{ csrf_token }}",
+          },
+          body: formData
+        })
+        .then(async res => {
+          const data = await res.json();
+          if (res.ok && data.status === 'success') {
+            flashInputFeedback(this, true);
+          } else {
+            flashInputFeedback(this, false);
+          }
+        })
+        .catch(err => {
+          flashInputFeedback(this, false);
+        });
+      });
+    });
+  }
+
+  // Load Judge Priority Matrix asynchronously using the Universal Async Engine
+  document.addEventListener('DOMContentLoaded', function () {
+    fetchAndRender("{% url 'api_get_judges_matrix' %}", "matrixTbody", buildMatrixRows)
+      .then(data => {
+        if (data) {
+          bindAutoSaveHandlers();
+          filterJudges();
+          const badge = document.getElementById('judgeCountBadge');
+          if (badge) badge.textContent = `👨‍⚖️ Judges: ${data.total_judges}`;
+        }
+      });
+  });
+</script>
+{% endblock %}

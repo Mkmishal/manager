@@ -1,0 +1,16 @@
+{% extends 'controller/base_controller.html' %}
+{% load static %}
+{% block content %}
+
+<div class="control_panel" style="max-width: 1200px; margin: 0 auto; padding-bottom: 60px;">
+  <!-- Back navigation breadcrumb -->
+  <div style="margin-bottom: 16px;">
+    <a href="{% url 'results_dashboard' %}" style="text-decoration: none; color: var(--accent-primary-hover); font-size: 0.88rem; display: inline-flex; align-items: center; gap: 4px;">
+      &larr; Back to Results Hub
+    </a>
+  </div>
+
+  {% include 'program_result_editor_partial.html' %}
+</div>
+
+{% endblock %}

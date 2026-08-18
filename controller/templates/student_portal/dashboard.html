@@ -1,0 +1,214 @@
+{% extends 'student_portal/base_student.html' %}
+{% load static %}
+{% block content %}
+
+<div class="student-portal-wrapper" style="display: flex; flex-direction: column; width: 100%; max-width: 1000px; margin: 0 auto; gap: 20px; box-sizing: border-box;">
+    
+    <!-- Top Header -->
+    <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--glass-border); padding-bottom: 16px; margin-bottom: 8px; flex-wrap: wrap; gap: 15px;">
+        <div>
+            <h1 style="font-family: var(--font-display); font-size: 1.8rem; font-weight: 800; background: linear-gradient(135deg, var(--text-main) 0%, var(--accent-primary-hover) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin: 0;">
+                🎓 Candidate Dashboard
+            </h1>
+            <p style="color: var(--text-muted); font-size: 0.88rem; margin: 4px 0 0 0;">
+                Welcome, <strong>{{ student.name }}</strong>! Review and submit your program scripts, speeches, or lyrics.
+            </p>
+        </div>
+
+        <div style="display: flex; align-items: center; gap: 10px;">
+            <a href="{% url 'student_portal_logout' %}" class="secondary"
+                style="padding: 8px 16px; border-radius: 8px; font-size: 0.85rem; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; width: auto; height: auto; margin: 0; color: #f87171; border-color: rgba(239, 68, 68, 0.3);">
+                <span>⏻</span> Logout
+            </a>
+        </div>
+    </div>
+
+    <!-- Student Identity Profile Card -->
+    <div class="card" style="padding: 20px 24px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 14px; margin: 0;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px;">
+            
+            <div style="display: flex; align-items: center; gap: 14px;">
+                <div style="width: 50px; height: 50px; border-radius: 12px; background: linear-gradient(135deg, var(--accent-primary) 0%, #4f46e5 100%); display: flex; align-items: center; justify-content: center; font-size: 1.6rem;">
+                    👤
+                </div>
+                <div>
+                    <h3 style="margin: 0; font-size: 1.25rem; font-weight: 700; color: #fff;">
+                        {{ student.name }}
+                    </h3>
+                    <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px;">
+                        {% if student.adno %}
+                        <span class="badge" style="background: rgba(255,255,255,0.08); font-family: monospace; font-size: 0.75rem; padding: 2px 7px;">Adno: #{{ student.adno }}</span>
+                        {% endif %}
+                        {% if student.chest_number %}
+                        <span class="badge info" style="font-size: 0.75rem; padding: 2px 7px;">Chest: {{ student.chest_number }}</span>
+                        {% endif %}
+                        {% if student.display_house_name %}
+                        <span class="badge warning" style="font-size: 0.75rem; padding: 2px 7px;">House: {{ student.display_house_name }}</span>
+                        {% endif %}
+                        {% if student.category %}
+                        <span class="badge" style="background: rgba(99, 102, 241, 0.15); color: #a5b4fc; font-size: 0.75rem; padding: 2px 7px;">{{ student.category.name }}</span>
+                        {% endif %}
+                        {% if student.grade %}
+                        <span class="badge" style="background: rgba(255,255,255,0.06); font-size: 0.75rem; padding: 2px 7px;">Grade: {{ student.grade }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Portal Status Badge -->
+            <div>
+                {% if is_closed %}
+                <span class="badge danger" style="font-size: 0.85rem; padding: 6px 14px; border-radius: 20px; font-weight: 600;">
+                    🔒 Submissions Closed
+                </span>
+                {% else %}
+                <span class="badge success" style="font-size: 0.85rem; padding: 6px 14px; border-radius: 20px; font-weight: 600;">
+                    🟢 Portal Active
+                </span>
+                {% endif %}
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Status & Deadline Alert -->
+    {% if is_closed %}
+    <div style="background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.3); border-radius: 12px; padding: 14px 18px; display: flex; align-items: center; gap: 12px;">
+        <span style="font-size: 1.4rem;">🚫</span>
+        <div>
+            <strong style="color: #ef4444; font-size: 0.92rem;">Content Registration is currently closed</strong>
+            <span style="color: var(--text-muted); font-size: 0.82rem; display: block;">
+                Submissions are locked. You can still review any previously submitted pieces below.
+            </span>
+        </div>
+    </div>
+    {% else %}
+    <div style="background: rgba(99, 102, 241, 0.1); border: 1px solid rgba(99, 102, 241, 0.25); border-radius: 12px; padding: 12px 18px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+        <div style="display: flex; align-items: center; gap: 10px;">
+            <span style="font-size: 1.2rem;">⏱️</span>
+            <div>
+                <span style="color: var(--text-main); font-size: 0.88rem; font-weight: 600;">Submission Window Open</span>
+                {% if deadline_display %}
+                <span style="color: var(--text-muted); font-size: 0.78rem; display: block;">Deadline: <strong>{{ deadline_display }}</strong></span>
+                {% endif %}
+            </div>
+        </div>
+        <div style="display: flex; gap: 8px; align-items: center;">
+            <span class="badge" style="background: rgba(255,255,255,0.08); font-size: 0.75rem; padding: 4px 8px;">
+                Word Limit: {{ settings.min_words }} – {{ settings.max_words }}
+            </span>
+            <span class="badge warning" style="font-size: 0.75rem; padding: 4px 8px;">
+                Similarity: &lt; {{ settings.similarity_threshold }}%
+            </span>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Progress Statistics Grid -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px;">
+        <div class="card" style="padding: 16px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 12px; margin: 0;">
+            <span style="color: var(--text-muted); font-size: 0.78rem; font-weight: 600; text-transform: uppercase;">Enrolled Programs</span>
+            <h3 style="font-size: 1.6rem; font-weight: 800; color: #fff; margin: 4px 0 0 0;">{{ total_count }}</h3>
+        </div>
+        <div class="card" style="padding: 16px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 12px; margin: 0;">
+            <span style="color: var(--text-muted); font-size: 0.78rem; font-weight: 600; text-transform: uppercase;">Submitted Pieces</span>
+            <h3 style="font-size: 1.6rem; font-weight: 800; color: #10b981; margin: 4px 0 0 0;">{{ submitted_count }}</h3>
+        </div>
+        <div class="card" style="padding: 16px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 12px; margin: 0;">
+            <span style="color: var(--text-muted); font-size: 0.78rem; font-weight: 600; text-transform: uppercase;">Pending Submissions</span>
+            <h3 style="font-size: 1.6rem; font-weight: 800; color: #f59e0b; margin: 4px 0 0 0;">{{ pending_count }}</h3>
+        </div>
+        <div class="card" style="padding: 16px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 12px; margin: 0;">
+            <span style="color: var(--text-muted); font-size: 0.78rem; font-weight: 600; text-transform: uppercase;">Completion Rate</span>
+            <h3 style="font-size: 1.6rem; font-weight: 800; color: var(--accent-primary-hover); margin: 4px 0 4px 0;">{{ completion_pct }}%</h3>
+            <div style="width: 100%; height: 5px; background: rgba(255,255,255,0.08); border-radius: 3px; overflow: hidden;">
+                <div style="width: {{ completion_pct }}%; height: 100%; background: linear-gradient(90deg, var(--accent-primary) 0%, #10b981 100%);"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Programs List -->
+    <div style="margin-top: 8px;">
+        <h3 style="font-family: var(--font-display); font-size: 1.25rem; font-weight: 700; color: #fff; margin: 0 0 16px 0; display: flex; align-items: center; gap: 8px;">
+            <span>🎭</span> Your Registered Programs ({{ items|length }})
+        </h3>
+
+        <div style="display: flex; flex-direction: column; gap: 14px;">
+            {% for item in items %}
+            <div class="card" style="padding: 20px 24px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 14px; margin: 0; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
+                
+                <div style="flex: 1; min-width: 250px;">
+                    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                        <h4 style="margin: 0; font-size: 1.1rem; color: #fff; font-weight: 700;">
+                            {% if item.program.code %}
+                            <span style="color: var(--accent-primary-hover); font-family: monospace;">#{{ item.program.code }}</span>
+                            {% endif %}
+                            {{ item.program.name }}
+                        </h4>
+                        {% if item.program.category %}
+                        <span class="badge" style="background: rgba(99, 102, 241, 0.15); color: #a5b4fc; font-size: 0.72rem; padding: 2px 7px;">{{ item.program.category.name }}</span>
+                        {% endif %}
+                        {% if item.requires_content %}
+                        <span class="badge" style="background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3); font-size: 0.72rem; padding: 2px 7px;">📝 Content Required</span>
+                        {% endif %}
+                    </div>
+
+                    <div style="margin-top: 10px;">
+                        {% if item.has_content %}
+                        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                            <span class="badge success" style="font-size: 0.75rem; padding: 3px 8px; font-weight: 600;">✓ SUBMITTED</span>
+                            <span style="color: #fff; font-weight: 600; font-size: 0.92rem;">"{{ item.title }}"</span>
+                            <span class="badge" style="background: rgba(255,255,255,0.08); font-size: 0.72rem; padding: 2px 6px;">{{ item.word_count }} words</span>
+                        </div>
+                        {% elif item.requires_content %}
+                        <div style="display: flex; align-items: center; gap: 6px;">
+                            <span class="badge warning" style="font-size: 0.75rem; padding: 3px 8px; font-weight: 600;">⏳ PENDING SUBMISSION</span>
+                            <span style="color: var(--text-muted); font-size: 0.8rem;">Please submit your lyrics, abstract, or speech</span>
+                        </div>
+                        {% else %}
+                        <div style="display: flex; align-items: center; gap: 6px;">
+                            <span class="badge success" style="font-size: 0.75rem; padding: 3px 8px; font-weight: 600; background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.3);">🟢 Registered</span>
+                            <span style="color: var(--text-muted); font-size: 0.8rem;">Performance / Event Enrollment Active</span>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Action Button -->
+                <div>
+                    {% if item.requires_content or item.has_content %}
+                    <a href="{% url 'student_content_submission' item.registration.id %}"
+                        class="{% if item.has_content %}secondary{% else %}btn-primary{% endif %}"
+                        style="padding: 9px 20px; font-size: 0.88rem; font-weight: 600; text-decoration: none; border-radius: 8px; display: inline-flex; align-items: center; gap: 6px; height: auto; margin: 0; width: auto;">
+                        {% if is_closed %}
+                            <span>👁️</span> View Content
+                        {% elif item.has_content %}
+                            <span>✏️</span> Edit Content
+                        {% else %}
+                            <span>🚀</span> Submit Content
+                        {% endif %}
+                    </a>
+                    {% else %}
+                    <a href="{% url 'student_content_submission' item.registration.id %}" class="secondary"
+                        style="padding: 8px 16px; font-size: 0.82rem; font-weight: 600; text-decoration: none; border-radius: 8px; display: inline-flex; align-items: center; gap: 6px; height: auto; margin: 0; width: auto; color: var(--text-muted);">
+                        <span>📝</span> Add Script (Optional)
+                    </a>
+                    {% endif %}
+                </div>
+
+            </div>
+            {% empty %}
+            <div class="card" style="text-align: center; padding: 45px 20px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 14px; margin: 0;">
+                <span style="font-size: 2.5rem;">📭</span>
+                <h4 style="margin: 12px 0 6px 0; color: #fff;">No Registered Programs Found</h4>
+                <p style="color: var(--text-muted); font-size: 0.88rem; margin: 0;">
+                    You are not registered in any programs yet. Please check with your House Leader.
+                </p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}

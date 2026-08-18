@@ -1,0 +1,545 @@
+{% extends 'controller/base_controller.html' %}
+{% load static %}
+{% block content %}
+
+<div class="control_panel">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 15px; border-bottom: 1px solid var(--glass-border); padding-bottom: 18px;">
+    <div>
+      <h1 style="margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 2.2rem; background: linear-gradient(135deg, var(--text-main) 0%, var(--accent-primary-hover) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Judging Dashboard</h1>
+    </div>
+    <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+      {% if fest %}
+        <span style="background: var(--input-bg); padding: 8px 16px; border-radius: 20px; font-weight: 600; border: 1px solid var(--glass-border); font-size: 0.88rem;">Fest: {{ fest.name }}</span>
+      {% endif %}
+      <a href="{% url 'judge_programs_view' %}" style="text-decoration: none;">
+        <button type="button" class="btn-action" style="padding: 8px 16px; border-radius: 8px; font-size: 0.88rem; height: auto; display: inline-flex; align-items: center; gap: 6px;">
+          📱 Live Scoring Portal
+        </button>
+      </a>
+      {% if 'Admin' in groups or 'Manager' in groups %}
+        <a href="{% url 'judge_directory' %}" style="text-decoration: none;">
+          <button type="button" class="secondary" style="padding: 8px 16px; border-radius: 8px; font-size: 0.88rem; height: auto; display: inline-flex; align-items: center; gap: 6px;">
+            👨‍⚖️ Judge Directory ↗
+          </button>
+        </a>
+        <a href="{% url 'print_all_sheets' %}" target="_blank" style="text-decoration: none;">
+          <button type="button" class="secondary" style="padding: 8px 16px; border-radius: 8px; font-size: 0.88rem; height: auto; display: inline-flex; align-items: center; gap: 6px; background: rgba(255,255,255,0.06); border: 1px solid var(--glass-border); color: var(--text-main);">
+            🖨️ Bulk Print Sheets
+          </button>
+        </a>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if 'Admin' in groups or 'Manager' in groups %}
+    <!-- Phase 2: Metrics Dashboard -->
+    <div class="judging-metrics-grid" style="display: grid; grid-template-columns: repeat(4, 1fr); margin-bottom: 20px; gap: 14px;">
+      <div class="card" style="padding: 16px 20px; background: rgba(17, 24, 39, 0.7); border: 1px solid var(--glass-border); border-radius: 12px; height: auto; flex-direction: column; justify-content: center; margin: 0;">
+        <span style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700; letter-spacing: 0.5px;">Total Programs</span>
+        <strong id="metric-total" style="font-size: 1.8rem; font-weight: 800; color: var(--text-main); margin-top: 4px; font-family: var(--font-display);">{{ total_programs }}</strong>
+      </div>
+      <div class="card" style="padding: 16px 20px; background: rgba(17, 24, 39, 0.7); border: 1px solid var(--glass-border); border-radius: 12px; height: auto; flex-direction: column; justify-content: center; margin: 0;">
+        <span style="font-size: 0.75rem; text-transform: uppercase; color: var(--accent-primary-hover); font-weight: 700; letter-spacing: 0.5px;">Assigned Programs</span>
+        <strong id="metric-assigned" style="font-size: 1.8rem; font-weight: 800; color: var(--accent-primary-hover); margin-top: 4px; font-family: var(--font-display);">{{ programs_assigned }}</strong>
+      </div>
+      <div class="card" style="padding: 16px 20px; background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.25); border-radius: 12px; height: auto; flex-direction: column; justify-content: center; margin: 0;">
+        <span style="font-size: 0.75rem; text-transform: uppercase; color: #f59e0b; font-weight: 700; letter-spacing: 0.5px;">Pending Assignment</span>
+        <strong id="metric-pending" style="font-size: 1.8rem; font-weight: 800; color: #f59e0b; margin-top: 4px; font-family: var(--font-display);">{{ programs_pending }}</strong>
+      </div>
+      <div class="card" style="padding: 16px 20px; background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.25); border-radius: 12px; height: auto; flex-direction: column; justify-content: center; margin: 0;">
+        <span style="font-size: 0.75rem; text-transform: uppercase; color: #10b981; font-weight: 700; letter-spacing: 0.5px;">Total Judges</span>
+        <strong id="metric-judges" style="font-size: 1.8rem; font-weight: 800; color: #10b981; margin-top: 4px; font-family: var(--font-display);">{{ total_judges }}</strong>
+      </div>
+    </div>
+
+    <!-- Phase 2: Control Bar (Single Unified Horizontal Row) -->
+    <div class="card glass-panel judging-control-toolbar" style="padding: 12px 18px; margin-bottom: 20px; height: auto; display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; background: rgba(17, 24, 39, 0.7); border: 1px solid var(--glass-border); border-radius: 12px; flex-wrap: wrap;">
+      
+      <!-- 1. Live Search -->
+      <div style="flex: 2; min-width: 180px; position: relative;">
+        <input type="text" id="filter-search" onkeyup="filterAndSortPrograms()" placeholder="🔍 Search program name or code..."
+               style="width: 100%; box-sizing: border-box; height: 38px; background: rgba(15, 23, 42, 0.6); color: var(--text-main); border: 1px solid var(--glass-border); padding: 8px 14px; border-radius: 8px; font-size: 0.88rem; outline: none; margin: 0;">
+      </div>
+
+      <!-- 2. Category Dropdown -->
+      <div style="flex: 1; min-width: 140px;">
+        <select id="filter-category" onchange="filterAndSortPrograms()"
+                style="width: 100%; box-sizing: border-box; height: 38px; background: rgba(15, 23, 42, 0.6); color: var(--text-main); border: 1px solid var(--glass-border); padding: 8px 12px; border-radius: 8px; font-size: 0.88rem; outline: none; margin: 0;">
+          <option value="">All Categories</option>
+          {% for cat in categories %}
+          <option value="{{ cat.name }}">{{ cat.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <!-- 3. Sort Dropdown -->
+      <div style="flex: 1; min-width: 140px;">
+        <select id="sort-programs" onchange="filterAndSortPrograms()"
+                style="width: 100%; box-sizing: border-box; height: 38px; background: rgba(15, 23, 42, 0.6); color: var(--text-main); border: 1px solid var(--glass-border); padding: 8px 12px; border-radius: 8px; font-size: 0.88rem; outline: none; margin: 0;">
+          <option value="code">Sort: Code (Default)</option>
+          <option value="schedule">Sort: Schedule / Time</option>
+          <option value="name">Sort: Name (A-Z)</option>
+        </select>
+      </div>
+
+      <!-- 4. Auto Assign Button -->
+      <div style="flex-shrink: 0;">
+        <button type="button" class="btn-primary" id="btn-auto-assign" onclick="triggerAutoAssign()"
+                style="height: 38px; padding: 0 16px; font-size: 0.85rem; font-weight: 600; border-radius: 8px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; white-space: nowrap; margin: 0;">
+          <span>✨</span> Auto-Assign Judges
+        </button>
+      </div>
+
+    </div>
+
+<style>
+  .program-split-grid {
+    display: grid;
+    grid-template-columns: 260px 1fr;
+    align-items: stretch;
+    min-height: 100%;
+    width: 100%;
+  }
+  @media (max-width: 768px) {
+    .program-split-grid {
+      grid-template-columns: 1fr;
+    }
+    .program-info {
+      border-right: none !important;
+      border-bottom: 1px solid var(--glass-border);
+    }
+  }
+</style>
+
+    <!-- Phase 3: Program Rows UI -->
+    <div id="program-list" style="display: flex; flex-direction: column; gap: 8px;">
+      {% for p in programs %}
+      <div class="card program-row-card" 
+           data-code="{{ p.code|default:'' }}" 
+           data-time="{{ p.unix_time|default:'9999999999' }}" 
+           data-category="{{ p.category.name|default:'' }}"
+           data-name="{{ p.name|default:'' }}"
+           data-id="{{ p.id }}"
+           style="padding: 0; overflow: hidden; height: auto; flex-direction: column; transition: all 0.2s;">
+        
+        <div class="program-split-grid">
+          <!-- Left Column (Program Info & Glass Line) -->
+          <div class="program-info" style="padding: 8px 12px; border-right: 1px solid var(--glass-border); background: rgba(255,255,255,0.02); display: flex; flex-direction: column; justify-content: center; gap: 3px;">
+            <div style="display: flex; align-items: center; gap: 4px; flex-wrap: wrap;">
+              <span class="badge" style="background: var(--glass-bg); color: var(--text-light); font-weight: 700; font-size: 0.72rem; padding: 2px 6px;">{{ p.code|default:"-" }}</span>
+              {% if p.category %}
+              <span class="badge" style="background-color: {{ p.category.color }}20; color: {{ p.category.color }}; border: 1px solid {{ p.category.color }}50; font-size: 0.72rem; padding: 2px 6px;">{{ p.category.name }}</span>
+              {% endif %}
+              <span class="badge info" style="font-size: 0.72rem; padding: 2px 6px;">{{ p.mode|default:"-" }}</span>
+            </div>
+
+            <h3 style="margin: 0; font-size: 0.95rem; font-weight: 700; color: var(--text-main); line-height: 1.2;" title="{{ p.name }}">{{ p.name }}</h3>
+            
+            <div style="font-size: 0.75rem; color: var(--text-muted); display: inline-flex; align-items: center; gap: 4px;">
+              <span>🕒</span> <span>{{ p.time_display }}</span>
+            </div>
+          </div>
+
+          <!-- Right Column (Judge Boxes) -->
+          <div class="judge-area" style="padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;">
+            <div class="judge-slots" id="slots-{{ p.id }}" style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+              {% for judge in p.assigned_judges_list %}
+              <span class="badge judge-chip" id="chip-{{ p.id }}-{{ judge.id }}" 
+                    style="background: rgba(99, 102, 241, 0.12); border: 1px solid rgba(99, 102, 241, 0.35); color: var(--text-main); font-size: 0.75rem; padding: 4px 8px; border-radius: 6px; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 1px 4px rgba(0,0,0,0.15);">
+                <strong style="font-weight: 600;">👤 {{ judge.first_name|default:judge.username }}</strong>
+                <button type="button" onclick="removeJudge({{ p.id }}, {{ judge.id }}, this)" 
+                        style="background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.3); border-radius: 4px; color: var(--danger); cursor: pointer; padding: 1px 4px; font-size: 0.7rem; line-height: 1; font-weight: bold; transition: all 0.15s;" 
+                        onmouseover="this.style.background='var(--danger)'; this.style.color='#fff'" 
+                        onmouseout="this.style.background='rgba(239, 68, 68, 0.15)'; this.style.color='var(--danger)'" 
+                        title="Remove Judge">✖</button>
+              </span>
+              {% endfor %}
+              <button type="button" class="btn-outline" onclick="openAddJudgeMenu({{ p.id }}, this)" 
+                      style="padding: 4px 10px; font-size: 0.75rem; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; height: auto; min-height: 26px; background: rgba(255,255,255,0.03); border: 1px dashed var(--accent-primary); color: var(--accent-primary-hover); font-weight: 600; transition: all 0.15s;"
+                      onmouseover="this.style.background='rgba(99,102,241,0.15)'"
+                      onmouseout="this.style.background='rgba(255,255,255,0.03)'">
+                ➕ Add Judge
+              </button>
+            </div>
+
+            <div style="display: flex; gap: 6px; align-items: center; margin-left: auto;">
+              <a href="{% url 'print_sheets' p.id %}" target="_blank" style="text-decoration: none;" title="Print Manual Judging Sheet">
+                <button type="button" class="btn-outline" style="padding: 4px 8px; font-size: 0.75rem; height: auto; min-height: 26px; border-radius: 6px; background: rgba(255,255,255,0.04); color: var(--text-light); border: 1px solid var(--glass-border); display: inline-flex; align-items: center; gap: 4px;">
+                  🖨️ Sheet
+                </button>
+              </a>
+              <a href="{% url 'judge_program' p.id %}" style="text-decoration: none;">
+                <button type="button" class="secondary" style="padding: 4px 10px; font-size: 0.75rem; height: auto; min-height: 26px; border-radius: 6px;">Scores ↗</button>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% empty %}
+      <div class="card" style="text-align: center; padding: 40px; background: var(--glass-bg);">
+        <p style="color: var(--text-muted); margin: 0;">No programs found.</p>
+      </div>
+      {% endfor %}
+    </div>
+
+  {% elif 'Teacher' in groups %}
+    <h2 style="font-size: 1.4rem; color: var(--text-main); margin-bottom: 15px;">Your Assigned Programs</h2>
+    <div class="card-grid">
+      {% for p in assigned_programs %}
+      <div class="card">
+        <div class="card-header">
+          <h3 title="{{ p.name }}">{{ p.name }}</h3>
+          <span class="badge info">{{ p.mode }}</span>
+        </div>
+        <div class="card-body">
+          <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+            {% if p.category %}
+            <span class="badge" style="background-color: {{ p.category.color }}20; color: {{ p.category.color }}; border: 1px solid {{ p.category.color }}50;">{{ p.category.name }}</span>
+            {% endif %}
+            {% if p.date %}
+              <span class="badge warning">{{ p.date|default:"-" }}</span>
+            {% endif %}
+          </div>
+        </div>
+        <div class="card-footer">
+          <a href="{% url 'judge_program' p.id %}" style="text-decoration: none; width: 100%;">
+            <button class="btn-action" style="width: 100%; padding: 6px 14px; font-size: 0.85rem; height: auto;">⚖️ Judge Program</button>
+          </a>
+        </div>
+      </div>
+      {% empty %}
+      <div class="card" style="grid-column: 1 / -1; text-align: center; padding: 40px; background: var(--glass-bg);">
+        <p style="color: var(--text-muted); margin-bottom: 0;">You have not been assigned any programs to judge yet.</p>
+      </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+</div>
+
+<!-- Phase 4: Vanilla JS Engine -->
+<script>
+  function getCSRFToken() {
+    const cookieValue = document.cookie
+      .split('; ')
+      .find(row => row.startsWith('csrftoken='))
+      ?.split('=')[1];
+    return cookieValue || '{{ csrf_token }}';
+  }
+
+  // 1. Filtering and Sorting
+  function filterAndSortPrograms() {
+    const catFilter = document.getElementById('filter-category')?.value.toLowerCase().trim() || '';
+    const searchFilter = document.getElementById('filter-search')?.value.toLowerCase().trim() || '';
+    const sortMode = document.getElementById('sort-programs')?.value || 'code';
+    
+    const container = document.getElementById('program-list');
+    if (!container) return;
+    
+    const cards = Array.from(container.querySelectorAll('.program-row-card'));
+    
+    cards.forEach(card => {
+      const code = (card.dataset.code || '').toLowerCase();
+      const name = (card.dataset.name || '').toLowerCase();
+      const cat = (card.dataset.category || '').toLowerCase();
+      
+      const matchCat = !catFilter || cat === catFilter;
+      const matchSearch = !searchFilter || code.includes(searchFilter) || name.includes(searchFilter);
+      
+      card.style.display = (matchCat && matchSearch) ? 'flex' : 'none';
+    });
+    
+    cards.sort((a, b) => {
+      if (sortMode === 'code') {
+        const codeA = a.dataset.code || '';
+        const codeB = b.dataset.code || '';
+        return codeA.localeCompare(codeB, undefined, { numeric: true, sensitivity: 'base' });
+      } else if (sortMode === 'schedule') {
+        const timeA = parseInt(a.dataset.time || '9999999999');
+        const timeB = parseInt(b.dataset.time || '9999999999');
+        return timeA - timeB;
+      } else if (sortMode === 'name') {
+        const nameA = a.dataset.name || '';
+        const nameB = b.dataset.name || '';
+        return nameA.localeCompare(nameB);
+      }
+      return 0;
+    });
+    
+    cards.forEach(card => container.appendChild(card));
+  }
+
+  // 2. Dynamic Dropdown for Adding Judges
+  let activeJudgeDropdown = null;
+
+  function closeJudgeDropdown() {
+    if (activeJudgeDropdown) {
+      activeJudgeDropdown.remove();
+      activeJudgeDropdown = null;
+    }
+  }
+
+  document.addEventListener('click', function(e) {
+    if (activeJudgeDropdown && !activeJudgeDropdown.contains(e.target) && !e.target.closest('.btn-outline')) {
+      closeJudgeDropdown();
+    }
+  });
+
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+      closeJudgeDropdown();
+    }
+  });
+
+  async function openAddJudgeMenu(programId, btnElement) {
+    if (activeJudgeDropdown && activeJudgeDropdown.dataset.programId === String(programId)) {
+      closeJudgeDropdown();
+      return;
+    }
+    
+    closeJudgeDropdown();
+    
+    const dropdown = document.createElement('div');
+    dropdown.className = 'floating-judge-dropdown card';
+    dropdown.dataset.programId = programId;
+    dropdown.style.cssText = `
+      position: fixed;
+      z-index: 99999;
+      min-width: 270px;
+      max-width: 320px;
+      max-height: 360px;
+      overflow-y: auto;
+      background: #1e1e2f;
+      border: 1px solid var(--glass-border);
+      border-radius: 10px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    `;
+    
+    dropdown.innerHTML = `
+      <div style="font-size: 0.8rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; padding: 4px 6px; border-bottom: 1px solid var(--glass-border); display: flex; justify-content: space-between; align-items: center;">
+        <span>Assign Judge</span>
+        <button type="button" onclick="closeJudgeDropdown()" style="background:none; border:none; color:var(--text-muted); cursor:pointer; font-size: 1rem;">&times;</button>
+      </div>
+      <div style="padding: 16px; text-align: center; color: var(--text-muted); font-size: 0.85rem;">Loading judges...</div>
+    `;
+    
+    document.body.appendChild(dropdown);
+    activeJudgeDropdown = dropdown;
+    
+    // Position under button
+    const rect = btnElement.getBoundingClientRect();
+    const top = rect.bottom + 6;
+    let left = rect.left;
+    if (left + 300 > window.innerWidth) {
+      left = window.innerWidth - 310;
+    }
+    dropdown.style.top = `${top}px`;
+    dropdown.style.left = `${left}px`;
+    
+    try {
+      const resp = await fetch(`/judging/get-available-judges/${programId}/`);
+      const data = await resp.json();
+      
+      if (!data.status || data.status !== 'success') {
+        dropdown.innerHTML = `<div style="padding: 10px; color: var(--danger); font-size: 0.85rem;">Error loading judges.</div>`;
+        return;
+      }
+      
+      const judges = data.judges || [];
+      const unassignedJudges = judges.filter(j => !j.is_assigned);
+      
+      if (unassignedJudges.length === 0) {
+        dropdown.innerHTML = `
+          <div style="font-size: 0.8rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; padding: 4px 6px; border-bottom: 1px solid var(--glass-border); display: flex; justify-content: space-between; align-items: center;">
+            <span>Assign Judge</span>
+            <button type="button" onclick="closeJudgeDropdown()" style="background:none; border:none; color:var(--text-muted); cursor:pointer; font-size: 1rem;">&times;</button>
+          </div>
+          <div style="padding: 14px; text-align: center; color: var(--text-muted); font-size: 0.85rem;">All teachers are already assigned.</div>
+        `;
+        return;
+      }
+      
+      let html = `
+        <div style="font-size: 0.8rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; padding: 4px 6px; border-bottom: 1px solid var(--glass-border); display: flex; justify-content: space-between; align-items: center;">
+          <span>Assign Judge</span>
+          <button type="button" onclick="closeJudgeDropdown()" style="background:none; border:none; color:var(--text-muted); cursor:pointer; font-size: 1rem;">&times;</button>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 4px; max-height: 280px; overflow-y: auto;">
+      `;
+      
+      unassignedJudges.forEach(j => {
+        const safeName = j.name.replace(/'/g, "\\'");
+        if (j.is_conflict) {
+          html += `
+            <div style="padding: 8px 10px; border-radius: 6px; background: rgba(255,255,255,0.03); opacity: 0.6; cursor: not-allowed; display: flex; flex-direction: column; gap: 2px;">
+              <span style="font-size: 0.85rem; color: var(--text-main); font-weight: 500;">👤 ${j.name}</span>
+              <span style="font-size: 0.72rem; color: var(--warning); font-weight: 600;">⚠️ ${j.conflict_reason}</span>
+            </div>
+          `;
+        } else {
+          html += `
+            <div onclick="addJudge(${programId}, ${j.id}, '${safeName}', this)"
+                 style="padding: 8px 10px; border-radius: 6px; background: rgba(255,255,255,0.05); cursor: pointer; display: flex; justify-content: space-between; align-items: center; transition: background 0.15s;"
+                 onmouseover="this.style.background='rgba(99,102,241,0.2)'"
+                 onmouseout="this.style.background='rgba(255,255,255,0.05)'">
+              <span style="font-size: 0.85rem; color: var(--text-main); font-weight: 500;">👤 ${j.name}</span>
+              <span style="font-size: 0.75rem; color: var(--accent-primary-hover); font-weight: 700;">+ Assign</span>
+            </div>
+          `;
+        }
+      });
+      
+      html += `</div>`;
+      dropdown.innerHTML = html;
+      
+    } catch (err) {
+      dropdown.innerHTML = `<div style="padding: 10px; color: var(--danger); font-size: 0.85rem;">Failed to fetch judges.</div>`;
+    }
+  }
+
+  // 3. AJAX Toggle (Add Judge)
+  async function addJudge(programId, teacherId, teacherName, triggerEl) {
+    try {
+      const resp = await fetch(`/judging/toggle-judge/${programId}/${teacherId}/add/`, {
+        method: 'POST',
+        headers: {
+          'X-CSRFToken': getCSRFToken(),
+          'Content-Type': 'application/json'
+        }
+      });
+      const data = await resp.json();
+      
+      if (data.status === 'success') {
+        closeJudgeDropdown();
+        
+        const slotsContainer = document.getElementById(`slots-${programId}`);
+        if (slotsContainer) {
+          const currentChips = slotsContainer.querySelectorAll('.judge-chip');
+          
+          // Metrics Update: from 0 to 1 assigned
+          if (currentChips.length === 0) {
+            const pendingEl = document.getElementById('metric-pending');
+            const assignedEl = document.getElementById('metric-assigned');
+            if (pendingEl) pendingEl.textContent = Math.max(0, parseInt(pendingEl.textContent || '0') - 1);
+            if (assignedEl) assignedEl.textContent = parseInt(assignedEl.textContent || '0') + 1;
+          }
+          
+          // Create Chip
+          const chip = document.createElement('span');
+          chip.className = 'badge judge-chip';
+          chip.id = `chip-${programId}-${teacherId}`;
+          chip.style.cssText = 'background: rgba(99, 102, 241, 0.12); border: 1px solid rgba(99, 102, 241, 0.35); color: var(--text-main); font-size: 0.75rem; padding: 4px 8px; border-radius: 6px; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 1px 4px rgba(0,0,0,0.15);';
+          chip.innerHTML = `
+            <strong style="font-weight: 600;">👤 ${data.teacher_name || teacherName}</strong>
+            <button type="button" onclick="removeJudge(${programId}, ${teacherId}, this)" style="background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.3); border-radius: 4px; color: var(--danger); cursor: pointer; padding: 1px 4px; font-size: 0.7rem; line-height: 1; font-weight: bold; transition: all 0.15s;" onmouseover="this.style.background='var(--danger)'; this.style.color='#fff'" onmouseout="this.style.background='rgba(239, 68, 68, 0.15)'; this.style.color='var(--danger)'" title="Remove Judge">✖</button>
+          `;
+          
+          const addBtn = slotsContainer.querySelector('.btn-outline');
+          if (addBtn) {
+            slotsContainer.insertBefore(chip, addBtn);
+          } else {
+            slotsContainer.appendChild(chip);
+          }
+        }
+      } else {
+        alert(data.message || 'Error adding judge.');
+      }
+    } catch (err) {
+      alert('Network error while assigning judge.');
+    }
+  }
+
+  // 4. AJAX Toggle (Remove Judge)
+  async function removeJudge(programId, teacherId, btnEl) {
+    try {
+      const resp = await fetch(`/judging/toggle-judge/${programId}/${teacherId}/remove/`, {
+        method: 'POST',
+        headers: {
+          'X-CSRFToken': getCSRFToken(),
+          'Content-Type': 'application/json'
+        }
+      });
+      const data = await resp.json();
+      
+      if (data.status === 'success') {
+        const chip = document.getElementById(`chip-${programId}-${teacherId}`);
+        if (chip) chip.remove();
+        
+        const slotsContainer = document.getElementById(`slots-${programId}`);
+        if (slotsContainer) {
+          const remainingChips = slotsContainer.querySelectorAll('.judge-chip');
+          
+          // Metrics Update: from 1 to 0 assigned
+          if (remainingChips.length === 0) {
+            const assignedEl = document.getElementById('metric-assigned');
+            const pendingEl = document.getElementById('metric-pending');
+            if (assignedEl) assignedEl.textContent = Math.max(0, parseInt(assignedEl.textContent || '0') - 1);
+            if (pendingEl) pendingEl.textContent = parseInt(pendingEl.textContent || '0') + 1;
+          }
+        }
+      } else {
+        alert(data.message || 'Error removing judge.');
+      }
+    } catch (err) {
+      alert('Network error while removing judge.');
+    }
+  }
+
+  // 5. Intelligent Auto-Assign Judges
+  async function triggerAutoAssign() {
+    const countStr = prompt("Enter target judges per program (1, 2, or 3):", "3");
+    if (countStr === null) return;
+    
+    let count = parseInt(countStr);
+    if (isNaN(count) || count < 1) count = 3;
+    if (count > 5) count = 5;
+
+    const confirmed = confirm(`This will automatically assign up to ${count} best-matching judges to programs based on language/genre priority matrix, workload capacity, and schedule availability.\n\nContinue?`);
+    if (!confirmed) return;
+
+    const btn = document.getElementById('btn-auto-assign');
+    const originalText = btn ? btn.innerHTML : '✨ Auto-Assign Judges';
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = '⏳ Assigning Judges...';
+    }
+
+    try {
+      const formData = new FormData();
+      formData.append('target_judges', count);
+
+      const resp = await fetch("{% url 'auto_assign_judges_view' %}", {
+        method: "POST",
+        headers: {
+          "X-CSRFToken": getCSRFToken(),
+        },
+        body: formData
+      });
+      const data = await resp.json();
+
+      if (resp.ok && data.status === 'success') {
+        const summary = data.summary || {};
+        alert(`✨ Auto-Assignment Complete!\n\nPrograms Evaluated: ${summary.programs_assigned || 0}\nTotal Assignments Made: ${summary.total_assignments_made || 0}`);
+        window.location.reload();
+      } else {
+        alert("Auto-assign error: " + (data.message || "Failed to assign judges."));
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = originalText;
+        }
+      }
+    } catch (err) {
+      alert("Network error occurred during auto-assignment.");
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = originalText;
+      }
+    }
+  }
+</script>
+
+{% endblock %}

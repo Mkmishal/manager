@@ -1,0 +1,722 @@
+{% extends 'live_quiz/base_quiz.html' %}
+{% load static %}
+{% block content %}
+<style>
+    .host-dashboard-layout {
+        display: flex;
+        flex-direction: column;
+        gap: 30px;
+    }
+    
+    .host-sidebar {
+        background: var(--bg-surface);
+        border: 1px solid var(--glass-border);
+        border-radius: 16px;
+        padding: 20px;
+        order: 2;
+    }
+
+    .host-main {
+        background: var(--bg-surface);
+        border: 1px solid var(--glass-border);
+        border-radius: 16px;
+        padding: 30px;
+        display: flex;
+        flex-direction: column;
+        overflow-y: auto;
+        order: 1;
+    }
+
+    .options-grid-live {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+        width: 100%;
+        margin-top: 10px;
+    }
+    
+    .kahoot-btn {
+        min-height: 75px;
+        font-size: 1.15rem;
+        font-weight: 700;
+        border-radius: 14px;
+        border: 4px solid transparent;
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        text-align: left;
+        padding: 14px 18px;
+        gap: 12px;
+        box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+        box-sizing: border-box;
+    }
+    .kahoot-btn:nth-child(4n+1) { background: linear-gradient(135deg, #E21B3C 0%, #C01431 100%); }
+    .kahoot-btn:nth-child(4n+2) { background: linear-gradient(135deg, #1368CE 0%, #0F52A5 100%); }
+    .kahoot-btn:nth-child(4n+3) { background: linear-gradient(135deg, #D89E00 0%, #B58400 100%); }
+    .kahoot-btn:nth-child(4n+4) { background: linear-gradient(135deg, #26890C 0%, #1E6F08 100%); }
+
+    .kahoot-shape {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        background: rgba(0,0,0,0.25);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.1rem;
+        flex-shrink: 0;
+        font-weight: 900;
+    }
+</style>
+
+<div class="control_panel" style="max-width: 1400px; margin: 0 auto; padding: 20px;">
+    <!-- Lobby Header -->
+    <div id="lobby-header" style="text-align: center; margin-bottom: 30px;">
+        <h2 style="color: var(--text-muted); font-family: var(--font-display); font-size: 1rem; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 6px;">Host Remote: {{ session.quiz.title }}</h2>
+        <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 16px;">Players: go to <strong style="color: var(--text-main);">{{ request.scheme }}://{{ request.get_host }}/quiz/join/</strong></p>
+        <div style="display: inline-flex; flex-direction: column; align-items: center; background: linear-gradient(135deg, rgba(139,92,246,0.2) 0%, rgba(59,130,246,0.2) 100%); border: 2px solid rgba(139,92,246,0.4); border-radius: 24px; padding: 20px 48px; margin-bottom: 20px; box-shadow: 0 0 40px rgba(139,92,246,0.25);">
+            <span style="font-size: 0.75rem; font-weight: 700; color: var(--accent-primary); text-transform: uppercase; letter-spacing: 0.15em; margin-bottom: 4px;">Game PIN</span>
+            <div style="font-size: 4rem; font-weight: 900; color: var(--text-main); letter-spacing: 0.12em; line-height: 1; font-family: var(--font-display);">{{ session.join_pin }}</div>
+        </div>
+    </div>
+
+    <div class="host-dashboard-layout" style="display: block;">
+        <!-- Sticky Command Bar -->
+        <div id="control-panel" class="card-header" style="position: sticky; top: 0; z-index: 100; background: var(--bg-surface); display: flex; justify-content: space-between; align-items: center; padding: 15px 20px; border-bottom: 1px solid var(--glass-border); border-radius: 12px; margin-bottom: 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.1);">
+            <div style="display: flex; align-items: center; gap: 20px;">
+                <h3 style="margin: 0; font-size: 1.2rem; color: var(--text-main);">👥 <span id="player-count">{{ active_participants|length }}</span> Joined</h3>
+                <div id="view-tabs" style="display: none; gap: 10px;">
+                    <button id="tab-game-flow" class="btn-action" style="padding: 8px 16px;">Game Flow</button>
+                    <button id="tab-grading" class="secondary" style="padding: 8px 16px;">Manual Grading</button>
+                </div>
+            </div>
+            
+            <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                <button id="lock-room-btn" class="secondary" style="width: auto; padding: 9px 16px; font-size: 0.9rem;" onclick="toggleLockRoom()">🔓 Lock Room</button>
+                <button id="mute-btn" class="secondary" style="width: auto; padding: 9px 16px; font-size: 0.9rem;" onclick="toggleMuteProjector()">🔊 Mute Projector</button>
+                <a href="{% url 'live_quiz:projector_view' session.id %}" target="_blank" style="text-decoration: none;" id="launch-projector-btn">
+                    <button class="secondary" style="width: max-content; padding: 9px 16px; font-size: 0.9rem;" type="button">Launch Projector ↗</button>
+                </a>
+                <button class="btn-submit" style="width: max-content; padding: 12px 24px; font-size: 1.1rem; background: linear-gradient(135deg, var(--success) 0%, #059669 100%); box-shadow: 0 0 15px rgba(16,185,129,0.4);" id="start-btn">▶️ START GAME</button>
+                {% if session.pacing_mode == 'teacher' %}
+                <button class="btn-action" style="width: max-content; padding: 12px 24px; font-size: 1.1rem; display: none;" id="next-btn">NEXT QUESTION</button>
+                {% endif %}
+                <button class="danger" style="width: max-content; padding: 12px 24px; font-size: 1.1rem;" id="end-btn">END QUIZ</button>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="host-main">
+            <!-- Player Management List (Lobby) -->
+            <div id="lobby-players-section" style="margin-bottom: 30px;">
+                <h3 style="margin-bottom: 15px; color: var(--text-main);">Player Management</h3>
+                <div id="players-list" class="card-grid" style="grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));">
+                    {% if not active_participants %}
+                    <p style="color: var(--text-muted); text-align: center; width: 100%; grid-column: 1 / -1; margin-top: 20px; font-size: 1.1rem;" id="waiting-msg">Waiting for players to join...</p>
+                    {% endif %}
+                    {% for participant in active_participants %}
+                    <!-- We use a generic avatar here since JS does the random one. -->
+                    <div class="card" id="player-{{ participant.id }}" style="padding: 15px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 4px 10px rgba(0,0,0,0.05);">
+                        <div style="display: flex; align-items: center; gap: 10px; font-size: 1.2rem; font-weight: bold; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                            <span>🎮</span> <span>{{ participant.display_name }}</span>
+                        </div>
+                        <button class="danger" style="padding: 5px 10px; font-size: 0.8rem;" onclick="kickParticipant({{ participant.id }})">Kick</button>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div id="tab-content-game-flow">
+                {% if session.pacing_mode == 'teacher' %}
+                <!-- Teacher Timeline -->
+                <div id="timeline-container" style="display: flex; gap: 10px; justify-content: center; margin-bottom: 30px; flex-wrap: wrap;"></div>
+                {% endif %}
+
+                <!-- Hot Seat Selection Screen -->
+                <div id="hot-seat-selection" style="display: none; text-align: center; flex-grow: 1; padding: 40px; background: rgba(226, 27, 60, 0.1); border-radius: 16px; border: 2px dashed #E21B3C; margin-bottom: 30px;">
+                    <h2 style="color: #E21B3C; font-size: 2rem; margin-bottom: 20px;">🔥 Hot Seat Question</h2>
+                    <p style="color: var(--text-muted); font-size: 1.2rem; margin-bottom: 20px;">This question is targeted. Select a participant to put in the hot seat!</p>
+                    <select id="hot-seat-target" class="form-select" style="max-width: 400px; margin: 0 auto 30px auto; font-size: 1.2rem; padding: 15px;"></select>
+                    <button id="send-hot-seat-btn" class="btn-submit" style="background: #E21B3C; font-size: 1.3rem; padding: 15px 40px;">Send Question to Player</button>
+                </div>
+
+                <!-- Live Question Screen -->
+                <div id="live-screen" style="display: none; text-align: center; flex-grow: 1;">
+                    <h2 id="question-text" style="color: var(--text-main); font-size: 2.5rem; margin-bottom: 30px;"></h2>
+                    
+                    <div id="media-container" style="display: none; margin-bottom: 30px;">
+                        <!-- Media injected here -->
+                    </div>
+
+                    <div style="width: 100%; background: rgba(255,255,255,0.1); border-radius: 20px; height: 30px; margin-bottom: 30px; overflow: hidden; position: relative;">
+                        <div id="timer-bar" style="height: 100%; width: 100%; background: var(--warning); transition: width 1s linear; display: flex; align-items: center; justify-content: center; color: var(--bg-main); font-weight: bold; font-size: 1.1rem;"></div>
+                    </div>
+                    
+                    <div class="options-grid" id="options-container" style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                        <!-- Options injected here -->
+                    </div>
+                </div>
+                
+                <!-- Leaderboard Screen -->
+                <div id="leaderboard-screen" style="display: none; flex-grow: 1;">
+                    <h2 style="color: var(--text-main); text-align: center; margin-bottom: 30px;">Leaderboard</h2>
+                    <div class="quiz-card" style="padding: 0; overflow: hidden;">
+                        <ul id="leaderboard-list" style="list-style: none; padding: 0; margin: 0;">
+                            <!-- Leaderboard injected here -->
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <div id="tab-content-grading" style="display: none;">
+                <h2 style="color: var(--text-main); text-align: center; margin-bottom: 30px;">Manual Grading Queue</h2>
+                <div id="grading-content-container">
+                    {% if answers %}
+                    <div class="card-grid" id="grading-card-grid">
+                        {% for answer in answers %}
+                        <div class="card" id="answer-card-{{ answer.id }}">
+                            <div class="card-header">
+                                <div>
+                                    <h3 style="font-size: 1.1rem; margin: 0;">{{ answer.participant.display_name }}</h3>
+                                    <span class="badge" style="margin-top: 5px; display: inline-block;">Q{{ answer.question.id }}: {{ answer.question.get_question_type_display }}</span>
+                                    {% if answer.hints_used > 0 %}
+                                    <span class="badge" style="margin-top: 5px; display: inline-block; background: var(--warning); color: var(--bg-main);">Hints Used: {{ answer.hints_used }}</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 10px;"><strong>Question:</strong> {{ answer.question.text }}</p>
+                                <div style="background: rgba(255,255,255,0.05); padding: 15px; border-radius: 8px; border: 1px dashed var(--glass-border);">
+                                    <p style="margin: 0; white-space: pre-wrap;">{{ answer.text_answer|default:"(No answer provided)" }}</p>
+                                </div>
+                            </div>
+                            <div class="card-footer" style="justify-content: flex-end; align-items: center; gap: 10px; flex-wrap: wrap;">
+                                <button type="button" class="btn-submit" style="background: var(--success); padding: 5px 15px; height: 35px; width: max-content; font-size: 0.9rem;" onclick="submitGrade({{ answer.id }}, {{ answer.question.points }})">✅ Perfect</button>
+                                <button type="button" class="btn-submit" style="background: var(--danger); padding: 5px 15px; height: 35px; width: max-content; font-size: 0.9rem;" onclick="submitGrade({{ answer.id }}, 0)">❌ Incorrect</button>
+                                <div style="display: flex; gap: 5px; align-items: center; margin-left: 10px; border-left: 1px solid var(--glass-border); padding-left: 15px;">
+                                    <input type="number" id="custom-points-{{ answer.id }}" min="0" max="{{ answer.question.points }}" class="form-input" style="width: 60px; padding: 5px; height: 35px; margin: 0;" placeholder="Pts">
+                                    <button type="button" class="btn-action" style="padding: 5px 15px; height: 35px; width: max-content; font-size: 0.9rem;" onclick="submitCustomGrade({{ answer.id }})">💾 Save Custom</button>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div id="empty-state" style="text-align: center; padding: 50px; background: var(--bg-surface); border: 1px solid var(--glass-border); border-radius: 12px;">
+                        <h2 style="color: var(--success); margin-bottom: 15px;">🎉 All Caught Up!</h2>
+                        <p style="color: var(--text-muted); font-size: 1.1rem;">There are no ungraded written answers for this session.</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const sessionId = {{ session.id }};
+    const wsProtocol = window.location.protocol === "https:" ? "wss://" : "ws://";
+    const quizSocket = new WebSocket(wsProtocol + window.location.host + '/ws/quiz/session/' + sessionId + '/');
+
+    let playerCount = {{ active_participants|length }};
+    let timerInterval = null;
+
+    quizSocket.onopen = function(e) {
+        {% if session.status == 'live' %}
+        document.getElementById('start-btn').style.display = 'none';
+        const bgmContainer = document.getElementById('bgm-selector-container');
+        if (bgmContainer) bgmContainer.style.display = 'none';
+        const lobbyHeader = document.getElementById('lobby-header');
+        if (lobbyHeader) lobbyHeader.style.display = 'none';
+        
+        {% if session.pacing_mode == 'student' %}
+        const lbTab = document.getElementById('tab-leaderboard');
+        if (lbTab) lbTab.click();
+        {% else %}
+        const viewTabs = document.getElementById('view-tabs');
+        if (viewTabs) viewTabs.style.display = 'flex';
+        quizSocket.send(JSON.stringify({'type': 'request_current_state'}));
+        {% endif %}
+        {% endif %}
+    };
+
+    quizSocket.onclose = function(e) {
+        console.error('Chat socket closed unexpectedly');
+        alert('Connection to server lost. The server might have restarted. Please refresh the page.');
+    };
+
+    const AVATARS = ['🦊','🐼','🦁','🐯','🦒','🐸','🐧','🦄','🐻','🐮','🐺','🦖','🐙','🐬','🦅','🚀','⭐','⚡','🔥','💎','👑'];
+    function randomAvatar() { return AVATARS[Math.floor(Math.random() * AVATARS.length)]; }
+
+    quizSocket.onmessage = function(e) {
+        const data = JSON.parse(e.data);
+        console.log("Host received:", data);
+
+        if (data.type === 'participant_joined') {
+            const waitingMsg = document.getElementById('waiting-msg');
+            if (waitingMsg) waitingMsg.remove();
+            
+            if (!document.getElementById('player-' + data.id)) {
+                playerCount++;
+                const pCount = document.getElementById('player-count');
+                if (pCount) pCount.innerText = playerCount;
+                
+                const avatar = data.avatar || randomAvatar();
+                const playerBadge = document.createElement('div');
+                playerBadge.className = 'card';
+                playerBadge.id = 'player-' + data.id;
+                playerBadge.style.cssText = 'padding: 15px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 4px 10px rgba(0,0,0,0.05); animation: fadeIn 0.3s ease;';
+                playerBadge.innerHTML = `
+                    <div style="display: flex; align-items: center; gap: 10px; font-size: 1.2rem; font-weight: bold; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                        <span style="font-size: 1.5rem;">${avatar}</span> <span>${data.name}</span>
+                    </div>
+                    <button class="danger" style="padding: 5px 10px; font-size: 0.8rem;" onclick="kickParticipant(${data.id})">Kick</button>
+                `;
+                const pList = document.getElementById('players-list');
+                if (pList) pList.appendChild(playerBadge);
+            }
+        }
+        else if (data.type === 'new_question') {
+            document.getElementById('hot-seat-selection').style.display = 'none';
+            {% if session.pacing_mode == 'teacher' %}
+            showQuestion(data.question);
+            {% endif %}
+        }
+        else if (data.type === 'select_hot_seat_target') {
+            showHotSeatSelection(data.question, data.participants);
+        }
+        else if (data.type === 'leaderboard') {
+            showLeaderboard(data.leaderboard);
+        }
+        else if (data.type === 'round_ended') {
+            document.getElementById('live-screen').style.display = 'none';
+            document.getElementById('leaderboard-screen').style.display = 'block';
+            
+            const list = document.getElementById('leaderboard-list');
+            list.innerHTML = `
+                <div class="card" style="text-align: center; padding: 50px;">
+                    <h2 style="color: var(--accent-primary-hover); margin-bottom: 20px;">Round ${data.round_number} Complete</h2>
+                    <p style="color: var(--text-main); font-size: 1.5rem;">Leaderboard is now active on the Projector.</p>
+                </div>
+            `;
+            
+            const nextRound = parseInt(data.round_number) + 1;
+            const nextBtn = document.getElementById('next-btn');
+            if (nextBtn) {
+                nextBtn.innerText = `Start Round ${nextRound}`;
+                nextBtn.className = 'btn-submit';
+                nextBtn.style.background = 'linear-gradient(135deg, var(--success) 0%, #059669 100%)';
+                nextBtn.dataset.nextAction = 'next_question'; 
+                nextBtn.dataset.currentRound = nextRound;
+                nextBtn.style.display = 'block';
+            }
+        }
+        else if (data.type === 'you_were_kicked') {
+            // Remove the player from UI if we are the host
+            const pId = data.participant_id;
+            const badge = document.getElementById('player-' + pId);
+            if (badge) badge.remove();
+            
+            const lbItem = document.getElementById('lb-player-' + pId);
+            if (lbItem) lbItem.remove();
+            
+            playerCount = Math.max(0, playerCount - 1);
+            document.getElementById('player-count').innerText = playerCount;
+        }
+        else if (data.type === 'new_manual_answer') {
+            const emptyState = document.getElementById('empty-state');
+            if (emptyState) {
+                emptyState.remove();
+                if (!document.getElementById('grading-card-grid')) {
+                    const grid = document.createElement('div');
+                    grid.className = 'card-grid';
+                    grid.id = 'grading-card-grid';
+                    document.getElementById('grading-content-container').appendChild(grid);
+                }
+            }
+
+            const grid = document.getElementById('grading-card-grid');
+            if (grid && !document.getElementById('answer-card-' + data.answer_id)) {
+                let hintsBadge = '';
+                if (data.hints_used > 0) {
+                    hintsBadge = `<span class="badge" style="margin-top: 5px; display: inline-block; background: var(--warning); color: var(--bg-main);">Hints Used: ${data.hints_used}</span>`;
+                }
+
+                const cardHTML = `
+                <div class="card" id="answer-card-${data.answer_id}" style="animation: slideDown 0.3s ease-out;">
+                    <div class="card-header">
+                        <div>
+                            <h3 style="font-size: 1.1rem; margin: 0;">${data.participant_name}</h3>
+                            <span class="badge" style="margin-top: 5px; display: inline-block;">NEW ANSWER</span>
+                            ${hintsBadge}
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 10px;"><strong>Question:</strong> ${data.question_text}</p>
+                        <div style="background: rgba(255,255,255,0.05); padding: 15px; border-radius: 8px; border: 1px dashed var(--glass-border);">
+                            <p style="margin: 0; white-space: pre-wrap;">${data.answer_text}</p>
+                        </div>
+                    </div>
+                    <div class="card-footer" style="justify-content: flex-end; align-items: center; gap: 10px; flex-wrap: wrap;">
+                        <button type="button" class="btn-submit" style="background: var(--success); padding: 5px 15px; height: 35px; width: max-content; font-size: 0.9rem;" onclick="submitGrade(${data.answer_id}, ${data.max_points})">✅ Perfect</button>
+                        <button type="button" class="btn-submit" style="background: var(--danger); padding: 5px 15px; height: 35px; width: max-content; font-size: 0.9rem;" onclick="submitGrade(${data.answer_id}, 0)">❌ Incorrect</button>
+                        <div style="display: flex; gap: 5px; align-items: center; margin-left: 10px; border-left: 1px solid var(--glass-border); padding-left: 15px;">
+                            <input type="number" id="custom-points-${data.answer_id}" min="0" max="${data.max_points}" class="form-input" style="width: 60px; padding: 5px; height: 35px; margin: 0;" placeholder="Pts">
+                            <button type="button" class="btn-action" style="padding: 5px 15px; height: 35px; width: max-content; font-size: 0.9rem;" onclick="submitCustomGrade(${data.answer_id})">💾 Save Custom</button>
+                        </div>
+                    </div>
+                </div>`;
+                grid.insertAdjacentHTML('afterbegin', cardHTML);
+            }
+        }
+        else if (data.type === 'quiz_ended' || data.type === 'quiz_end') {
+            document.getElementById('live-screen').style.display = 'none';
+            const nextBtn = document.getElementById('next-btn');
+            if (nextBtn) nextBtn.style.display = 'none';
+            document.getElementById('view-tabs').style.display = 'none';
+            document.getElementById('end-btn').style.display = 'none';
+
+            alert("Quiz Ended! Click below to view the final report.");
+            const reportBtn = document.createElement('a');
+            reportBtn.href = "{% url 'live_quiz:session_report' session.id %}";
+            reportBtn.style.textDecoration = 'none';
+            reportBtn.innerHTML = '<button class="btn-submit" style="width: 100%; padding: 15px; font-size: 1.2rem; background: var(--success);">VIEW FINAL REPORT</button>';
+            document.getElementById('control-panel').innerHTML = '';
+            document.getElementById('control-panel').appendChild(reportBtn);
+        }
+        else if (data.type === 'room_locked') {
+            const btn = document.getElementById('lock-room-btn');
+            if (btn) {
+                btn.textContent = data.is_locked ? '🔒 Unlock Room' : '🔓 Lock Room';
+                btn.style.background = data.is_locked ? 'var(--danger-glow)' : '';
+                btn.style.color = data.is_locked ? 'var(--danger)' : '';
+                btn.style.borderColor = data.is_locked ? 'var(--danger)' : '';
+            }
+        }
+        else if (data.type === 'audio_control') {
+            // Keep mute button in sync if projector sent this
+            isMuted = data.mute_state;
+            const btn = document.getElementById('mute-btn');
+            if (btn) btn.textContent = isMuted ? '🔇 Unmute Projector' : '🔊 Mute Projector';
+        }
+    };
+
+    let isMuted = false;
+
+    function kickParticipant(participantId) {
+        if (confirm("Are you sure you want to remove this participant?")) {
+            quizSocket.send(JSON.stringify({
+                'action': 'kick_participant',
+                'participant_id': participantId
+            }));
+        }
+    }
+
+    function toggleLockRoom() {
+        quizSocket.send(JSON.stringify({ action: 'lock_room' }));
+    }
+
+    function toggleMuteProjector() {
+        isMuted = !isMuted;
+        quizSocket.send(JSON.stringify({ action: 'toggle_mute', mute_state: isMuted }));
+        const btn = document.getElementById('mute-btn');
+        if (btn) btn.textContent = isMuted ? '🔇 Unmute Projector' : '🔊 Mute Projector';
+    }
+
+    document.getElementById('start-btn').addEventListener('click', function() {
+        quizSocket.send(JSON.stringify({'type': 'start_quiz'}));
+        this.style.display = 'none';
+        document.getElementById('lobby-header').style.display = 'none';
+        const lockBtn = document.getElementById('lock-room-btn');
+        if (lockBtn) lockBtn.style.display = 'none';
+        const lobbyPlayers = document.getElementById('lobby-players-section');
+        if (lobbyPlayers) lobbyPlayers.style.display = 'none';
+        const launchBtn = document.getElementById('launch-projector-btn');
+        if (launchBtn) launchBtn.style.display = 'none';
+        
+        {% if session.pacing_mode == 'student' %}
+        document.getElementById('tab-leaderboard').click();
+        {% else %}
+        document.getElementById('view-tabs').style.display = 'flex';
+        {% endif %}
+    });
+
+    {% if session.pacing_mode == 'teacher' %}
+    document.getElementById('next-btn').addEventListener('click', function() {
+        const actionType = this.dataset.nextAction || 'next_question';
+        const roundNum = this.dataset.currentRound;
+
+        if (actionType === 'end_round') {
+            quizSocket.send(JSON.stringify({'type': 'end_round', 'round_number': roundNum}));
+        } else {
+            quizSocket.send(JSON.stringify({'type': 'next_question'}));
+        }
+        
+        const gameFlowTab = document.getElementById('tab-game-flow');
+        if (gameFlowTab) gameFlowTab.click();
+        this.style.display = 'none'; // Hide next until timer ends
+    });
+    {% endif %}
+    document.getElementById('tab-game-flow').addEventListener('click', function() {
+        document.getElementById('tab-content-game-flow').style.display = 'block';
+        document.getElementById('tab-content-grading').style.display = 'none';
+        this.className = 'btn-action';
+        document.getElementById('tab-grading').className = 'secondary';
+    });
+
+    document.getElementById('tab-grading').addEventListener('click', function() {
+        document.getElementById('tab-content-game-flow').style.display = 'none';
+        document.getElementById('tab-content-grading').style.display = 'block';
+        this.className = 'btn-action';
+        document.getElementById('tab-game-flow').className = 'secondary';
+    });
+
+    document.getElementById('end-btn').addEventListener('click', function() {
+        if (confirm("Are you sure you want to end the quiz?")) {
+            quizSocket.send(JSON.stringify({'type': 'end_quiz'}));
+            window.location.href = "{% url 'live_quiz:session_report' session.id %}";
+        }
+    });
+
+    let currentTargetQuestion = null;
+
+    function showHotSeatSelection(question, participants) {
+        document.getElementById('live-screen').style.display = 'none';
+        document.getElementById('leaderboard-screen').style.display = 'none';
+        document.getElementById('hot-seat-selection').style.display = 'flex';
+        document.getElementById('hot-seat-selection').style.flexDirection = 'column';
+        
+        currentTargetQuestion = question;
+
+        const select = document.getElementById('hot-seat-target');
+        select.innerHTML = '';
+        participants.forEach(p => {
+            select.innerHTML += `<option value="${p.id}">${p.name}</option>`;
+        });
+        
+        if (participants.length === 0) {
+            select.innerHTML = '<option value="">No participants joined</option>';
+        }
+    }
+
+    document.getElementById('send-hot-seat-btn').addEventListener('click', function() {
+        const targetId = document.getElementById('hot-seat-target').value;
+        if (!targetId) {
+            alert("Please select a participant");
+            return;
+        }
+        
+        quizSocket.send(JSON.stringify({
+            'type': 'send_hot_seat_question',
+            'target_participant_id': targetId,
+            'question_id': currentTargetQuestion.id
+        }));
+    });
+
+    function submitGrade(answerId, points) {
+        quizSocket.send(JSON.stringify({
+            'type': 'grade_submission',
+            'answer_id': answerId,
+            'points': points
+        }));
+        removeCard(answerId);
+    }
+
+    function submitCustomGrade(answerId) {
+        const input = document.getElementById('custom-points-' + answerId);
+        if (input && input.value !== '') {
+            submitGrade(answerId, parseInt(input.value));
+        } else {
+            alert("Please enter custom points.");
+        }
+    }
+
+    function removeCard(answerId) {
+        const card = document.getElementById('answer-card-' + answerId);
+        if (card) {
+            card.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
+            card.style.opacity = '0';
+            card.style.transform = 'scale(0.95)';
+            setTimeout(() => {
+                card.remove();
+                if(document.querySelectorAll('#grading-content-container .card').length === 0) {
+                    const container = document.getElementById('grading-content-container');
+                    container.innerHTML = `
+                        <div id="empty-state" style="text-align: center; padding: 50px; background: var(--bg-surface); border: 1px solid var(--glass-border); border-radius: 12px;">
+                            <h2 style="color: var(--success); margin-bottom: 15px;">🎉 All Caught Up!</h2>
+                            <p style="color: var(--text-muted); font-size: 1.1rem;">There are no ungraded written answers for this session.</p>
+                        </div>
+                    `;
+                }
+            }, 300);
+        }
+    }
+
+    function showQuestion(q) {
+        document.getElementById('live-screen').style.display = 'flex';
+        document.getElementById('live-screen').style.flexDirection = 'column';
+        document.getElementById('leaderboard-screen').style.display = 'none';
+        
+        const nextBtn = document.getElementById('next-btn');
+        if (nextBtn) {
+            nextBtn.style.display = 'none';
+            if (q.next_round_number > q.round_number) {
+                nextBtn.innerText = `End Round ${q.round_number} & Show Standings`;
+                nextBtn.className = 'btn-action';
+                nextBtn.style.background = 'var(--warning)';
+                nextBtn.dataset.nextAction = 'end_round';
+                nextBtn.dataset.currentRound = q.round_number;
+            } else if (q.next_round_number === null) {
+                nextBtn.innerText = 'End Quiz & Show Final Standings';
+                nextBtn.className = 'btn-submit';
+                nextBtn.style.background = 'var(--success)';
+                nextBtn.dataset.nextAction = 'next_question';
+                nextBtn.dataset.currentRound = q.round_number;
+            } else {
+                nextBtn.innerText = 'Next Question';
+                nextBtn.className = 'btn-action';
+                nextBtn.style.background = 'var(--accent-primary)';
+                nextBtn.dataset.nextAction = 'next_question';
+                nextBtn.dataset.currentRound = q.round_number;
+            }
+        }
+
+        document.getElementById('question-text').innerText = `Q${q.question_number}/${q.total_questions}: ${q.text}`;
+
+        // Timeline logic for teacher-paced
+        const timeline = document.getElementById('timeline-container');
+        if (timeline) {
+            timeline.innerHTML = '';
+            for(let i=1; i<=q.total_questions; i++) {
+                const circle = document.createElement('div');
+                circle.innerText = i;
+                circle.style.width = '35px';
+                circle.style.height = '35px';
+                circle.style.borderRadius = '50%';
+                circle.style.display = 'flex';
+                circle.style.alignItems = 'center';
+                circle.style.justifyContent = 'center';
+                circle.style.fontWeight = 'bold';
+                
+                if (i < q.question_number) {
+                    circle.style.background = 'var(--success)';
+                    circle.style.color = 'white';
+                } else if (i === q.question_number) {
+                    circle.style.background = 'var(--accent-primary)';
+                    circle.style.color = 'white';
+                    circle.style.boxShadow = '0 0 10px var(--accent-primary)';
+                } else {
+                    circle.style.background = 'transparent';
+                    circle.style.border = '2px solid var(--glass-border)';
+                    circle.style.color = 'var(--text-muted)';
+                }
+                timeline.appendChild(circle);
+            }
+        }
+        
+        // Handle Media
+        const mediaContainer = document.getElementById('media-container');
+        mediaContainer.innerHTML = '';
+        if (q.media_url && q.media_type !== 'none') {
+            mediaContainer.style.display = 'block';
+            if (q.media_type === 'image') {
+                mediaContainer.innerHTML = `<img src="${q.media_url}" style="max-height: 300px; max-width: 100%; border-radius: 12px; border: 1px solid var(--glass-border);">`;
+            } else if (q.media_type === 'video') {
+                mediaContainer.innerHTML = `<video src="${q.media_url}" controls autoplay style="max-height: 300px; max-width: 100%; border-radius: 12px;"></video>`;
+            } else if (q.media_type === 'audio') {
+                mediaContainer.innerHTML = `<audio src="${q.media_url}" controls autoplay style="width: 100%;"></audio>`;
+            }
+        } else {
+            mediaContainer.style.display = 'none';
+        }
+
+        const optionsContainer = document.getElementById('options-container');
+        optionsContainer.innerHTML = '';
+        
+        const SHAPES = ['▲', '◆', '●', '■'];
+
+        if (['MCQ', 'MULTI', 'TF'].includes(q.question_type)) {
+            q.options.forEach((opt, index) => {
+                const btn = document.createElement('div');
+                btn.className = 'kahoot-btn';
+                btn.style.pointerEvents = 'none';
+                const shape = SHAPES[index % 4];
+                btn.innerHTML = `<span class="kahoot-shape">${shape}</span><span style="flex: 1;">${opt.text}</span>`;
+                optionsContainer.appendChild(btn);
+            });
+        } else {
+            optionsContainer.innerHTML = `<div style="grid-column: 1 / -1;"><div style="padding: 30px; text-align: center; color: var(--text-main); font-size: 1.5rem; background: rgba(255,255,255,0.05); border: 1px dashed var(--glass-border); border-radius: 12px;">Participants are typing their answers...</div></div>`;
+        }
+
+        startTimer(q.end_time_ms, q.duration);
+    }
+
+    function startTimer(endTimeMs, duration) {
+        const timerBar = document.getElementById('timer-bar');
+        if (timerInterval) cancelAnimationFrame(timerInterval);
+        
+        function updateTimer() {
+            const now = Date.now();
+            let remainingMs = endTimeMs - now;
+            if (remainingMs < 0) remainingMs = 0;
+            
+            const remainingSec = Math.ceil(remainingMs / 1000);
+            const percentage = (remainingMs / (duration * 1000)) * 100;
+            
+            timerBar.style.width = percentage + '%';
+            timerBar.innerText = remainingSec + 's';
+            
+            if (remainingMs > 0) {
+                timerInterval = requestAnimationFrame(updateTimer);
+            } else {
+                timerBar.innerText = "Time's up!";
+                const nextBtn = document.getElementById('next-btn');
+                if (nextBtn) nextBtn.style.display = 'block';
+            }
+        }
+        
+        updateTimer();
+    }
+
+    function showLeaderboard(lb) {
+        document.getElementById('live-screen').style.display = 'none';
+        document.getElementById('leaderboard-screen').style.display = 'block';
+        
+        const list = document.getElementById('leaderboard-list');
+        list.innerHTML = '';
+        
+        lb.forEach((player, index) => {
+            const rank = index + 1;
+            const progress = `${player.completed} / ${player.total}`;
+            const percentage = player.total > 0 ? (player.completed / player.total) * 100 : 0;
+            
+            list.innerHTML += `<li id="lb-player-${player.id}" style="display: flex; justify-content: space-between; align-items: center; padding: 20px; border-bottom: 1px solid var(--glass-border); color: var(--text-main); font-size: 1.2rem;">
+                <div style="display: flex; align-items: center; gap: 15px; flex-grow: 1;">
+                    <span style="font-size: 1.5rem; font-weight: bold; color: var(--accent-primary-hover); width: 40px;">#${rank}</span>
+                    <div style="flex-grow: 1; margin-right: 20px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;">
+                            <div>
+                                ${player.name}
+                                <span style="cursor: pointer; color: var(--danger); margin-left: 15px; font-weight: bold; font-size: 0.9rem; text-decoration: underline;" onclick="kickParticipant(${player.id})">Remove</span>
+                            </div>
+                            <span style="font-size: 0.9rem; color: var(--text-muted); font-weight: normal;">Progress: ${progress}</span>
+                        </div>
+                        <div style="width: 100%; height: 6px; background: rgba(255,255,255,0.1); border-radius: 3px; overflow: hidden;">
+                            <div style="height: 100%; width: ${percentage}%; background: var(--success); transition: width 0.5s ease;"></div>
+                        </div>
+                    </div>
+                </div>
+                <div style="display: flex; align-items: center;">
+                    <span class="status" style="background: var(--accent-primary); color: white; padding: 6px 15px; font-size: 1.2rem;">${player.score} pts</span>
+                </div>
+            </li>`;
+        });
+        
+        const nextBtn = document.getElementById('next-btn');
+        if (nextBtn) nextBtn.style.display = 'block';
+    }
+</script>
+{% endblock %}

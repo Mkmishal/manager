@@ -1,0 +1,595 @@
+{% extends 'core_base.html' %}
+
+{% block wrapper %}
+<style>
+    .options-grid-live {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 16px;
+        width: 100%;
+        margin-top: 10px;
+    }
+    @media (min-width: 600px) {
+        .options-grid-live {
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+    }
+    
+    .kahoot-btn {
+        min-height: 85px;
+        font-size: 1.25rem;
+        font-weight: 700;
+        border-radius: 16px;
+        border: 4px solid transparent;
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        cursor: pointer;
+        transition: transform 0.12s ease, opacity 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+        text-align: left;
+        padding: 16px 20px;
+        gap: 16px;
+        box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+        user-select: none;
+        word-break: break-word;
+        box-sizing: border-box;
+    }
+    .kahoot-btn:hover {
+        transform: translateY(-2px);
+        filter: brightness(1.08);
+    }
+    .kahoot-btn:active {
+        transform: scale(0.98);
+    }
+    
+    /* Kahoot Colors for direct grid children */
+    .kahoot-btn:nth-child(4n+1) { background: linear-gradient(135deg, #E21B3C 0%, #C01431 100%); } /* Red */
+    .kahoot-btn:nth-child(4n+2) { background: linear-gradient(135deg, #1368CE 0%, #0F52A5 100%); } /* Blue */
+    .kahoot-btn:nth-child(4n+3) { background: linear-gradient(135deg, #D89E00 0%, #B58400 100%); } /* Yellow */
+    .kahoot-btn:nth-child(4n+4) { background: linear-gradient(135deg, #26890C 0%, #1E6F08 100%); } /* Green */
+    
+    .kahoot-btn.selected {
+        border-color: #ffffff;
+        box-shadow: 0 0 25px rgba(255,255,255,0.7), inset 0 0 15px rgba(255,255,255,0.3);
+        transform: scale(1.02);
+    }
+
+    .kahoot-shape {
+        width: 38px;
+        height: 38px;
+        border-radius: 10px;
+        background: rgba(0,0,0,0.25);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.2rem;
+        flex-shrink: 0;
+        font-weight: 900;
+    }
+
+    @keyframes pulseGlow {
+        0% { box-shadow: 0 0 20px rgba(16, 185, 129, 0.2); }
+        100% { box-shadow: 0 0 40px rgba(16, 185, 129, 0.6); }
+    }
+</style>
+
+<div class="mobile-quiz-container" id="quiz-container" style="min-height: 100vh; display: flex; justify-content: center; align-items: center; background: linear-gradient(135deg, #064e3b 0%, #022c22 100%); padding: 20px; transition: background 0.5s ease;">
+    <!-- Cheating Overlay -->
+    <div id="cheating-overlay" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(220, 53, 69, 0.95); z-index: 9999; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 20px;">
+        <h1 style="color: white; font-size: 3rem; margin-bottom: 20px;">⚠️ Warning</h1>
+        <p id="cheating-msg" style="color: white; font-size: 1.5rem; margin-bottom: 40px; max-width: 600px; white-space: pre-wrap;"></p>
+        <button id="cheating-resume-btn" onclick="resumeFromCheating()" style="background: white; color: var(--danger); border: none; padding: 15px 40px; font-size: 1.2rem; border-radius: 12px; font-weight: bold; cursor: pointer;">I Understand, Return to Quiz</button>
+    </div>
+
+    <!-- Waiting Screen (Lobby) -->
+    <div id="waiting-screen" class="card" style="max-width: 600px; width: 100%; text-align: center; padding: 50px 30px; box-shadow: 0 20px 60px rgba(0,0,0,0.5); border-radius: 30px; background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(16px); border: 2px solid rgba(16, 185, 129, 0.4); animation: pulseGlow 3s infinite alternate;">
+        <div style="display: inline-block; padding: 8px 20px; background: rgba(16, 185, 129, 0.2); border: 1px solid var(--success); border-radius: 30px; color: var(--success); font-weight: 700; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 20px;">
+            ✓ Connected to Room
+        </div>
+        <h1 style="font-size: 2.8rem; font-family: var(--font-display); color: #ffffff; margin: 0 0 10px; font-weight: 900;">You're in! 🎉</h1>
+        <p style="color: #94a3b8; font-size: 1.15rem; margin: 0 0 30px;">See your nickname on the screen</p>
+        
+        <div id="player-avatar" style="font-size: 5.5rem; line-height: 1; margin-bottom: 15px; animation: bounceIn 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);">🎮</div>
+        <h2 id="lobby-you-name" style="color: var(--success); font-family: var(--font-display); font-size: 3rem; margin: 0 0 35px; font-weight: 900; text-shadow: 0 0 25px rgba(16,185,129,0.5); word-break: break-word;">{{ participant.display_name }}</h2>
+        
+        <div style="background: rgba(255,255,255,0.05); border: 1px solid var(--glass-border); border-radius: 16px; padding: 20px; display: flex; align-items: center; justify-content: center; gap: 15px;">
+            <div class="spinner" style="margin: 0; width: 24px; height: 24px; border-width: 3px; border-top-color: var(--success);"></div>
+            <span style="color: #cbd5e1; font-size: 1.1rem; font-weight: 500;">Waiting for host to start the game...</span>
+        </div>
+    </div>
+
+    <!-- Question Screen -->
+    <div id="question-screen" style="display: none; max-width: 800px; width: 100%; margin: 0 auto; background: var(--bg-surface); padding: 30px; border-radius: 16px; border: 1px solid var(--glass-border); box-shadow: 0 10px 30px rgba(0,0,0,0.3);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+            <span class="status" style="background: var(--glass-bg); border: 1px solid var(--glass-border); font-size: 1.2rem; padding: 8px 20px; font-weight: bold;">⏱️ <span id="time-left"></span></span>
+            <span class="status" style="background: var(--accent-primary); color: white; font-size: 1.2rem; padding: 8px 20px; font-weight: bold;">⭐ <span id="live-score">{{ participant.total_score }}</span></span>
+        </div>
+        <div style="width: 100%; height: 8px; background: rgba(255,255,255,0.1); border-radius: 4px; overflow: hidden; margin-bottom: 30px;">
+            <div id="participant-timer-bar" style="height: 100%; width: 100%; background: linear-gradient(90deg, var(--danger), var(--warning), var(--success)); transition: width 0.1s linear;"></div>
+        </div>
+        
+        <h2 id="question-text" class="question-text-large" style="font-size: 2rem; margin-bottom: 30px; text-align: center;"></h2>
+        
+        <!-- Media injected here if available -->
+        <div id="media-container" style="display: none; margin-bottom: 30px; text-align: center;"></div>
+        
+        <!-- Options injected here -->
+        <div id="options-container" class="options-grid-live"></div>
+        
+        <div id="submit-btn-container" style="display: none; margin-top: 30px;">
+            <button class="btn-submit" style="width: 100%; height: 70px; font-size: 1.5rem; font-weight: bold;" id="final-submit-btn">SUBMIT ANSWER</button>
+        </div>
+
+        <div id="feedback-msg" style="display: none; margin-top: 20px; font-size: 1.5rem; font-weight: bold; text-align: center;"></div>
+    </div>
+    
+    <!-- Round End Screen -->
+    <div id="round-end-screen" style="display: none; max-width: 600px; width: 100%; text-align: center; padding: 40px 20px;">
+        <h1 style="color: var(--warning); font-size: 2.5rem; margin-bottom: 20px;">⏸️ End of Round <span id="round-end-number"></span></h1>
+        <h2 style="color: var(--text-main); margin-bottom: 40px; font-size: 1.5rem;">Waiting for Host to begin the next round...</h2>
+        <div class="quiz-card" style="padding: 30px; display: inline-block; margin-bottom: 20px; border-left: 5px solid var(--accent-primary);">
+            <h3 style="color: var(--text-muted); font-size: 1.2rem; margin-bottom: 10px; text-transform: uppercase;">Your Current Score</h3>
+            <span id="round-current-score" style="color: var(--accent-primary-hover); font-weight: bold; font-size: 3rem;"></span>
+        </div>
+        <p style="color: var(--text-muted); font-size: 1.1rem; margin-top: 20px;">Take a breather! Check the big screen for the current standings.</p>
+    </div>
+
+    <!-- End Screen -->
+    <div id="end-screen" style="display: none; max-width: 600px; width: 100%; text-align: center; padding: 40px 20px;">
+        <h1 style="color: var(--accent-primary-hover); font-size: 2.5rem; margin-bottom: 20px;">🎉 Quiz Completed!</h1>
+        <h2 style="color: var(--text-muted); margin-bottom: 40px; font-size: 1.5rem;">Thank you for playing, {{ participant.display_name }}!</h2>
+        <div class="quiz-card" style="padding: 30px; display: inline-block; margin-bottom: 40px;">
+            <h3 style="color: var(--text-main); font-size: 1.5rem; margin-bottom: 10px;">Final Score</h3>
+            <span id="final-score" style="color: var(--success); font-weight: bold; font-size: 3rem;"></span>
+        </div>
+        <div>
+            <a href="{% url 'landpage' %}" style="text-decoration: none;">
+                <button class="secondary" style="width: 100%; max-width: 300px;">Return to Home</button>
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const sessionId = {{ session.id }};
+    const participantId = {{ participant.id }};
+    const wsProtocol = window.location.protocol === "https:" ? "wss://" : "ws://";
+    const quizSocket = new WebSocket(wsProtocol + window.location.host + '/ws/quiz/session/' + sessionId + '/');
+
+    // Assign a random emoji avatar to the waiting screen
+    const LOBBY_AVATARS = ['🦊','🐼','🦁','🐯','🦒','🐸','🐧','🦄','🐻','🐮','🐺','🦖','🐙','🐬','🦅','🚀','⭐','⚡','🔥','💎','👑'];
+    const myAvatar = LOBBY_AVATARS[Math.floor(Math.random() * LOBBY_AVATARS.length)];
+    const pAvatar = document.getElementById('player-avatar');
+    if (pAvatar) pAvatar.textContent = myAvatar;
+
+    // Add bounceIn animation style
+    const _pStyle = document.createElement('style');
+    _pStyle.textContent = '@keyframes bounceIn { 0%{transform:scale(0.3);opacity:0} 50%{transform:scale(1.1)} 80%{transform:scale(0.9)} 100%{transform:scale(1);opacity:1} }';
+    document.head.appendChild(_pStyle);
+
+    let currentScore = {{ participant.total_score }};
+    let timeLeft = 0;
+    let timerInterval = null;
+    let answered = false;
+    let currentQuestionType = '';
+    let currentQuestionId = null;
+    let selectedMultiOptions = [];
+
+    {% if session.anti_cheating %}
+    let strikes = 0;
+    let isFullscreen = false;
+    
+
+    // Fullscreen button removed per design; anti-cheating will track tab visibility and blur instead.
+
+    document.addEventListener('fullscreenchange', () => {
+        if (!document.fullscreenElement) {
+            handleCheatingViolation("You exited fullscreen mode.");
+        } else {
+            isFullscreen = true;
+        }
+    });
+
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden' && isFullscreen) {
+            handleCheatingViolation("You switched tabs or minimized the window.");
+        }
+    });
+
+    window.onblur = function() {
+        if (isFullscreen) {
+            handleCheatingViolation("You clicked outside the quiz window.");
+        }
+    };
+
+    function handleCheatingViolation(reason) {
+        if (strikes >= 3) return;
+        
+        strikes++;
+        const overlay = document.getElementById('cheating-overlay');
+        const msg = document.getElementById('cheating-msg');
+        const btn = document.getElementById('cheating-resume-btn');
+        
+        if (strikes >= 3) {
+            msg.innerText = reason + "\n\nYou have reached 3 strikes. You are disqualified.";
+            overlay.style.display = 'flex';
+            btn.style.display = 'none';
+            
+            quizSocket.send(JSON.stringify({
+                'type': 'end_quiz'
+            }));
+            
+            setTimeout(() => {
+                showEndScreen('disqualified');
+                overlay.style.display = 'none';
+            }, 2000);
+        } else {
+            msg.innerText = reason + `\n\nStrike ${strikes} of 3. Please return to the quiz immediately.`;
+            overlay.style.display = 'flex';
+        }
+    }
+    
+    function resumeFromCheating() {
+        document.documentElement.requestFullscreen().then(() => {
+            document.getElementById('cheating-overlay').style.display = 'none';
+        }).catch(err => {
+            alert("You must enter fullscreen to continue.");
+        });
+    }
+    {% endif %}
+
+    quizSocket.onopen = function (e) {
+        quizSocket.send(JSON.stringify({
+            'type': 'participant_joined',
+            'participant_id': participantId,
+            'name': '{{ participant.display_name|escapejs }}',
+            'score': currentScore,
+            'avatar': myAvatar
+        }));
+        
+        {% if session.status == 'live' %}
+        quizSocket.send(JSON.stringify({'type': 'request_current_state'}));
+        {% endif %}
+    };
+
+    quizSocket.onclose = function(e) {
+        console.error('Chat socket closed unexpectedly');
+        alert('Connection to server lost. The server might have restarted. Please refresh the page.');
+    };
+
+    quizSocket.onmessage = function (e) {
+        const data = JSON.parse(e.data);
+
+        if (data.type === 'new_question') {
+            showQuestion(data.question);
+        }
+        else if (data.type === 'hot_seat_active') {
+            document.getElementById('question-screen').style.display = 'none';
+            document.getElementById('end-screen').style.display = 'none';
+            document.getElementById('waiting-screen').style.display = 'block';
+            
+            const waitingMsgText = document.getElementById('waiting-msg-text');
+            if (waitingMsgText) {
+                waitingMsgText.innerHTML = `
+                    <div class="spinner" style="margin: 0 auto; border-top-color: #E21B3C;"></div>
+                    <h4 style="color: var(--text-main); margin-top: 20px; margin-bottom: 30px; font-size: 1.5rem;">🔥 <span style="color: #E21B3C; font-weight: bold;">${data.target_name}</span> is currently answering in the Hot Seat.</h4>
+                `;
+            }
+        }
+        else if (data.type === 'answer_result') {
+            showResult(data);
+        }
+        else if (data.type === 'answer_received') {
+            showGenericConfirmation(data);
+        }
+        else if (data.type === 'round_ended') {
+            showRoundEnded(data);
+        }
+        else if (data.type === 'quiz_ended' || data.type === 'quiz_end') {
+            showEndScreen();
+        }
+        else if (data.type === 'you_were_kicked') {
+            if (data.participant_id === participantId) {
+                quizSocket.close();
+                document.getElementById('waiting-screen').style.display = 'none';
+                document.getElementById('question-screen').style.display = 'none';
+                document.getElementById('end-screen').style.display = 'none';
+                
+                const kickedScreen = document.createElement('div');
+                kickedScreen.style.padding = '40px 20px';
+                kickedScreen.style.textAlign = 'center';
+                kickedScreen.innerHTML = `
+                    <h2 style="color: var(--danger); font-size: 2rem; margin-bottom: 20px;">Disconnected</h2>
+                    <p style="color: var(--text-main); font-size: 1.2rem;">You have been removed from this session by the host.</p>
+                `;
+                document.querySelector('.mobile-quiz-container').appendChild(kickedScreen);
+            }
+        }
+    };
+
+    function showQuestion(q) {
+        const container = document.getElementById('quiz-container');
+        if (container) container.style.background = 'var(--bg-main)';
+        document.getElementById('waiting-screen').style.display = 'none';
+        document.getElementById('round-end-screen').style.display = 'none';
+        document.getElementById('end-screen').style.display = 'none';
+        document.getElementById('question-screen').style.display = 'block';
+        document.getElementById('feedback-msg').style.display = 'none';
+        document.getElementById('submit-btn-container').style.display = 'none';
+        
+        document.getElementById('question-text').innerText = q.text;
+        
+        const mediaContainer = document.getElementById('media-container');
+        mediaContainer.innerHTML = '';
+        if (q.media_url && q.media_type !== 'none') {
+            mediaContainer.style.display = 'block';
+            if (q.media_type === 'image') {
+                mediaContainer.innerHTML = `<img src="${q.media_url}" style="max-width: 100%; max-height: 40vh; object-fit: contain; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.3), 0 0 0 1px var(--glass-border); display: block; margin: 0 auto;">`;
+            } else if (q.media_type === 'video') {
+                mediaContainer.innerHTML = `<video src="${q.media_url}" controls autoplay muted style="max-height: 200px; max-width: 100%; border-radius: 8px;"></video>`;
+            } else if (q.media_type === 'audio') {
+                mediaContainer.innerHTML = `<audio src="${q.media_url}" controls autoplay style="width: 100%;"></audio>`;
+            }
+        } else {
+            mediaContainer.style.display = 'none';
+        }
+
+        const optionsContainer = document.getElementById('options-container');
+        optionsContainer.innerHTML = '';
+        
+        answered = false;
+        currentQuestionType = q.question_type;
+        currentQuestionId = q.id;
+        selectedMultiOptions = [];
+        
+        const SHAPES = ['▲', '◆', '●', '■'];
+
+        if (q.question_type === 'MCQ' || q.question_type === 'TF') {
+            q.options.forEach((opt, index) => {
+                const btn = document.createElement('div');
+                btn.className = 'kahoot-btn';
+                btn.setAttribute('data-option-id', opt.id);
+                btn.onclick = function() { toggleMCQOption(opt.id, this); };
+                
+                const shape = SHAPES[index % 4];
+                btn.innerHTML = `<span class="kahoot-shape">${shape}</span><span style="flex: 1;">${opt.text}</span>`;
+                optionsContainer.appendChild(btn);
+            });
+        } 
+        else if (q.question_type === 'MULTI') {
+            q.options.forEach((opt, index) => {
+                const btn = document.createElement('div');
+                btn.className = 'kahoot-btn';
+                btn.setAttribute('data-option-id', opt.id);
+                btn.onclick = function() { toggleMultiOption(opt.id, this); };
+                
+                const shape = SHAPES[index % 4];
+                btn.innerHTML = `<span class="kahoot-shape">${shape}</span><span style="flex: 1;">${opt.text}</span>`;
+                optionsContainer.appendChild(btn);
+            });
+        }
+        else if (['WORD', 'TEXT', 'TABLE'].includes(q.question_type)) {
+            const div = document.createElement('div');
+            div.innerHTML = `<textarea id="text-answer-input" style="width: 100%; min-height: 120px; padding: 15px; font-size: 1.2rem; background: var(--bg-surface); border: 2px solid var(--glass-border); color: var(--text-main); border-radius: 12px; resize: vertical;" placeholder="Type your answer here..."></textarea>`;
+            optionsContainer.appendChild(div);
+        }
+        else if (q.question_type === 'HINT') {
+            const div = document.createElement('div');
+            div.innerHTML = `
+                <div id="hints-display-area" style="margin-bottom: 20px; text-align: left;"></div>
+                <button id="reveal-hint-btn" class="btn-action" style="width: 100%; max-width: 300px; margin: 0 auto 20px auto; display: block; background: var(--accent-secondary);" onclick="revealNextHint()">Reveal Hint 1</button>
+                <textarea id="text-answer-input" style="width: 100%; min-height: 120px; padding: 15px; font-size: 1.2rem; background: var(--bg-surface); border: 2px solid var(--glass-border); color: var(--text-main); border-radius: 12px; resize: vertical;" placeholder="Type your answer here..."></textarea>
+            `;
+            optionsContainer.appendChild(div);
+            
+            if (q.hints) {
+                // Parse hints by comma or newline
+                currentHintsArray = q.hints.split(/,|\n/).map(h => h.trim()).filter(h => h.length > 0);
+            } else {
+                currentHintsArray = [];
+                document.getElementById('reveal-hint-btn').style.display = 'none';
+            }
+        }
+
+        // Show the explicit submit button for all question types
+        document.getElementById('submit-btn-container').style.display = 'block';
+        const finalSubmit = document.getElementById('final-submit-btn');
+        finalSubmit.onclick = submitAnswerGeneral;
+        finalSubmit.style.opacity = '1';
+        finalSubmit.style.pointerEvents = 'auto';
+
+        startTimer(q.end_time_ms, q.duration);
+    }
+
+    function startTimer(endTimeMs, duration) {
+        if (timerInterval) cancelAnimationFrame(timerInterval);
+        
+        if (!endTimeMs || !duration || duration <= 0) {
+            timeLeft = 30;
+            document.getElementById('time-left').innerText = '';
+            const pBar = document.getElementById('participant-timer-bar');
+            if (pBar) pBar.style.width = '100%';
+            return;
+        }
+
+        function updateTimer() {
+            const now = Date.now();
+            let remainingMs = endTimeMs - now;
+            if (remainingMs < 0) remainingMs = 0;
+            
+            const remainingSec = Math.ceil(remainingMs / 1000);
+            timeLeft = remainingSec;
+            const percentage = (remainingMs / (duration * 1000)) * 100;
+            
+            document.getElementById('time-left').innerText = remainingSec + 's';
+            
+            const pBar = document.getElementById('participant-timer-bar');
+            if (pBar) pBar.style.width = percentage + '%';
+            
+            if (remainingMs > 0) {
+                timerInterval = requestAnimationFrame(updateTimer);
+            } else {
+                if (!answered) {
+                    submitAnswerGeneral();
+                }
+            }
+        }
+        
+        updateTimer();
+    }
+
+    // Handlers
+    function toggleMCQOption(optionId, element) {
+        if (answered) return;
+        
+        // Deselect all others
+        const btns = document.querySelectorAll('.kahoot-btn');
+        btns.forEach(btn => btn.classList.remove('selected'));
+        
+        // Select this one
+        element.classList.add('selected');
+        selectedMultiOptions = [optionId];
+    }
+
+    function toggleMultiOption(optionId, element) {
+        if (answered) return;
+        
+        const index = selectedMultiOptions.indexOf(optionId);
+        if (index > -1) {
+            selectedMultiOptions.splice(index, 1);
+            element.classList.remove('selected');
+        } else {
+            selectedMultiOptions.push(optionId);
+            element.classList.add('selected');
+        }
+    }
+
+    let currentHintsArray = [];
+    let hintsRevealed = 0;
+
+    function revealNextHint() {
+        if (hintsRevealed < currentHintsArray.length) {
+            const hintText = currentHintsArray[hintsRevealed];
+            hintsRevealed++;
+            
+            const displayArea = document.getElementById('hints-display-area');
+            displayArea.innerHTML += `<div style="background: rgba(255,255,255,0.1); padding: 10px 15px; border-radius: 8px; border-left: 4px solid var(--accent-secondary); margin-bottom: 10px; color: var(--text-main);">
+                <strong>Hint ${hintsRevealed}:</strong> ${hintText}
+            </div>`;
+            
+            const btn = document.getElementById('reveal-hint-btn');
+            if (hintsRevealed < currentHintsArray.length) {
+                btn.innerText = `Reveal Hint ${hintsRevealed + 1}`;
+            } else {
+                btn.style.display = 'none';
+            }
+        }
+    }
+
+    function submitAnswerGeneral() {
+        if (answered) return;
+        answered = true;
+        
+        disableOptions();
+        
+        let answerData = [];
+        if (['MCQ', 'TF', 'MULTI'].includes(currentQuestionType)) {
+            answerData = selectedMultiOptions; // Will be empty array if nothing selected (timeout)
+        } else {
+            const inputEl = document.getElementById('text-answer-input');
+            if (inputEl) {
+                answerData = inputEl.value.trim();
+                inputEl.disabled = true;
+            }
+        }
+        
+        sendAnswer(answerData);
+    }
+
+    function sendAnswer(answerData) {
+        quizSocket.send(JSON.stringify({
+            'type': 'submit_answer',
+            'participant_id': participantId,
+            'question_id': currentQuestionId,
+            'answer_data': answerData,
+            'time_left': timeLeft,
+            'hints_used': hintsRevealed
+        }));
+    }
+
+    function disableOptions() {
+        const btns = document.querySelectorAll('.kahoot-btn');
+        btns.forEach(btn => {
+            btn.style.opacity = '0.6';
+            btn.style.pointerEvents = 'none';
+        });
+        const submitBtn = document.getElementById('final-submit-btn');
+        if (submitBtn) {
+            submitBtn.style.opacity = '0.6';
+            submitBtn.style.pointerEvents = 'none';
+        }
+    }
+
+    function showResult(data) {
+        const feedback = document.getElementById('feedback-msg');
+        feedback.style.display = 'block';
+        if (data.is_correct) {
+            feedback.innerText = "✅ Correct!";
+            feedback.style.color = "var(--success)";
+        } else {
+            feedback.innerText = "❌ Incorrect";
+            feedback.style.color = "var(--danger)";
+        }
+        
+        currentScore = data.new_score;
+        document.getElementById('live-score').innerText = currentScore;
+        
+        if (data.correct_answers) {
+            const btns = document.querySelectorAll('.kahoot-btn');
+            btns.forEach(btn => {
+                const optId = parseInt(btn.getAttribute('data-option-id'));
+                if (data.correct_answers.includes(optId)) {
+                    btn.style.border = "4px solid var(--success)";
+                    btn.style.opacity = "1";
+                }
+            });
+        }
+        
+        if (data.pacing_mode === 'student') {
+            feedback.innerText += " Loading next question...";
+        }
+    }
+
+    function showGenericConfirmation(data) {
+        const feedback = document.getElementById('feedback-msg');
+        feedback.style.display = 'block';
+        feedback.innerText = "⏳ Answer recorded - Waiting for host...";
+        feedback.style.color = "var(--text-main)";
+        
+        if (data.pacing_mode === 'student') {
+            feedback.innerText = "⏳ Answer recorded - Loading next question...";
+        }
+    }
+
+    function showRoundEnded(data) {
+        document.getElementById('question-screen').style.display = 'none';
+        document.getElementById('waiting-screen').style.display = 'none';
+        
+        document.getElementById('round-end-screen').style.display = 'block';
+        document.getElementById('round-end-number').innerText = data.round_number;
+        document.getElementById('round-current-score').innerText = currentScore;
+    }
+
+    function showEndScreen() {
+        document.getElementById('question-screen').style.display = 'none';
+        document.getElementById('waiting-screen').style.display = 'none';
+        document.getElementById('round-end-screen').style.display = 'none';
+        document.getElementById('end-screen').style.display = 'block';
+        document.getElementById('final-score').innerText = currentScore;
+    }
+</script>
+{% endblock %}

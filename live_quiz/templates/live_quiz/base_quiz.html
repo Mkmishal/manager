@@ -1,0 +1,184 @@
+{% extends 'core_base.html' %}
+{% load static %}
+
+{% block wrapper %}
+    <nav>
+        <h1>Quiz Hub</h1>
+        <div class="nav-container">
+            <div style="display: flex; align-items: center; gap: 15px;">
+                <div class="nav-toggle" id="sidebar-toggle">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </div>
+                <div class="nav-logo" style="display: flex; align-items: center; gap: 8px;">
+                    <span style="font-size: 1.4rem;">⚡</span>
+                    <span style="font-family: var(--font-display); font-weight: 800; font-size: 1.25rem; background: linear-gradient(135deg, var(--text-main) 0%, var(--accent-secondary) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Quiz Hub</span>
+                </div>
+            </div>
+            
+            <div class="nav-user-actions">
+                <a href="{% url 'app_launcher' %}" title="App Launcher">🏠</a>
+                <div class="theme-switcher">
+                    <button class="theme-switcher-btn" id="themeSwitcherBtn" title="Change Theme">🎨</button>
+                    <div class="theme-dropdown" id="themeDropdown">
+                        <button class="theme-option" data-theme="dark">
+                            <span class="theme-icon">🌙</span>
+                            <span>Dark</span>
+                            <span class="theme-check">✓</span>
+                        </button>
+                        <button class="theme-option" data-theme="light">
+                            <span class="theme-icon">☀️</span>
+                            <span>Light</span>
+                            <span class="theme-check">✓</span>
+                        </button>
+                        <button class="theme-option" data-theme="mixed">
+                            <span class="theme-icon">🌊</span>
+                            <span>Midnight Ocean</span>
+                            <span class="theme-check">✓</span>
+                        </button>
+                    </div>
+                </div>
+                <span class="user-greeting">👋 Hi, {{user.first_name|default:user.username}}</span>
+                <a href="{% url 'logout' %}" title="Logout">⏻</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Slide-out Sidebar for Quiz App -->
+    <aside class="sidebar animate-fade-in-up" id="dashboard-sidebar">
+        <div class="sidebar-links stagger-children">
+            <a href="{% url 'live_quiz:dashboard' %}">🏠 Home</a>
+            <a href="{% url 'live_quiz:quiz_list' %}">📁 Library</a>
+            <a href="{% url 'live_quiz:session_list' %}">📊 Sessions</a>
+        </div>
+    </aside>
+    <div id="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+    <main class="main_area animate-fade-in-scale">
+        {% if messages %}
+        <div style="width: 100%; margin: 0 auto 20px auto; padding: 0 15px;">
+            {% for message in messages %}
+            <div style="padding: 14px 20px; border-radius: 10px; margin-bottom: 15px; border: 1px solid {% if 'success' in message.tags %}var(--success){% else %}var(--danger){% endif %}; background: {% if 'success' in message.tags %}var(--success-glow){% else %}var(--danger-glow){% endif %}; color: {% if 'success' in message.tags %}var(--success){% else %}var(--danger){% endif %}; font-family: var(--font-body); font-size: 0.95rem; font-weight: 500; display: flex; align-items: center; gap: 10px;">
+                <span>{% if 'success' in message.tags %}✓{% else %}⚠️{% endif %}</span>
+                <span>{{ message }}</span>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        {% block content %}
+        {% endblock %}
+    </main>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function toggleSidebar() {
+        const sidebar = document.getElementById('dashboard-sidebar');
+        const overlay = document.getElementById('sidebar-overlay');
+        const toggle = document.getElementById('sidebar-toggle');
+        
+        if (sidebar) {
+            sidebar.classList.toggle('active');
+            if (overlay) {
+                overlay.style.display = sidebar.classList.contains('active') ? 'block' : 'none';
+            }
+            if (toggle) {
+                toggle.classList.toggle('active');
+            }
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        const navToggle = document.getElementById('sidebar-toggle');
+        
+        if (navToggle) {
+            navToggle.addEventListener('click', toggleSidebar);
+        }
+
+        document.querySelectorAll('.sidebar-links a').forEach(link => {
+            link.addEventListener('click', () => {
+                const sidebar = document.getElementById('dashboard-sidebar');
+                if (sidebar && sidebar.classList.contains('active')) {
+                    toggleSidebar();
+                }
+            });
+        });
+
+        // Active link highlighting: exact match preferred, otherwise longest matching prefix
+        const currentPath = window.location.pathname;
+        const normalize = path => path ? path.replace(/\/+$/, '') : '';
+        const normCurrent = normalize(currentPath);
+
+        const links = Array.from(document.querySelectorAll('.sidebar-links a'));
+        links.forEach(l => l.classList.remove('active'));
+
+        // 1. Exact match first
+        let matchedLink = links.find(link => {
+            const href = link.getAttribute('href');
+            return href && href !== '#' && normalize(href) === normCurrent;
+        });
+
+        // 2. If no exact match (e.g. subpages), match the longest prefix (excluding root if more specific exists)
+        if (!matchedLink) {
+            let longestLen = 0;
+            links.forEach(link => {
+                const href = link.getAttribute('href');
+                if (!href || href === '#') return;
+                const normHref = normalize(href);
+                if (normHref && normCurrent.startsWith(normHref + '/')) {
+                    if (normHref.length > longestLen) {
+                        longestLen = normHref.length;
+                        matchedLink = link;
+                    }
+                }
+            });
+        }
+
+        if (matchedLink) {
+            matchedLink.classList.add('active');
+        }
+    });
+
+    // Theme Switcher Logic
+    (function() {
+        const btn = document.getElementById('themeSwitcherBtn');
+        const dropdown = document.getElementById('themeDropdown');
+        const options = document.querySelectorAll('.theme-option');
+        const currentTheme = localStorage.getItem('app-theme') || 'dark';
+
+        function updateActiveOption(theme) {
+            options.forEach(opt => {
+                opt.classList.toggle('active', opt.dataset.theme === theme);
+            });
+            const icons = { dark: '🌙', light: '☀️', mixed: '🌊' };
+            btn.textContent = icons[theme] || '🎨';
+        }
+
+        updateActiveOption(currentTheme);
+
+        btn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            dropdown.classList.toggle('show');
+        });
+
+        options.forEach(opt => {
+            opt.addEventListener('click', function(e) {
+                e.stopPropagation();
+                const theme = this.dataset.theme;
+                document.documentElement.setAttribute('data-theme', theme);
+                document.body.setAttribute('data-theme', theme);
+                localStorage.setItem('app-theme', theme);
+                updateActiveOption(theme);
+                dropdown.classList.remove('show');
+            });
+        });
+
+        document.addEventListener('click', function() {
+            dropdown.classList.remove('show');
+        });
+    })();
+</script>
+{% endblock %}

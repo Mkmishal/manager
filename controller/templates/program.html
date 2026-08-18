@@ -1,4 +1,4 @@
-{% extends 'dashboard.html' %}
+{% extends 'controller/base_controller.html' %}
 {% load static %}
 {% block content %}
 
@@ -7,344 +7,398 @@
 
 
 <div class="control_panel">
-  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 15px; border-bottom: 1px solid var(--glass-border); padding-bottom: 15px;">
-    <h1 style="margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 2.2rem; background: linear-gradient(135deg, #fff 0%, #a5b4fc 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Program Panel</h1>
-    
-    <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
-      <!-- Excel Operations Group -->
-      {% if user.is_superuser or user.is_staff %}
-      <div style="display: flex; gap: 8px; background: rgba(255, 255, 255, 0.03); border: 1px solid var(--glass-border); padding: 5px; border-radius: 10px; align-items: center; height: 42px; box-sizing: border-box;">
-        <a href="{% url 'export_programs_template' %}" style="text-decoration: none; background: transparent; color: var(--text-muted); padding: 8px 14px; border: none; border-radius: 6px; font-size: 0.85rem; font-weight: 500; transition: all 0.2s; display: inline-flex; align-items: center; height: 32px; box-sizing: border-box; line-height: 1;" onmouseover="this.style.color='#fff'" onmouseout="this.style.color='var(--text-muted)'">
-            📥 Get Template
-        </a>
-        
-        <!-- Styled Autosubmitting Import Form -->
-        <form id="importExcelForm" style="display: inline-flex; align-items: center; margin: 0; width: auto;">
-            {% csrf_token %}
-            <label class="custom-file-label" onmouseover="this.style.borderColor='var(--accent-primary)'; this.style.color='#fff'" onmouseout="this.style.borderColor='rgba(255,255,255,0.2)'; this.style.color='var(--text-muted)'">
-                <span id="file-name-display">Upload Excel</span>
-                <input type="file" name="excel_file" accept=".xlsx" required onchange="updateFileNameAndSubmit(this)" style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer;">
-            </label>
-        </form>
-      </div>
+  <div
+    style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 15px; border-bottom: 1px solid var(--glass-border); padding-bottom: 15px;">
+    <h1
+      style="margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 2.2rem; background: linear-gradient(135deg, var(--text-main) 0%, var(--accent-primary-hover) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+      Program Panel</h1>
 
-      <button type="button" onclick="openAddProgramModal()" style="background: linear-gradient(135deg, var(--accent-primary) 0%, #4f46e5 100%); border: none; color: #fff; padding: 10px 20px; border-radius: 8px; font-size: 0.9rem; font-weight: 600; cursor: pointer; transition: all 0.2s; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 4px 12px rgba(99, 102, 241, 0.2); height: 42px; box-sizing: border-box;">
-          ➕ Add Program
+    <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+      <!-- Program Operations Group -->
+      <a href="{% url 'print_all_sheets' %}" target="_blank" class="btn-outline"
+        style="text-decoration: none; background: var(--glass-bg); border: 1px solid var(--glass-border); color: var(--text-light); padding: 9px 16px; border-radius: 8px; font-size: 0.88rem; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; height: 40px; box-sizing: border-box; transition: all 0.2s;">
+        🖨️ Judging Sheets
+      </a>
+
+      {% if user.is_superuser or user.is_staff %}
+      <a href="{% url 'export_programs_csv' %}" class="btn-outline"
+        style="text-decoration: none; background: var(--glass-bg); border: 1px solid var(--glass-border); color: var(--text-light); padding: 9px 16px; border-radius: 8px; font-size: 0.88rem; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; height: 40px; box-sizing: border-box; transition: all 0.2s;">
+        📥 Export Programs
+      </a>
+
+      <button type="button" onclick="openImportWizard('programs')" class="btn-action"
+        style="background: rgba(99, 102, 241, 0.15); border: 1px solid rgba(99, 102, 241, 0.4); color: var(--accent-primary-hover); padding: 9px 16px; border-radius: 8px; font-size: 0.88rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; height: 40px; box-sizing: border-box; transition: all 0.2s;">
+        📤 Import CSV/Excel
+      </button>
+
+      <button type="button" onclick="openAddProgramModal()"
+        style="background: linear-gradient(135deg, var(--accent-primary) 0%, #4f46e5 100%); border: none; color: var(--text-main); padding: 10px 20px; border-radius: 8px; font-size: 0.9rem; font-weight: 600; cursor: pointer; transition: all 0.2s; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 4px 12px rgba(99, 102, 241, 0.2); height: 40px; box-sizing: border-box;">
+        ➕ Add Program
       </button>
       {% endif %}
     </div>
   </div>
-  
-  <div id="filters"></div>
-  <p>Filtering shortcults: ("<strong>,</strong>" for OR), ("<strong>+</strong>" for AND), for column based filtering
-    ("<strong>column_name</strong>"<strong>:</strong>"<strong>value_to_filter</strong>")</p>
-  <input type="text" id="searchInput" onkeyup="filterTable()" placeholder="Search programs..." />
-  <div
-    style="max-height: calc(100vh - 350px); overflow: auto; width: 100%; border-radius: 12px; border: 1px solid var(--glass-border); margin: 20px 0; background: rgba(19, 10, 36, 0.4); backdrop-filter: blur(10px);">
-    <table class="styled-table" id="programTable" style="margin: 0; min-width: 1200px; width: 100%;">
-      <thead>
-        <tr>
-          <th>ID</th>
-          <th>Code</th>
-          <th>Name</th>
-          <th>Mode</th>
-          <th>Category</th>
-          <th>Section</th>
-          <th>Type</th>
-          <th>Skill</th>
-          <th>Quiz</th>
-          <th>Duration</th>
-          <th>Count</th>
-          <th>Section Counts</th>
-          <th>Program Duration</th>
-          <th>Date</th>
-          <th>Status</th>
-          {% if user.is_superuser or user.is_staff %}
-          <th style="text-align: center;">Actions</th>
-          {% endif %}
-        </tr>
-      </thead>
-      <tbody>
-        {% for program in program %}
-        <tr data-mode="{{ program.mode }}" data-category="{{ program.category }}" data-section="{{ program.section }}"
-          data-type="{{ program.type }}">
-          <td>{{program.id}}</td>
-          <td>{{program.code|default:"-"}}</td>
-          <td>{{program.name|default:"-"}}</td>
-          <td>{{program.mode|default:"-"}}</td>
-          <td>{{program.category|default:"-"}}</td>
-          <td>{{program.section|default:"-"}}</td>
-          <td>{{program.type|default:"-"}}</td>
-          <td>{{program.skill|default:"-"}}</td>
-          <td>{{program.is_quiz}}</td>
-          <td>{{program.event_duration|default:"-"}}</td>
-          <td>{{program.count|default:"-"}}</td>
-          <td>
-              {% for sc in program.section_counts.all %}
-                  {{ sc.section }}: {{ sc.count }}{% if not forloop.last %}, {% endif %}
-              {% empty %}
-                  -
-              {% endfor %}
-          </td>
-          <td>{{program.program_duration|default:"-"}}</td>
-          <td>{{program.date|date:"Y-m-d"|default:"-"}}</td>
-          <td>✔️</td>
-          {% if user.is_superuser or user.is_staff %}
-          <td style="text-align: center;">
-            <div style="display: flex; gap: 8px; justify-content: center; align-items: center;">
-              <a href="#" class="edit-btn"
-                 data-id="{{ program.id }}"
-                 data-code="{{ program.code|default:'' }}"
-                 data-name="{{ program.name|default:'' }}"
-                 data-mode="{{ program.mode|default:'' }}"
-                 data-category="{{ program.category|default:'' }}"
-                 data-section="{{ program.section|default:'' }}"
-                 data-type="{{ program.type|default:'' }}"
-                 data-skill="{{ program.skill|default:'' }}"
-                 data-is_quiz="{{ program.is_quiz }}"
-                 data-event_duration="{{ program.event_duration|default:'' }}"
-                 data-count="{{ program.count|default:'' }}"
-                 data-section_counts="{% for sc in program.section_counts.all %}{{ sc.section }}:{{ sc.count }}{% if not forloop.last %},{% endif %}{% endfor %}"
-                 data-program_duration="{{ program.program_duration|default:'' }}"
-                 data-date="{{ program.date|date:'Y-m-d' }}"
-                 style="text-decoration: none; font-size: 1.1rem;" title="Edit">✏️</a>
-              <a href="{% url 'delete_program' program.id %}"
-                 onclick="return confirm('Are you sure you want to delete this program?');"
-                 style="text-decoration: none; font-size: 1.1rem;" title="Delete">🗑️</a>
+
+    <div style="display: flex; gap: 10px; align-items: center; margin-bottom: 15px;">
+        <div class="filter-dropdown-container" style="position: relative; display: inline-block;">
+            <button id="filterDropdownBtn"
+                onclick="document.getElementById('filterDropdownContent').style.display = document.getElementById('filterDropdownContent').style.display === 'none' ? 'block' : 'none'"
+                style="background: var(--glass-bg); border: 1px solid var(--glass-border); padding: 8px 15px; border-radius: 8px; color: var(--text-light); cursor: pointer; display: flex; align-items: center; gap: 8px; transition: all 0.2s;"
+                onmouseover="this.style.background='var(--table-row-hover)'"
+                onmouseout="this.style.background='var(--table-row-hover)'">
+                <span id="filterIndicator" style="font-size: 1.1rem; color: var(--text-muted);">◇</span> Filter By Field
+                <span>▼</span>
+                <span id="clearFiltersIcon" onclick="clearAllFilters(); event.stopPropagation();"
+                    style="display: none; font-size: 1.1rem; margin-left: 6px; padding-left: 10px; border-left: 1px solid var(--glass-border); color: #ef4444; transition: transform 0.2s;"
+                    title="Clear Filters" onmouseover="this.style.transform='scale(1.1)'"
+                    onmouseout="this.style.transform='scale(1)'">✖</span>
+            </button>
+            <div id="filterDropdownContent"
+                style="display: none; position: absolute; top: 100%; left: 0; background: var(--sidebar-bg); backdrop-filter: blur(10px); min-width: 350px; border: 1px solid var(--glass-border); border-radius: 8px; padding: 12px; z-index: 1000; box-shadow: 0 10px 25px rgba(0,0,0,0.5); margin-top: 8px; max-height: 400px; overflow-y: auto;">
+                <div id="filters" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;"></div>
             </div>
-          </td>
-          {% endif %}
-        </tr>
-        {% endfor %}
-        <!-- Add more rows -->
-      </tbody>
-    </table>
+        </div>
+
+        <input type="text" id="live-search-input" class="form-control"
+            placeholder="Search by name, code, or category..." autocomplete="off"
+            style="flex-grow: 1; max-width: 400px; padding: 10px 15px; border-radius: 8px; border: 1px solid var(--glass-border); background: var(--glass-bg); color: var(--text-main); margin-left: auto;" />
+    </div>
+    <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 10px;">Filtering shortcuts:
+        ("<strong>,</strong>" for OR), ("<strong>+</strong>" for AND), for column based filtering
+        ("<strong>column_name</strong>"<strong>:</strong>"<strong>value_to_filter</strong>")</p>
+  <div>
+    <div class="card-grid" id="programTable">
+      <!-- Universal Skeletons -->
+      {% for i in "12345678" %}
+      <div class="card skeleton skeleton-card">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <div class="skeleton-text-line" style="width: 55%; height: 18px;"></div>
+          <div class="skeleton-text-line" style="width: 20%; height: 18px;"></div>
+        </div>
+        <div style="display: flex; gap: 6px; margin-top: 6px;">
+          <div class="skeleton-text-line" style="width: 25%; height: 16px; border-radius: 12px;"></div>
+          <div class="skeleton-text-line" style="width: 20%; height: 16px; border-radius: 12px;"></div>
+          <div class="skeleton-text-line" style="width: 20%; height: 16px; border-radius: 12px;"></div>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px;">
+          <div class="skeleton-text-line" style="height: 40px; border-radius: 6px;"></div>
+          <div class="skeleton-text-line" style="height: 40px; border-radius: 6px;"></div>
+        </div>
+        <div class="skeleton-text-line" style="width: 80%; height: 14px; margin-top: 10px;"></div>
+      </div>
+      {% endfor %}
+    </div>
   </div>
 
-</div>
 </div>
 
 <!-- ✅ ADD PROGRAM MODAL -->
 <div id="addProgramModal" class="modal modal-lg" style="display: none;">
-    <div class="modal-content">
-        <span class="close" onclick="closeAddProgramModal()" style="cursor: pointer;">&times;</span>
-        <h2>Create New Program</h2>
-        <form id="createProgramForm">
-            {% csrf_token %}
-            <div class="form-grid">
-                {% for field in form %}
-                    <div class="form-group">
-                        <label>{{ field.label }}:</label>
-                        {{ field }}
-                    </div>
-                {% endfor %}
-            </div>
-            <button type="submit" style="margin-top: 15px;">Save Program</button>
-        </form>
-        <p id="responseMessage" style="color: #9ef; margin-top: 10px;"></p>
-    </div>
+  <div class="modal-content">
+    <span class="close" onclick="closeAddProgramModal()" style="cursor: pointer;">&times;</span>
+    <h2>Create New Program</h2>
+    <form id="createProgramForm">
+      {% csrf_token %}
+      <div class="form-grid">
+        {% for field in form %}
+        <div class="form-group">
+          <label>{{ field.label }}:</label>
+          {{ field }}
+        </div>
+        {% endfor %}
+      </div>
+      <button type="submit" style="margin-top: 15px;">Save Program</button>
+    </form>
+    <p id="responseMessage" style="color: #9ef; margin-top: 10px;"></p>
+  </div>
 </div>
 
 <!-- ✅ EDIT PROGRAM MODAL -->
 <div id="editProgramModal" class="modal modal-lg" style="display: none;">
-    <div class="modal-content">
-        <span class="close" onclick="closeEditProgramModal()" style="cursor: pointer;">&times;</span>
-        <h2>Edit Program</h2>
-        <form id="editProgramForm" action="" method="post">
-            {% csrf_token %}
-            
-            <div class="form-grid">
-                <div class="form-group">
-                    <label>Code:</label>
-                    <input type="text" name="code" id="edit_program_code">
-                </div>
-                
-                <div class="form-group">
-                    <label>Name:</label>
-                    <input type="text" name="name" id="edit_program_name" required>
-                </div>
-                
-                <div class="form-group">
-                    <label>Mode:</label>
-                    <input type="text" name="mode" id="edit_program_mode">
-                </div>
-                
-                <div class="form-group">
-                    <label>Category:</label>
-                    <select name="category" id="edit_program_category">
-                        {% for val, label in form.category.field.choices %}
-                            <option value="{{ val }}">{{ label }}</option>
-                        {% endfor %}
-                    </select>
-                </div>
-                
-                <div class="form-group">
-                    <label>Section:</label>
-                    <select name="section" id="edit_program_section">
-                        {% for val, label in form.section.field.choices %}
-                            <option value="{{ val }}">{{ label }}</option>
-                        {% endfor %}
-                    </select>
-                </div>
-                
-                <div class="form-group">
-                    <label>Type:</label>
-                    <select name="type" id="edit_program_type">
-                        {% for val, label in form.type.field.choices %}
-                            <option value="{{ val }}">{{ label }}</option>
-                        {% endfor %}
-                    </select>
-                </div>
-                
-                <div class="form-group">
-                    <label>Skill:</label>
-                    <select name="skill" id="edit_program_skill">
-                        {% for val, label in form.skill.field.choices %}
-                            <option value="{{ val }}">{{ label }}</option>
-                        {% endfor %}
-                    </select>
-                </div>
-                
-                <div class="form-group form-grid-full">
-                    <label style="display: inline-flex; align-items: center; gap: 8px; margin: 0; cursor: pointer;">
-                        <input type="checkbox" name="is_quiz" id="edit_program_is_quiz"> Is Quiz
-                    </label>
-                </div>
-                
-                <div class="form-group">
-                    <label>Event Duration:</label>
-                    <input type="number" name="event_duration" id="edit_program_event_duration">
-                </div>
-                
-                <div class="form-group">
-                    <label>Count:</label>
-                    <input type="number" name="count" id="edit_program_count">
-                </div>
-                
-                <div class="form-group">
-                    <label>Group Count:</label>
-                    <input type="number" name="group_count" id="edit_program_group_count">
-                </div>
-                
-                <div class="form-group">
-                    <label>Program Duration:</label>
-                    <input type="number" name="program_duration" id="edit_program_program_duration">
-                </div>
+  <div class="modal-content">
+    <span class="close" onclick="closeEditProgramModal()" style="cursor: pointer;">&times;</span>
+    <h2>Edit Program</h2>
+    <form id="editProgramForm" action="" method="post">
+      {% csrf_token %}
 
-                <div class="form-group">
-                    <label>Date:</label>
-                    <input type="date" name="date" id="edit_program_date">
-                </div>
-            </div>
-            
-            <button type="submit" style="margin-top: 15px;">Save Changes</button>
-        </form>
-    </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Code:</label>
+          <input type="text" name="code" id="edit_program_code">
+        </div>
+
+        <div class="form-group">
+          <label>Name:</label>
+          <input type="text" name="name" id="edit_program_name" required>
+        </div>
+
+        <div class="form-group">
+          <label>Mode:</label>
+          <input type="text" name="mode" id="edit_program_mode">
+        </div>
+
+        <div class="form-group">
+          <label>Category:</label>
+          <select name="category" id="edit_program_category">
+            {% for val, label in form.category.field.choices %}
+            <option value="{{ val }}">{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Section:</label>
+          <select name="section" id="edit_program_section">
+            {% for val, label in form.section.field.choices %}
+            <option value="{{ val }}">{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Type:</label>
+          <select name="type" id="edit_program_type">
+            {% for val, label in form.type.field.choices %}
+            <option value="{{ val }}">{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Skill:</label>
+          <select name="skill" id="edit_program_skill">
+            {% for val, label in form.skill.field.choices %}
+            <option value="{{ val }}">{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group form-grid-full" style="display: flex; gap: 20px; flex-wrap: wrap;">
+          <label style="display: inline-flex; align-items: center; gap: 8px; margin: 0; cursor: pointer;">
+            <input type="checkbox" name="is_quiz" id="edit_program_is_quiz"> Is Quiz
+          </label>
+          <label style="display: inline-flex; align-items: center; gap: 8px; margin: 0; cursor: pointer;">
+            <input type="checkbox" name="requires_content_registration" id="edit_program_requires_content_registration"> 📝 Requires Content Registration (Lyrics/Speech)
+          </label>
+        </div>
+
+        <div class="form-group">
+          <label>Event Duration:</label>
+          <input type="number" name="event_duration" id="edit_program_event_duration">
+        </div>
+
+        <div class="form-group">
+          <label>Count:</label>
+          <input type="number" name="count" id="edit_program_count">
+        </div>
+
+        <div class="form-group">
+          <label>Group Count:</label>
+          <input type="number" name="group_count" id="edit_program_group_count">
+        </div>
+
+        <div class="form-group">
+          <label>Program Duration:</label>
+          <input type="number" name="program_duration" id="edit_program_program_duration">
+        </div>
+
+        <div class="form-group">
+          <label>Date:</label>
+          <input type="date" name="date" id="edit_program_date">
+        </div>
+      </div>
+
+      <button type="submit" style="margin-top: 15px;">Save Changes</button>
+    </form>
+  </div>
 </div>
 
-
 <script>
-  const table = document.getElementById("programTable");
-  const thead = table.querySelector("thead");
-  const tbody = table.querySelector("tbody");
-  const filterContainer = document.getElementById("filters");
-  const rows = Array.from(tbody.rows);
-  const columnCount = thead.rows[0].cells.length;
-  const selects = [];
+  // Auto-generate dropdown filters based on card data
+  document.addEventListener("DOMContentLoaded", function () {
+    const cardGrid = document.getElementById("programTable");
+    if (!cardGrid) return;
+    const cards = Array.from(cardGrid.querySelectorAll(".program-card"));
+    const filtersContainer = document.getElementById("filters");
 
-  const headers = Array.from(thead.rows[0].cells).map(cell => cell.textContent.trim().toLowerCase());
+    if (filtersContainer) {
+      const filterFields = [
+        { key: "code", label: "Code" },
+        { key: "category", label: "Category" },
+        { key: "mode", label: "Mode" },
+        { key: "section", label: "Section" },
+        { key: "type", label: "Type" },
+        { key: "skill", label: "Skill" },
+        { key: "is_quiz", label: "Quiz" },
+        { key: "event_duration", label: "Duration" },
+        { key: "count", label: "Count" },
+        { key: "date", label: "Date" }
+      ];
 
-  // Step 1: Create one select per column (skipping actions/status)
-  for (let colIndex = 0; colIndex < columnCount; colIndex++) {
-    const colName = thead.rows[0].cells[colIndex].textContent.trim().toLowerCase();
-    if (colName === "actions" || colName === "status") {
-      continue;
+      filtersContainer.innerHTML = '';
+
+      filterFields.forEach(f => {
+        const values = new Set();
+        cards.forEach(card => {
+          const val = (card.dataset[f.key] || "").trim();
+          if (val && val !== "-" && val !== "None" && val !== "none") {
+            values.add(val);
+          }
+        });
+
+        if (values.size > 0) {
+          const select = document.createElement("select");
+          select.style.width = "100%";
+          select.style.padding = "6px 10px";
+          select.style.background = "var(--input-bg)";
+          select.style.color = "var(--text-main)";
+          select.style.border = "1px solid var(--glass-border)";
+          select.style.borderRadius = "6px";
+          select.className = "dropdown-filter";
+          select.dataset.field = f.key;
+
+          select.innerHTML = `<option value="">-- All ${f.label}s --</option>`;
+          Array.from(values).sort().forEach(v => {
+            select.innerHTML += `<option value="${v.toLowerCase()}">${v}</option>`;
+          });
+
+          select.addEventListener("change", applyDropdownFilters);
+
+          const wrapper = document.createElement("div");
+          wrapper.appendChild(select);
+          filtersContainer.appendChild(wrapper);
+        }
+      });
     }
 
-    const select = document.createElement("select");
-    select.className = "field";
-    select.id = "filter_col" + colIndex;
-    select.dataset.colIndex = colIndex;
+    // Attach search input listener
+    const searchInput = document.getElementById("searchInput");
+    if (searchInput) {
+      searchInput.addEventListener("input", filterTable);
+    }
 
-    const defaultOption = document.createElement("option");
-    defaultOption.value = "";
-    defaultOption.textContent = "All " + thead.rows[0].cells[colIndex].textContent;
-    select.appendChild(defaultOption);
+    // Attach edit button listeners
+    bindEditButtons();
+  });
 
-    const values = new Set();
-    rows.forEach(row => {
-      if (row.cells[colIndex]) {
-        values.add(row.cells[colIndex].textContent.trim());
-      }
-    });
-
-    [...values].sort().forEach(value => {
-      const opt = document.createElement("option");
-      opt.value = value;
-      opt.textContent = value;
-      select.appendChild(opt);
-    });
-
-    filterContainer.appendChild(select);
-    selects.push(select);
-
-    select.addEventListener("change", filterTable);
+  function applyDropdownFilters() {
+    filterTable();
   }
 
-  // Attach search input listener
-  const searchInput = document.getElementById("searchInput");
-  if (searchInput) {
-    searchInput.addEventListener("input", filterTable);
+  function clearAllFilters() {
+    document.querySelectorAll(".dropdown-filter").forEach(sel => sel.value = "");
+    const searchInput = document.getElementById("searchInput");
+    if (searchInput) searchInput.value = "";
+    filterTable();
   }
 
   function filterTable() {
-    const input = (searchInput?.value || "").toLowerCase();
-    const andGroups = input.split('+').map(g => g.trim()).filter(Boolean);
+    const searchInput = (document.getElementById("searchInput")?.value || "").toLowerCase().trim();
+    const selects = document.querySelectorAll(".dropdown-filter");
+    const cards = document.querySelectorAll("#programTable .program-card");
 
-    rows.forEach(row => {
-      const tds = row.getElementsByTagName("td");
+    // Build active dropdown filters
+    const activeFilters = [];
+    selects.forEach(sel => {
+      if (sel.value) {
+        activeFilters.push({
+          field: sel.dataset.field,
+          val: sel.value.toLowerCase().trim()
+        });
+      }
+    });
 
-      let show = true;
+    // Manage UI icons safely
+    const clearFiltersIcon = document.getElementById("clearFiltersIcon");
+    const filterIndicator = document.getElementById("filterIndicator");
 
-      // 1. Check dropdown filters using dataset colIndex
-      selects.forEach((select) => {
-        const colIdx = parseInt(select.dataset.colIndex);
-        const selectedValue = select.value;
-        const cellValue = row.cells[colIdx].textContent.trim();
-        if (selectedValue && selectedValue !== cellValue) {
-          show = false;
+    const anyFilterActive = (searchInput.length > 0 || activeFilters.length > 0);
+    if (clearFiltersIcon) clearFiltersIcon.style.display = anyFilterActive ? "inline-block" : "none";
+    if (filterIndicator) {
+      filterIndicator.style.color = anyFilterActive ? "var(--accent-primary)" : "var(--text-muted)";
+      filterIndicator.textContent = anyFilterActive ? "◆" : "◇";
+    }
+
+    cards.forEach(card => {
+      let showCard = true;
+
+      // 1. Check dropdown filters (EXACT MATCH)
+      for (let filter of activeFilters) {
+        const cardVal = (card.dataset[filter.field] || "").toLowerCase().trim();
+        if (cardVal !== filter.val) {
+          showCard = false;
+          break;
         }
-      });
+      }
 
-      // 2. Check input filter if still showing
-      if (show && andGroups.length > 0) {
-        for (const group of andGroups) {
-          let groupMatch = false;
+      if (!showCard) {
+        card.style.display = 'none';
+        return;
+      }
 
-          if (group.includes(':')) {
-            const [col, values] = group.split(':');
-            const colIndex = headers.indexOf(col.trim());
-            if (colIndex === -1) continue;
+      // 2. Check text search (SUBSTRING MATCH with AND/OR logic)
+      if (searchInput !== '') {
+        let orQueries = searchInput.split(',').map(q => q.trim()).filter(Boolean);
+        if (orQueries.length > 0) {
+          let cardMatchesAnyOr = false;
 
-            const cellText = (tds[colIndex]?.textContent || '').toLowerCase();
-            const orTerms = values.split(',').map(v => v.trim());
-            groupMatch = orTerms.some(term => cellText.includes(term));
-          } else {
-            const rowText = row.textContent.toLowerCase();
-            const orTerms = group.split(',').map(v => v.trim());
-            groupMatch = orTerms.some(term => rowText.includes(term));
+          for (let orQuery of orQueries) {
+            let andQueries = orQuery.split('+').map(q => q.trim()).filter(Boolean);
+            let matchesAllAnd = true;
+
+            for (let andQuery of andQueries) {
+              if (andQuery.includes(':')) {
+                const parts = andQuery.split(':');
+                const colName = parts[0].trim().toLowerCase();
+                const colVal = parts.slice(1).join(':').trim().toLowerCase();
+
+                let resolvedKey = colName;
+                if (colName === 'starred') resolvedKey = 'is_starred';
+                if (colName === 'quiz') resolvedKey = 'is_quiz';
+                if (colName === 'multilingual') resolvedKey = 'is_multilingual';
+                if (colName === 'duration') resolvedKey = 'event_duration';
+                if (colName === 'participants') resolvedKey = 'count';
+
+                const targetData = (card.dataset[resolvedKey] || card.dataset[colName] || "").toLowerCase();
+                if (!targetData.includes(colVal)) {
+                  matchesAllAnd = false;
+                  break;
+                }
+              } else {
+                const cardFullText = (card.textContent + " " + (card.dataset.code || "")).toLowerCase();
+                if (!cardFullText.includes(andQuery)) {
+                  matchesAllAnd = false;
+                  break;
+                }
+              }
+            }
+
+            if (matchesAllAnd) {
+              cardMatchesAnyOr = true;
+              break;
+            }
           }
 
-          if (!groupMatch) {
-            show = false;
-            break;
+          if (!cardMatchesAnyOr) {
+            showCard = false;
           }
         }
       }
 
-      row.style.display = show ? "" : "none";
+      card.style.display = showCard ? "" : "none";
     });
   }
+
+  // Close filter dropdown on click outside
+  document.addEventListener('click', function (e) {
+    const dropdown = document.getElementById('filterDropdownContent');
+    const btn = document.getElementById('filterDropdownBtn');
+    if (dropdown && dropdown.style.display === 'block') {
+      if (!dropdown.contains(e.target) && !btn.contains(e.target)) {
+        dropdown.style.display = 'none';
+      }
+    }
+  });
 
   // CSRF Utility
   function getCSRFToken() {
@@ -373,7 +427,7 @@
   // Handle Add Program AJAX Form Submission
   const createForm = document.getElementById('createProgramForm');
   if (createForm) {
-    createForm.addEventListener('submit', function(e) {
+    createForm.addEventListener('submit', function (e) {
       e.preventDefault();
       const formData = new FormData(this);
 
@@ -384,31 +438,31 @@
         },
         body: formData
       })
-      .then(res => res.json())
-      .then(data => {
-        const respMsg = document.getElementById('responseMessage');
-        respMsg.textContent = data.message;
-        if (data.success) {
-          this.reset();
-          setTimeout(() => {
-            closeAddProgramModal();
-            location.reload();
-          }, 1000);
-        }
-      });
+        .then(res => res.json())
+        .then(data => {
+          const respMsg = document.getElementById('responseMessage');
+          respMsg.textContent = data.message;
+          if (data.success) {
+            this.reset();
+            setTimeout(() => {
+              closeAddProgramModal();
+              location.reload();
+            }, 1000);
+          }
+        });
     });
   }
 
-  // Autosubmit and update filename for programs
+  // Handle Autosubmitting Excel Form with Loading State
   function updateFileNameAndSubmit(input) {
     if (input.files && input.files[0]) {
       const display = document.getElementById("file-name-display");
       display.textContent = "Uploading: " + input.files[0].name;
       display.style.color = "#10B981";
-      
+
       const form = document.getElementById("importExcelForm");
       const formData = new FormData(form);
-      
+
       const label = input.closest('label');
       label.style.pointerEvents = 'none';
       label.style.opacity = '0.7';
@@ -420,59 +474,62 @@
         },
         body: formData
       })
-      .then(res => res.json())
-      .then(data => {
-        alert(data.message);
-        if (data.success) {
-          location.reload();
-        } else {
+        .then(res => res.json())
+        .then(data => {
+          alert(data.message);
+          if (data.success) {
+            location.reload();
+          } else {
+            display.textContent = "Upload Excel";
+            display.style.color = "var(--text-muted)";
+            label.style.pointerEvents = 'auto';
+            label.style.opacity = '1';
+            form.reset();
+          }
+        })
+        .catch(err => {
+          alert("Error importing file.");
           display.textContent = "Upload Excel";
           display.style.color = "var(--text-muted)";
           label.style.pointerEvents = 'auto';
           label.style.opacity = '1';
           form.reset();
-        }
-      })
-      .catch(err => {
-        alert("Error importing file.");
-        display.textContent = "Upload Excel";
-        display.style.color = "var(--text-muted)";
-        label.style.pointerEvents = 'auto';
-        label.style.opacity = '1';
-        form.reset();
-      });
+        });
     }
   }
 
   // Edit Program triggers
-  document.querySelectorAll('.edit-btn').forEach(btn => {
-    btn.addEventListener('click', function(e) {
-      e.preventDefault();
-      
-      const prog = {
-        id: this.dataset.id,
-        code: this.dataset.code,
-        name: this.dataset.name,
-        mode: this.dataset.mode,
-        category: this.dataset.category,
-        section: this.dataset.section,
-        type: this.dataset.type,
-        skill: this.dataset.skill,
-        is_quiz: this.dataset.is_quiz === 'True' || this.dataset.is_quiz === 'true',
-        event_duration: this.dataset.event_duration,
-        count: this.dataset.count,
-        group_count: this.dataset.group_count,
-        program_duration: this.dataset.program_duration,
-        date: this.dataset.date
-      };
+  function bindEditButtons() {
+    document.querySelectorAll('.edit-btn').forEach(btn => {
+      btn.addEventListener('click', function (e) {
+        e.preventDefault();
 
-      openEditProgramModal(prog);
+        const prog = {
+          id: this.dataset.id,
+          code: this.dataset.code,
+          name: this.dataset.name,
+          mode: this.dataset.mode,
+          category: this.dataset.category,
+          section: this.dataset.section,
+          type: this.dataset.type,
+          skill: this.dataset.skill,
+          is_quiz: this.dataset.is_quiz === 'True' || this.dataset.is_quiz === 'true',
+          requires_content_registration: this.dataset.requires_content_registration === 'True' || this.dataset.requires_content_registration === 'true',
+          event_duration: this.dataset.event_duration,
+          count: this.dataset.count,
+          group_count: this.dataset.group_count,
+          program_duration: this.dataset.program_duration,
+          date: this.dataset.date
+        };
+
+        openEditProgramModal(prog);
+      });
     });
-  });
+  }
 
   function openEditProgramModal(prog) {
     document.getElementById('editProgramForm').action = `/program/edit/${prog.id}/`;
-    
+
     document.getElementById('edit_program_code').value = prog.code;
     document.getElementById('edit_program_name').value = prog.name;
     document.getElementById('edit_program_mode').value = prog.mode;
@@ -481,6 +538,7 @@
     document.getElementById('edit_program_type').value = prog.type;
     document.getElementById('edit_program_skill').value = prog.skill;
     document.getElementById('edit_program_is_quiz').checked = prog.is_quiz;
+    document.getElementById('edit_program_requires_content_registration').checked = Boolean(prog.requires_content_registration);
     document.getElementById('edit_program_event_duration').value = prog.event_duration;
     document.getElementById('edit_program_count').value = prog.count;
     document.getElementById('edit_program_group_count').value = prog.group_count;
@@ -490,6 +548,307 @@
     document.getElementById('editProgramModal').style.display = 'block';
     document.getElementById('blur-overlay').style.display = 'block';
   }
-</script>
 
+  let masterData = [];
+  let canEditMaster = false;
+
+  // Escape HTML helper
+  function escapeHtml(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
+  }
+
+  // Render items using DocumentFragment
+  function renderItems(dataArray) {
+    const container = document.getElementById("programTable");
+    if (!container) return;
+    container.innerHTML = "";
+    const fragment = document.createDocumentFragment();
+    const csrfToken = getCSRFToken();
+
+    if (!dataArray || dataArray.length === 0) {
+      const emptyDiv = document.createElement('div');
+      emptyDiv.className = 'card';
+      emptyDiv.style.cssText = 'grid-column: 1 / -1; text-align: center; padding: 40px; background: var(--glass-bg);';
+      emptyDiv.innerHTML = '<p style="color: var(--text-muted); margin-bottom: 0;">No programs found.</p>';
+      fragment.appendChild(emptyDiv);
+      container.appendChild(fragment);
+      return;
+    }
+
+    dataArray.forEach(program => {
+      const card = document.createElement('div');
+      card.className = 'card program-card';
+      card.id = `prog-card-${program.id}`;
+      card.dataset.id = program.id;
+      card.dataset.name = program.name || '';
+      card.dataset.code = program.code || '';
+      const catName = (typeof program.category === 'object' && program.category) ? (program.category.name || '') : (program.category || '');
+      card.dataset.category = catName;
+      card.dataset.mode = program.mode || '';
+      card.dataset.section = program.section || '';
+      card.dataset.sections = program.sections_list || '';
+      card.dataset.all_sections = program.all_sections || '';
+      card.dataset.type = program.type || '';
+      card.dataset.skill = program.skill || '';
+      card.dataset.genre = program.genre || '';
+      card.dataset.is_starred = program.is_starred ? 'Starred' : 'Regular';
+      card.dataset.is_quiz = program.is_quiz ? 'Quiz' : 'Non-Quiz';
+      card.dataset.requires_content_registration = program.requires_content_registration ? 'True' : 'False';
+      card.dataset.language = program.language || '';
+      card.dataset.event_duration = program.event_duration || '';
+      card.dataset.program_duration = program.program_duration || '';
+      card.dataset.count = program.count || '';
+      card.dataset.group_count = program.group_count !== null && program.group_count !== undefined ? program.group_count : '';
+      card.dataset.date = program.date || '';
+
+      let badgesHtml = '';
+      if (program.category && program.category.name) {
+        const col = program.category.color || '#6366f1';
+        badgesHtml += `<span class="badge" style="background-color: ${col}20; color: ${col}; border-color: ${col}60;">${escapeHtml(program.category.name)}</span>`;
+      }
+      badgesHtml += `<span class="badge info">${escapeHtml(program.mode || '-')}</span>`;
+      badgesHtml += `<span class="badge warning">${escapeHtml(program.section || '-')}</span>`;
+      badgesHtml += `<span class="badge success">${escapeHtml(program.type || '-')}</span>`;
+      if (program.skill) {
+        badgesHtml += `<span class="badge danger">${escapeHtml(program.skill)}</span>`;
+      }
+      if (program.is_quiz) {
+        badgesHtml += `<span class="badge" style="background: rgba(139, 92, 246, 0.2); color: var(--accent-primary-hover);">Quiz</span>`;
+      }
+      if (program.is_starred) {
+        badgesHtml += `<span class="badge" style="background: rgba(245, 158, 11, 0.2); color: #fbbf24;">⭐ Starred</span>`;
+      }
+      if (program.requires_content_registration) {
+        badgesHtml += `<span class="badge" style="background: rgba(99, 102, 241, 0.2); color: #c7d2fe; border-color: rgba(99, 102, 241, 0.4);">📝 Content Reg</span>`;
+      }
+
+      let editFooterHtml = '';
+      if (canEditMaster) {
+        editFooterHtml = `
+        <div class="card-footer" style="display: flex; gap: 6px; align-items: center; justify-content: flex-end;">
+          <a href="/judging/print-sheets/${program.id}/" target="_blank" class="btn-action" style="padding: 5px 10px; font-size: 0.78rem; height: auto; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; border-radius: 6px;" title="Print Manual Judging Sheet">
+            🖨️ Sheet
+          </a>
+          <button class="secondary edit-btn" style="padding: 5px 12px; font-size: 0.8rem; height: auto;"
+            data-id="${program.id}" data-code="${escapeHtml(program.code)}"
+            data-name="${escapeHtml(program.name)}" data-mode="${escapeHtml(program.mode)}"
+            data-category="${program.category ? (program.category.id || '') : ''}" data-section="${escapeHtml(program.section)}"
+            data-type="${escapeHtml(program.type)}" data-skill="${escapeHtml(program.skill)}"
+            data-is_quiz="${program.is_quiz ? 'True' : 'False'}"
+            data-requires_content_registration="${program.requires_content_registration ? 'True' : 'False'}"
+            data-event_duration="${escapeHtml(program.event_duration)}" data-count="${escapeHtml(program.count)}"
+            data-group_count="${program.group_count || ''}"
+            data-program_duration="${escapeHtml(program.program_duration)}"
+            data-date="${escapeHtml(program.date)}">
+            Edit
+          </button>
+          <form method="POST" action="/program/delete/${program.id}/" style="display:inline; margin:0;"
+            onsubmit="return confirm('Are you sure you want to delete ${escapeHtml(program.name)}?');">
+            <input type="hidden" name="csrfmiddlewaretoken" value="${csrfToken}">
+            <button type="submit" class="btn-danger" style="padding: 5px 12px; font-size: 0.8rem; height: auto;">Delete</button>
+          </form>
+        </div>`;
+      }
+
+      card.innerHTML = `
+      <div class="card-header">
+        <h3 title="${escapeHtml(program.name)}">${escapeHtml(program.name || "-")}</h3>
+        <span class="badge" style="background: var(--glass-bg); color: var(--text-light); font-size: 0.75rem; padding: 2px 6px;">
+          ${escapeHtml(program.code || "-")}
+        </span>
+      </div>
+      <div class="card-body">
+        <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+          ${badgesHtml}
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 0.82rem;">
+          <div style="background: var(--glass-bg); padding: 6px 10px; border-radius: 6px; border: 1px solid var(--glass-border);">
+            <span style="color: var(--text-muted); display: block; font-size: 0.68rem; text-transform: uppercase; font-weight: 600;">Participants</span>
+            <strong style="color: var(--text-main);">${escapeHtml(program.count || "-")}</strong>
+            ${program.group_count ? `<small style="color: var(--text-muted); font-size: 0.72rem;">(Grp: ${program.group_count})</small>` : ''}
+          </div>
+          <div style="background: var(--glass-bg); padding: 6px 10px; border-radius: 6px; border: 1px solid var(--glass-border);">
+            <span style="color: var(--text-muted); display: block; font-size: 0.68rem; text-transform: uppercase; font-weight: 600;">Duration</span>
+            <strong style="color: var(--text-main);">${program.event_duration ? escapeHtml(program.event_duration) + 'm' : '-'}</strong>
+            ${program.program_duration ? `<small style="color: var(--text-muted); font-size: 0.72rem;">(Tot: ${escapeHtml(program.program_duration)}m)</small>` : ''}
+          </div>
+        </div>
+
+        <div style="font-size: 0.8rem; color: var(--text-muted); display: flex; flex-direction: column; gap: 3px; margin-top: 2px;">
+          <div>
+            <strong style="color: var(--text-light);">Sections:</strong> ${escapeHtml(program.sections_display || "-")}
+          </div>
+          <div>
+            <strong style="color: var(--text-light);">Date:</strong> ${escapeHtml(program.date || "-")}
+          </div>
+        </div>
+      </div>
+      ${editFooterHtml}
+      `;
+
+      fragment.appendChild(card);
+    });
+
+    container.appendChild(fragment);
+    bindEditButtons();
+  }
+
+  // Builder callback for initial fetch
+  function buildProgramCards(data, fragment) {
+    masterData = data.programs || [];
+    canEditMaster = data.can_edit;
+    renderItems(masterData);
+    buildFilters();
+  }
+
+  // Auto-generate dropdown filters based on masterData
+  function buildFilters() {
+    const filtersContainer = document.getElementById("filters");
+    if (!filtersContainer) return;
+    filtersContainer.innerHTML = '';
+
+    const filterFields = [
+      { key: "category", label: "Category" },
+      { key: "mode", label: "Mode" },
+      { key: "section", label: "Section" },
+      { key: "type", label: "Type" },
+      { key: "skill", label: "Skill" },
+      { key: "genre", label: "Genre" },
+      { key: "language", label: "Language" }
+    ];
+
+    filterFields.forEach(f => {
+      const values = new Set();
+      masterData.forEach(item => {
+        let val = '';
+        if (f.key === 'category') {
+          val = (typeof item.category === 'object' && item.category) ? (item.category.name || '') : (item.category || '');
+        } else {
+          val = (item[f.key] || '').toString();
+        }
+        val = val.trim();
+        if (val && val !== "-" && val !== "None" && val !== "none") {
+          values.add(val);
+        }
+      });
+
+      if (values.size > 0) {
+        const select = document.createElement("select");
+        select.style.width = "100%";
+        select.style.padding = "6px 10px";
+        select.style.background = "var(--input-bg)";
+        select.style.color = "var(--text-main)";
+        select.style.border = "1px solid var(--glass-border)";
+        select.style.borderRadius = "6px";
+        select.className = "dropdown-filter";
+        select.dataset.field = f.key;
+
+        select.innerHTML = `<option value="">-- All ${f.label}s --</option>`;
+        Array.from(values).sort().forEach(v => {
+          select.innerHTML += `<option value="${v.toLowerCase()}">${escapeHtml(v)}</option>`;
+        });
+
+        select.addEventListener("change", applyDropdownFilters);
+
+        const wrapper = document.createElement("div");
+        wrapper.appendChild(select);
+        filtersContainer.appendChild(wrapper);
+      }
+    });
+  }
+
+  function applyDropdownFilters() {
+    filterTable();
+  }
+
+  function clearAllFilters() {
+    document.querySelectorAll(".dropdown-filter").forEach(sel => sel.value = "");
+    const liveSearchInput = document.getElementById("live-search-input");
+    if (liveSearchInput) liveSearchInput.value = "";
+    filterTable();
+  }
+
+  function filterTable() {
+    const liveSearchInput = (document.getElementById("live-search-input")?.value || "").toLowerCase().trim();
+    const selects = document.querySelectorAll(".dropdown-filter");
+
+    const activeFilters = [];
+    selects.forEach(sel => {
+      if (sel.value) {
+        activeFilters.push({
+          field: sel.dataset.field,
+          val: sel.value.toLowerCase().trim()
+        });
+      }
+    });
+
+    const clearFiltersIcon = document.getElementById("clearFiltersIcon");
+    const filterIndicator = document.getElementById("filterIndicator");
+
+    const anyFilterActive = (liveSearchInput.length > 0 || activeFilters.length > 0);
+    if (clearFiltersIcon) clearFiltersIcon.style.display = anyFilterActive ? "inline-block" : "none";
+    if (filterIndicator) {
+      filterIndicator.style.color = anyFilterActive ? "var(--accent-primary)" : "var(--text-muted)";
+      filterIndicator.textContent = anyFilterActive ? "◆" : "◇";
+    }
+
+    const filteredData = masterData.filter(item => {
+      // 1. Check dropdown filters
+      for (let filter of activeFilters) {
+        let itemVal = '';
+        if (filter.field === 'category') {
+          itemVal = (typeof item.category === 'object' && item.category) ? (item.category.name || '') : (item.category || '');
+        } else {
+          itemVal = (item[filter.field] || '').toString();
+        }
+        if (itemVal.toLowerCase().trim() !== filter.val) {
+          return false;
+        }
+      }
+
+      // 2. Check search input
+      if (liveSearchInput !== '') {
+        const catName = (typeof item.category === 'object' && item.category) ? (item.category.name || '') : (item.category || '');
+        const searchableText = `${item.name || ''} ${item.code || ''} ${catName} ${item.mode || ''} ${item.section || ''} ${item.genre || ''} ${item.language || ''}`.toLowerCase();
+        if (!searchableText.includes(liveSearchInput)) {
+          return false;
+        }
+      }
+
+      return true;
+    });
+
+    renderItems(filteredData);
+  }
+
+  // Live search event listener
+  document.addEventListener('DOMContentLoaded', function () {
+    const liveInput = document.getElementById('live-search-input');
+    if (liveInput) {
+      liveInput.addEventListener('input', function (e) {
+        const query = e.target.value.toLowerCase().trim();
+
+        // Filter the master array
+        const filteredData = masterData.filter(item => {
+          const catName = (typeof item.category === 'object' && item.category) ? (item.category.name || '') : (item.category || '');
+          const searchableText = `${item.name || ''} ${item.code || ''} ${catName} ${item.mode || ''} ${item.section || ''} ${item.genre || ''} ${item.language || ''}`.toLowerCase();
+          return searchableText.includes(query);
+        });
+
+        // Re-render the container with the filtered data
+        renderItems(filteredData);
+      });
+    }
+
+    // Load programs asynchronously using the Universal Async Engine
+    fetchAndRender("{% url 'api_get_programs' %}", "programTable", buildProgramCards);
+  });
+</script>
 {% endblock %}

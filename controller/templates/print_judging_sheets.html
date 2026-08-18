@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% if is_single and programs.0 %}{{ programs.0.name }} - Judging Sheet{% else %}Manual Judging Sheets - {{ fest.name|default:"Fest" }}{% endif %}</title>
+  <style>
+    @page {
+      size: A4 portrait;
+      margin: 12mm 15mm 12mm 15mm;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      background: #f8fafc;
+      color: #111827;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    /* Fixed Control Bar for Screen Only */
+    .control-bar {
+      position: sticky;
+      top: 0;
+      z-index: 10000;
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 12px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+      border-bottom: 1px solid #334155;
+    }
+
+    .control-btn {
+      background: #3b82f6;
+      color: white;
+      border: none;
+      padding: 8px 18px;
+      border-radius: 6px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.2s ease;
+      text-decoration: none;
+    }
+
+    .control-btn:hover {
+      background: #2563eb;
+    }
+
+    .control-btn-secondary {
+      background: #334155;
+      color: #e2e8f0;
+      border: 1px solid #475569;
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      transition: background 0.2s ease;
+    }
+
+    .control-btn-secondary:hover {
+      background: #475569;
+    }
+
+    /* Screen Preview Container */
+    .sheet-wrapper {
+      max-width: 210mm;
+      margin: 25px auto;
+      background: white;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+      border-radius: 4px;
+    }
+
+    /* Page Break Logic */
+    .page-break {
+      page-break-after: always;
+      break-after: page;
+      padding: 24px 28px 28px 28px;
+      min-height: 297mm;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-sizing: border-box;
+      background: white;
+    }
+
+    .page-break:last-child {
+      page-break-after: auto;
+      break-after: auto;
+    }
+
+    /* Sheet Content Styles */
+    .sheet-header {
+      border-bottom: 2px solid #1e293b;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+    }
+
+    .fest-title {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #64748b;
+      font-weight: 700;
+      margin: 0 0 4px 0;
+    }
+
+    .program-title {
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: #0f172a;
+      margin: 0 0 6px 0;
+      line-height: 1.2;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 8px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-size: 0.84rem;
+      color: #334155;
+    }
+
+    .meta-item strong {
+      color: #0f172a;
+    }
+
+    /* Concept & Guidelines Box */
+    .concept-box {
+      border: 1px solid #cbd5e1;
+      border-left: 4px solid #3b82f6;
+      background: #f8fafc;
+      border-radius: 4px;
+      padding: 8px 14px;
+      margin-top: 12px;
+      font-size: 0.85rem;
+      line-height: 1.45;
+      color: #334155;
+    }
+
+    .concept-box strong {
+      color: #0f172a;
+      display: inline-block;
+      margin-bottom: 2px;
+    }
+
+    /* Scoring Table */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 14px;
+      margin-bottom: 16px;
+    }
+
+    th, td {
+      border: 1px solid #0f172a;
+      padding: 9px 10px;
+      text-align: left;
+      font-size: 0.88rem;
+    }
+
+    th {
+      background-color: #f1f5f9;
+      color: #0f172a;
+      font-weight: 800;
+      text-transform: uppercase;
+      font-size: 0.76rem;
+      letter-spacing: 0.05em;
+    }
+
+    tbody tr {
+      height: 40px;
+    }
+
+    tbody tr:nth-child(even) {
+      background-color: #fafafa;
+    }
+
+    /* Signature Section */
+    .signature-section {
+      border-top: 1.5px dashed #94a3b8;
+      padding-top: 14px;
+      margin-top: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      font-size: 0.88rem;
+      color: #1e293b;
+    }
+
+    .sig-line {
+      display: inline-block;
+      border-bottom: 1px solid #0f172a;
+      width: 220px;
+      margin-left: 6px;
+    }
+
+    /* Print Overrides */
+    @media print {
+      body {
+        background: white;
+      }
+
+      .no-print {
+        display: none !important;
+      }
+
+      .sheet-wrapper {
+        max-width: 100%;
+        margin: 0;
+        box-shadow: none;
+      }
+
+      .page-break {
+        padding: 0;
+        min-height: 275mm;
+      }
+
+      th {
+        background-color: #f1f5f9 !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Floating Navigation Toolbar (Screen Only) -->
+  <div class="control-bar no-print">
+    <div style="display: flex; align-items: center; gap: 14px;">
+      <a href="javascript:window.history.back()" class="control-btn-secondary">
+        &larr; Return
+      </a>
+      <span style="font-weight: 700; font-size: 1rem;">
+        📋 Manual Judging Sheets Print Engine
+      </span>
+      <span style="background: #334155; padding: 4px 10px; border-radius: 12px; font-size: 0.8rem; color: #94a3b8;">
+        {{ total_programs }} Program{{ total_programs|pluralize }}
+      </span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 10px;">
+      <span style="font-size: 0.82rem; color: #94a3b8; margin-right: 6px;">
+        Format: A4 Portrait (Auto Page Breaks)
+      </span>
+      <button onclick="window.print()" class="control-btn">
+        <span>🖨️</span> Print Sheets (Ctrl+P)
+      </button>
+    </div>
+  </div>
+
+  <div class="sheet-wrapper">
+    {% for program in programs %}
+    <div class="page-break">
+      
+      <!-- Top Section (Header, Concept, Table) -->
+      <div>
+        <!-- Program Header -->
+        <div class="sheet-header">
+          <div class="fest-title">
+            {{ fest.name|default:"Festival Scoring" }} &bull; Official Judging Scorecard
+          </div>
+          <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px;">
+            <h1 class="program-title">
+              {{ program.name }}
+              {% if program.code %}
+                <span style="font-size: 1rem; font-weight: 600; color: #475569;">({{ program.code }})</span>
+              {% endif %}
+            </h1>
+            <div style="font-size: 0.95rem; font-weight: 700; color: #0f172a;">
+              Max Marks: <span style="font-size: 1.15rem; color: #2563eb;">{{ program.max_marks|default:100 }}</span>
+            </div>
+          </div>
+
+          <!-- Metadata Bar -->
+          <div class="meta-grid">
+            <div class="meta-item">
+              <strong>Venue:</strong> {{ program.venue_name|default:"TBD" }}
+            </div>
+            <div class="meta-item">
+              <strong>Date:</strong> {{ program.scheduled_date|date:"D, d M Y"|default:program.scheduled_date|default:"TBD" }}
+            </div>
+            <div class="meta-item">
+              <strong>Time:</strong> {{ program.scheduled_time|default:"TBD" }}
+            </div>
+            {% if program.category %}
+            <div class="meta-item">
+              <strong>Category:</strong> {{ program.category.name }}
+            </div>
+            {% endif %}
+            {% if program.type %}
+            <div class="meta-item">
+              <strong>Type:</strong> {{ program.type }}
+            </div>
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- Concept Note / Guidelines -->
+        <div class="concept-box">
+          <strong>Guidelines / Concept Note:</strong>
+          <div style="margin-top: 2px;">
+            {{ program.concept_note|default:"Evaluate participants based on standard criteria including performance quality, creativity, stage presence, and adherence to time limits."|linebreaksbr }}
+          </div>
+        </div>
+
+        <!-- Scoring Table -->
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 5%; text-align: center;">#</th>
+              <th style="width: 32%;">Participant Name</th>
+              <th style="width: 18%;">Chest No / ID</th>
+              <th style="width: 20%; text-align: center;">Marks (Max {{ program.max_marks|default:100 }})</th>
+              <th style="width: 25%;">Remarks / Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for reg in program.registrations %}
+            <tr>
+              <td style="text-align: center; font-weight: 600; color: #475569;">
+                {{ forloop.counter }}
+              </td>
+              <td>
+                <div style="font-weight: 700; color: #0f172a;">
+                  {{ reg.participant.name|default:"Participant" }}
+                </div>
+                <div style="font-size: 0.76rem; color: #64748b; margin-top: 2px;">
+                  {% if reg.participant.house %}
+                    House: {{ reg.participant.house }}
+                  {% endif %}
+                  {% if reg.group_index and reg.group_index > 0 %}
+                    &bull; Group #{{ reg.group_index }}
+                  {% endif %}
+                </div>
+              </td>
+              <td>
+                {% if reg.display_chest_number %}
+                  <strong style="font-size: 0.95rem; color: #1e293b;">#{{ reg.display_chest_number }}</strong>
+                {% elif reg.participant.adno %}
+                  Adno: {{ reg.participant.adno }}
+                {% else %}
+                  ID: {{ reg.participant.id }}
+                {% endif %}
+              </td>
+              <!-- Blank Marks Column for Judge to write -->
+              <td style="text-align: center;">&nbsp;</td>
+              <!-- Blank Remarks Column for Judge to write -->
+              <td>&nbsp;</td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="5" style="text-align: center; color: #64748b; padding: 28px;">
+                No participants registered for this program.
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Footer Signature Block -->
+      <div class="signature-section">
+        <div>
+          <div style="margin-bottom: 8px;">
+            <strong>Judge Name:</strong> <span class="sig-line"></span>
+          </div>
+          <div style="font-size: 0.8rem; color: #64748b;">
+            Date / Time: ________________________
+          </div>
+        </div>
+        <div style="text-align: right;">
+          <div style="margin-bottom: 8px;">
+            <strong>Judge Signature:</strong> <span class="sig-line"></span>
+          </div>
+          <div style="font-size: 0.78rem; color: #64748b;">
+            Official scoring document &bull; Please return to tabulation desk
+          </div>
+        </div>
+      </div>
+
+    </div>
+    {% empty %}
+    <div style="padding: 60px 20px; text-align: center; color: #64748b;">
+      <h2>No programs found.</h2>
+      <p>Ensure active fest programs exist in the system.</p>
+    </div>
+    {% endfor %}
+  </div>
+
+</body>
+</html>

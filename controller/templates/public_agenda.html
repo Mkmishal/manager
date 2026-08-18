@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>{{ setting.name|default:"Fest Agenda" }} - Live Festival Schedule</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-body: #0b0f19;
+            --bg-card: rgba(23, 32, 53, 0.75);
+            --bg-card-hover: rgba(30, 41, 69, 0.9);
+            --border-glass: rgba(255, 255, 255, 0.08);
+            --border-glass-strong: rgba(255, 255, 255, 0.15);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent-primary: #6366f1;
+            --accent-primary-hover: #818cf8;
+            --accent-glow: rgba(99, 102, 241, 0.25);
+            --accent-emerald: #10b981;
+            --font-display: 'Outfit', sans-serif;
+            --font-body: 'Inter', sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: var(--font-body);
+            background-color: var(--bg-body);
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(99, 102, 241, 0.12) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(16, 185, 129, 0.08) 0%, transparent 40%);
+            background-attachment: fixed;
+            color: var(--text-main);
+            margin: 0;
+            padding: 0 0 80px 0;
+            min-height: 100vh;
+        }
+
+        /* App Header */
+        .app-header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(11, 15, 25, 0.85);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-bottom: 1px solid var(--border-glass);
+            padding: 14px 20px;
+        }
+        .header-content {
+            max-width: 760px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+        }
+        .fest-badge {
+            font-family: var(--font-display);
+            font-size: 1.35rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #ffffff 0%, #818cf8 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin: 0;
+            letter-spacing: -0.3px;
+        }
+        .fest-sub {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+        .header-actions {
+            display: flex;
+            gap: 8px;
+        }
+        .btn-icon {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--border-glass);
+            color: var(--text-main);
+            padding: 7px 12px;
+            border-radius: 8px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .btn-icon:hover {
+            background: rgba(255, 255, 255, 0.12);
+            border-color: var(--border-glass-strong);
+        }
+
+        /* Container */
+        .agenda-container {
+            max-width: 760px;
+            margin: 0 auto;
+            padding: 16px 20px;
+        }
+
+        /* Search & Filter Controls */
+        .sticky-controls {
+            position: sticky;
+            top: 65px;
+            z-index: 90;
+            background: rgba(11, 15, 25, 0.9);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            padding: 10px 0 14px 0;
+            border-bottom: 1px solid var(--border-glass);
+            margin-bottom: 20px;
+        }
+
+        .search-box-wrapper {
+            position: relative;
+            margin-bottom: 12px;
+        }
+        .search-icon {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            pointer-events: none;
+        }
+        .search-input {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-glass);
+            border-radius: 10px;
+            padding: 10px 14px 10px 40px;
+            color: #ffffff;
+            font-size: 0.92rem;
+            outline: none;
+            transition: all 0.2s ease;
+            font-family: var(--font-body);
+        }
+        .search-input:focus {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+
+        /* Scrollable Filter Chips */
+        .filter-scroll-container {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            padding-bottom: 4px;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+        }
+        .filter-scroll-container::-webkit-scrollbar {
+            display: none;
+        }
+
+        .filter-chip {
+            flex-shrink: 0;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-glass);
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .filter-chip:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: #ffffff;
+        }
+        .filter-chip.active {
+            background: var(--accent-primary);
+            border-color: var(--accent-primary-hover);
+            color: #ffffff;
+            box-shadow: 0 2px 10px var(--accent-glow);
+        }
+        .chip-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        /* Date Section & Sticky Date Header */
+        .date-section {
+            margin-bottom: 30px;
+        }
+        .sticky-date-header {
+            position: sticky;
+            top: 175px;
+            z-index: 80;
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--border-glass);
+            border-radius: 10px;
+            padding: 10px 16px;
+            margin-bottom: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 14px rgba(0,0,0,0.2);
+        }
+        .date-title {
+            font-family: var(--font-display);
+            font-weight: 800;
+            font-size: 1.05rem;
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .date-count-pill {
+            font-size: 0.75rem;
+            font-weight: 600;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 3px 9px;
+            border-radius: 12px;
+            color: var(--text-muted);
+        }
+
+        /* Program Cards */
+        .cards-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .agenda-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-glass);
+            border-radius: 14px;
+            padding: 14px 16px;
+            display: flex;
+            gap: 16px;
+            align-items: center;
+            transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+            position: relative;
+            overflow: hidden;
+        }
+        .agenda-card:hover {
+            background: var(--bg-card-hover);
+            border-color: var(--border-glass-strong);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+        }
+        .card-accent-bar {
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 4px;
+        }
+
+        /* Card Left: Time */
+        .card-time-column {
+            flex-shrink: 0;
+            width: 85px;
+            text-align: center;
+            padding-right: 12px;
+            border-right: 1px solid var(--border-glass);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+        .time-start {
+            font-family: var(--font-display);
+            font-weight: 800;
+            font-size: 1.15rem;
+            color: #ffffff;
+            line-height: 1.1;
+        }
+        .time-end {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            font-weight: 600;
+            margin-top: 3px;
+        }
+        .time-duration {
+            margin-top: 6px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            background: rgba(255,255,255,0.08);
+            color: var(--text-muted);
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+
+        /* Card Right: Content */
+        .card-content-column {
+            flex: 1;
+            min-width: 0;
+        }
+        .card-badges-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 6px;
+            align-items: center;
+        }
+        .badge-category {
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 6px;
+            color: #ffffff;
+            letter-spacing: 0.3px;
+            text-transform: uppercase;
+        }
+        .badge-mode {
+            font-size: 0.7rem;
+            font-weight: 600;
+            padding: 2px 7px;
+            border-radius: 6px;
+            background: rgba(255,255,255,0.06);
+            color: var(--text-muted);
+            border: 1px solid var(--border-glass);
+        }
+        .badge-round {
+            font-size: 0.7rem;
+            font-weight: 700;
+            padding: 2px 7px;
+            border-radius: 6px;
+            background: rgba(99, 102, 241, 0.15);
+            color: #a5b4fc;
+            border: 1px solid rgba(99, 102, 241, 0.3);
+        }
+
+        .card-title {
+            font-family: var(--font-display);
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: #ffffff;
+            margin: 0 0 6px 0;
+            line-height: 1.3;
+            word-break: break-word;
+        }
+
+        .card-venue-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.84rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+        .venue-name {
+            color: #e2e8f0;
+            font-weight: 600;
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 50px 20px;
+            color: var(--text-muted);
+            display: none;
+        }
+        .empty-icon {
+            font-size: 3rem;
+            margin-bottom: 12px;
+        }
+        .empty-title {
+            font-family: var(--font-display);
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #ffffff;
+            margin: 0 0 6px 0;
+        }
+
+        /* Floating Bottom Date Jumpbar (Mobile) */
+        .bottom-date-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(11, 15, 25, 0.95);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-top: 1px solid var(--border-glass);
+            padding: 10px 16px;
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            z-index: 100;
+        }
+        .btn-date-jump {
+            background: rgba(255, 255, 255, 0.07);
+            border: 1px solid var(--border-glass);
+            color: var(--text-muted);
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.2s ease;
+        }
+        .btn-date-jump:hover, .btn-date-jump.active {
+            background: var(--accent-primary);
+            border-color: var(--accent-primary-hover);
+            color: #ffffff;
+        }
+
+        @media (max-width: 480px) {
+            .agenda-container {
+                padding: 12px 14px;
+            }
+            .card-time-column {
+                width: 75px;
+                padding-right: 10px;
+            }
+            .time-start {
+                font-size: 1.02rem;
+            }
+            .sticky-date-header {
+                top: 165px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- App Header -->
+    <header class="app-header">
+        <div class="header-content">
+            <div>
+                <h1 class="fest-badge">{{ setting.name|default:"Festival Schedule" }}</h1>
+                <div class="fest-sub">⚡ Live Event Agenda &bull; {{ total_count }} Programs</div>
+            </div>
+            <div class="header-actions">
+                <a href="{% url 'schedule_print' %}" class="btn-icon" title="Printable Table View">
+                    <span>🖨️</span> Print View
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="agenda-container">
+
+        <!-- Sticky Search & Filter Control Bar -->
+        <div class="sticky-controls">
+            <!-- Search Box -->
+            <div class="search-box-wrapper">
+                <span class="search-icon">🔍</span>
+                <input type="text" id="live-search-input" class="search-input" placeholder="Search by program, code, or venue..." onkeyup="applyFilter()">
+            </div>
+
+            <!-- Filter Chips (Categories & Modes) -->
+            <div class="filter-scroll-container">
+                <button type="button" class="filter-chip active" data-filter="all" onclick="selectFilterChip(this, 'all')">
+                    All Events
+                </button>
+
+                <!-- Category Filters -->
+                {% for cat in categories %}
+                <button type="button" class="filter-chip" data-filter="cat-{{ cat.id }}" onclick="selectFilterChip(this, 'cat-{{ cat.id }}')">
+                    <span class="chip-dot" style="background-color: {{ cat.color|default:'#10b981' }};"></span>
+                    {{ cat.name }}
+                </button>
+                {% endfor %}
+
+                <!-- Mode Filters -->
+                {% for mode in modes %}
+                <button type="button" class="filter-chip" data-filter="mode-{{ mode|lower }}" onclick="selectFilterChip(this, 'mode-{{ mode|lower }}')">
+                    🎭 {{ mode }}
+                </button>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Date Groups Loop -->
+        <div id="agenda-groups-container">
+            {% for date_group in date_groups %}
+            <section class="date-section" id="date-section-{{ date_group.date_str }}">
+                <!-- Sticky Date Header -->
+                <div class="sticky-date-header">
+                    <div class="date-title">
+                        <span>📅</span> {{ date_group.formatted_date }}
+                    </div>
+                    <div class="date-count-pill">{{ date_group.count }} event{{ date_group.count|pluralize }}</div>
+                </div>
+
+                <!-- Cards List -->
+                <div class="cards-list">
+                    {% for item in date_group.items %}
+                    <div class="agenda-card"
+                         data-category="cat-{{ item.program.category.id|default:'' }}"
+                         data-mode="mode-{{ item.program.mode|lower|default:'' }}"
+                         data-venue="{{ item.venue.name|lower|default:'' }}"
+                         data-name="{{ item.program.name|lower }}"
+                         data-code="{{ item.program.code|lower|default:'' }}">
+                        
+                        <!-- Left Accent Bar -->
+                        <div class="card-accent-bar" style="background-color: {{ item.program.category.color|default:'#6366f1' }};"></div>
+
+                        <!-- Left: Time -->
+                        <div class="card-time-column">
+                            <div class="time-start">{{ item.start_time|time:"h:i A" }}</div>
+                            <div class="time-end">{{ item.end_time|time:"h:i A" }}</div>
+                            <div class="time-duration">{{ item.program.event_duration|default:"60" }} min</div>
+                        </div>
+
+                        <!-- Right: Details -->
+                        <div class="card-content-column">
+                            <div class="card-badges-row">
+                                {% if item.program.category %}
+                                <span class="badge-category" style="background-color: {{ item.program.category.color|default:'#10b981' }};">
+                                    {{ item.program.category.name }}
+                                </span>
+                                {% endif %}
+
+                                {% if item.program.mode %}
+                                <span class="badge-mode">{{ item.program.mode }}</span>
+                                {% endif %}
+
+                                {% if item.program.total_rounds > 1 %}
+                                <span class="badge-round">Round {{ item.round }}</span>
+                                {% endif %}
+                            </div>
+
+                            <h3 class="card-title">
+                                {{ item.program.name }}
+                                {% if item.program.code %}
+                                <span style="font-size: 0.8rem; font-weight: 500; color: var(--text-muted);">({{ item.program.code }})</span>
+                                {% endif %}
+                            </h3>
+
+                            <div class="card-venue-row">
+                                <span>📍</span>
+                                <span class="venue-name">{{ item.venue.name|default:"Venue TBD" }}</span>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </section>
+            {% empty %}
+            <div style="text-align: center; padding: 60px 20px; color: var(--text-muted);">
+                <div style="font-size: 3rem; margin-bottom: 12px;">🗓️</div>
+                <h3 style="color: #ffffff; margin: 0 0 6px 0;">No Scheduled Events</h3>
+                <p style="margin: 0;">There are no scheduled festival events published yet.</p>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Empty Filter State -->
+        <div id="no-results-state" class="empty-state">
+            <div class="empty-icon">🔍</div>
+            <h3 class="empty-title">No Matching Events</h3>
+            <p style="margin: 0; font-size: 0.9rem;">Try selecting a different category, clearing search terms, or switching filters.</p>
+        </div>
+
+    </main>
+
+    <!-- Bottom Quick Date Jump Bar -->
+    {% if date_groups|length > 1 %}
+    <nav class="bottom-date-bar">
+        {% for date_group in date_groups %}
+        <a href="#date-section-{{ date_group.date_str }}" class="btn-date-jump">
+            {{ date_group.short_date }}
+        </a>
+        {% endfor %}
+    </nav>
+    {% endif %}
+
+    <!-- Vanilla JS Live Filter Engine -->
+    <script>
+        let currentFilter = 'all';
+
+        function selectFilterChip(btn, filterValue) {
+            document.querySelectorAll('.filter-chip').forEach(el => el.classList.remove('active'));
+            btn.classList.add('active');
+            currentFilter = filterValue;
+            applyFilter();
+        }
+
+        function applyFilter() {
+            const query = (document.getElementById('live-search-input').value || '').trim().toLowerCase();
+            const cards = document.querySelectorAll('.agenda-card');
+            let totalVisible = 0;
+
+            cards.forEach(card => {
+                const cat = card.dataset.category || '';
+                const mode = card.dataset.mode || '';
+                const venue = card.dataset.venue || '';
+                const name = card.dataset.name || '';
+                const code = card.dataset.code || '';
+
+                // Chip filter condition
+                let matchesChip = (currentFilter === 'all') || 
+                                  (cat === currentFilter) || 
+                                  (mode === currentFilter);
+
+                // Search query condition
+                let matchesSearch = true;
+                if (query.length > 0) {
+                    matchesSearch = name.includes(query) || 
+                                    code.includes(query) || 
+                                    venue.includes(query);
+                }
+
+                if (matchesChip && matchesSearch) {
+                    card.style.display = 'flex';
+                    totalVisible++;
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+
+            // Update Date Sections visibility
+            document.querySelectorAll('.date-section').forEach(section => {
+                const visibleInSec = section.querySelectorAll('.agenda-card[style*="display: flex"]').length;
+                section.style.display = (visibleInSec > 0) ? 'block' : 'none';
+            });
+
+            // Show empty state if nothing matches
+            const noResults = document.getElementById('no-results-state');
+            if (noResults) {
+                noResults.style.display = (totalVisible === 0) ? 'block' : 'none';
+            }
+        }
+    </script>
+</body>
+</html>

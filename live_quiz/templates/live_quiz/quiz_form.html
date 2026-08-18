@@ -1,0 +1,134 @@
+{% extends 'live_quiz/base_quiz.html' %}
+
+{% block content %}
+<div style="max-width: 580px; margin: 0 auto; padding: 10px 15px 60px;">
+
+    <!-- Wizard Step Indicator -->
+    <div class="wizard-steps-bar" style="margin-bottom: 32px;">
+        <div class="wstep active">
+            <div class="wstep-dot">1</div>
+            <span>Basics</span>
+        </div>
+        <div class="wstep-line"></div>
+        <div class="wstep">
+            <div class="wstep-dot">2</div>
+            <span>Format</span>
+        </div>
+        <div class="wstep-line"></div>
+        <div class="wstep">
+            <div class="wstep-dot">3</div>
+            <span>Build</span>
+        </div>
+    </div>
+
+    <!-- Form Card -->
+    <div class="card">
+        <div class="card-header" style="padding: 14px 20px;">
+            <div>
+                <h3 style="font-size: 1.1rem; margin-bottom: 2px; display: flex; align-items: center; gap: 8px;">
+                    <span>📋</span> Step 1: Quiz Basics
+                </h3>
+                <p style="margin: 0; font-size: 0.78rem; color: var(--text-muted);">Give your quiz a name and an optional description.</p>
+            </div>
+            <span class="badge success">{% if quiz %}Edit Quiz{% else %}New Quiz{% endif %}</span>
+        </div>
+        <div class="card-body" style="padding: 24px; gap: 20px;">
+            <form method="POST">
+                {% csrf_token %}
+
+                <!-- Title -->
+                <div class="form-group" style="margin-bottom: 20px;">
+                    <label for="{{ form.title.id_for_label }}" style="font-weight: 600; color: var(--text-main); margin-bottom: 8px; display: flex; align-items: center; gap: 6px;">
+                        Quiz Title
+                        <span style="color: var(--danger); font-size: 0.85rem;">*</span>
+                    </label>
+                    {{ form.title }}
+                    {% if form.title.errors %}
+                    <p style="color: var(--danger); font-size: 0.8rem; margin-top: 6px;">{{ form.title.errors|join:" " }}</p>
+                    {% endif %}
+                </div>
+
+                <!-- Description -->
+                <div class="form-group" style="margin-bottom: 28px;">
+                    <label for="{{ form.description.id_for_label }}" style="font-weight: 600; color: var(--text-main); margin-bottom: 8px; display: flex; align-items: center; gap: 6px;">
+                        Description
+                        <span style="color: var(--text-muted); font-size: 0.78rem; font-weight: 400;">(optional)</span>
+                    </label>
+                    {{ form.description }}
+                    <p style="margin-top: 6px; font-size: 0.78rem; color: var(--text-muted);">Shown to participants before they join. Help them know what to expect.</p>
+                    {% if form.description.errors %}
+                    <p style="color: var(--danger); font-size: 0.8rem; margin-top: 4px;">{{ form.description.errors|join:" " }}</p>
+                    {% endif %}
+                </div>
+
+                <!-- Actions -->
+                <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 8px; border-top: 1px solid var(--glass-border);">
+                    <a href="{% url 'live_quiz:quiz_list' %}" style="text-decoration: none; color: var(--text-muted); font-size: 0.85rem; display: flex; align-items: center; gap: 5px; transition: color 0.2s;" onmouseover="this.style.color='var(--text-main)'" onmouseout="this.style.color='var(--text-muted)'">
+                        ← Back to Library
+                    </a>
+                    <button type="submit" style="width: auto; padding: 11px 30px; font-size: 0.9rem;">
+                        Continue to Format →
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<style>
+.wizard-steps-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.wstep {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+}
+.wstep-dot {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: var(--glass-bg);
+    border: 2px solid var(--glass-border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+    transition: var(--transition-normal);
+}
+.wstep > span {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    font-weight: 500;
+    font-family: var(--font-display);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+.wstep.active .wstep-dot {
+    background: var(--accent-primary);
+    border-color: var(--accent-primary);
+    color: #fff;
+    box-shadow: 0 0 18px var(--accent-primary-glow);
+}
+.wstep.active > span { color: var(--accent-primary-hover); font-weight: 700; }
+.wstep.done .wstep-dot {
+    background: var(--success);
+    border-color: var(--success);
+    color: #fff;
+    box-shadow: 0 0 12px var(--success-glow);
+}
+.wstep.done > span { color: var(--success); }
+.wstep-line {
+    flex: 1;
+    height: 2px;
+    background: var(--glass-border);
+    min-width: 70px;
+    margin-bottom: 24px;
+}
+</style>
+{% endblock %}

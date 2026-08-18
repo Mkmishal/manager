@@ -1,0 +1,144 @@
+{% extends 'controller/base_controller.html' %}
+{% load static %}
+
+{% block content %}
+<style>
+    .stat-card {
+        background: var(--bg-surface, rgba(255,255,255,0.02));
+        border: 1px solid var(--glass-border, rgba(255,255,255,0.1));
+        border-radius: 16px;
+        padding: 25px;
+        text-align: center;
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    .stat-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 25px var(--glass-border-focus);
+        border-color: var(--glass-border-focus);
+    }
+    .stat-icon {
+        font-size: 2.5rem;
+        margin-bottom: 15px;
+    }
+    .stat-value {
+        font-family: var(--font-display, 'Arial', sans-serif);
+        font-size: 3rem;
+        font-weight: 800;
+        background: linear-gradient(135deg, var(--text-main) 0%, var(--accent-primary-hover) 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        margin-bottom: 5px;
+    }
+    .stat-label {
+        color: var(--text-muted, #aaa);
+        font-size: 1rem;
+        font-weight: 500;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+    .dashboard-header {
+        text-align: left;
+        margin-bottom: 30px;
+        padding-bottom: 20px;
+        border-bottom: 1px solid var(--glass-border, rgba(255,255,255,0.1));
+    }
+    .dashboard-header h1 {
+        font-family: var(--font-display, sans-serif);
+        font-size: 2.5rem;
+        font-weight: 800;
+        color: var(--text-main);
+        margin: 0 0 10px 0;
+    }
+    .dashboard-header p {
+        color: var(--text-muted, #aaa);
+        font-size: 1.1rem;
+        margin: 0;
+    }
+</style>
+
+<div class="container-fluid py-4" style="width: 100%; margin: 0 auto; padding: 20px;">
+    
+    <div class="dashboard-header">
+        <h1>Welcome Back, {{ request.user.first_name|default:request.user.username }}!</h1>
+        {% if fest %}
+        <p>Overview for <strong style="color: var(--accent-primary-hover, #a5b4fc);">{{ fest.name }}</strong></p>
+        {% else %}
+        <p>No active fest is currently set. Contact your administrator.</p>
+        {% endif %}
+    </div>
+
+    {% if fest %}
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 25px;">
+        <!-- Total Students -->
+        <div class="stat-card">
+            <div class="stat-icon">👨‍🎓</div>
+            <div class="stat-value">{{ total_students }}</div>
+            <div class="stat-label">Total Students</div>
+        </div>
+        
+        <!-- Total Programs -->
+        <div class="stat-card">
+            <div class="stat-icon">📋</div>
+            <div class="stat-value">{{ total_programs }}</div>
+            <div class="stat-label">Programs</div>
+        </div>
+
+        <!-- Total Participants -->
+        <div class="stat-card">
+            <div class="stat-icon">🏃</div>
+            <div class="stat-value">{{ total_participants }}</div>
+            <div class="stat-label">Event Participants</div>
+        </div>
+    </div>
+    
+
+    {% if category_stats %}
+    <div style="margin-top: 40px;">
+        <h3 style="color: var(--text-main); margin-top: 0; margin-bottom: 20px; font-weight: 500;">Participation Opportunities</h3>
+        <p style="color: var(--text-muted, #aaa); margin-bottom: 20px; font-size: 0.95rem;">Total slots available per house in each category.</p>
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px;">
+            {% for cat in category_stats %}
+            <div style="background: var(--glass-bg); border: 1px solid var(--card-border); border-radius: 12px; padding: 20px; transition: transform 0.2s, background 0.2s;" onmouseover="this.style.transform='translateY(-2px)'; this.style.background='var(--table-row-hover)';" onmouseout="this.style.transform='translateY(0)'; this.style.background='var(--table-row-hover)';">
+                <h4 style="color: var(--accent-primary-hover, #a5b4fc); margin-top: 0; margin-bottom: 15px; border-bottom: 1px solid var(--glass-border); padding-bottom: 10px; font-size: 1.1rem; display: flex; justify-content: space-between; align-items: center;">
+                    {{ cat.name }}
+                    <span style="background: var(--badge-bg); color: var(--text-main); padding: 3px 8px; border-radius: 20px; font-size: 0.8rem; font-weight: 500;">{{ cat.total }} Total</span>
+                </h4>
+                <div style="display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 0.95rem;">
+                    <span style="color: var(--text-muted, #aaa);">Stage Options</span>
+                    <strong style="color: var(--text-main);">{{ cat.stage }}</strong>
+                </div>
+                <div style="display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 0.95rem;">
+                    <span style="color: var(--text-muted, #aaa);">Non-Stage Options</span>
+                    <strong style="color: var(--text-main);">{{ cat.non_stage }}</strong>
+                </div>
+                <div style="height: 1px; background: var(--table-row-hover); margin: 12px 0;"></div>
+                <div style="display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 0.95rem;">
+                    <span style="color: var(--text-muted, #aaa);">Individual Options</span>
+                    <strong style="color: var(--text-main);">{{ cat.individual }}</strong>
+                </div>
+                <div style="display: flex; justify-content: space-between; margin-bottom: 5px; font-size: 0.95rem;">
+                    <span style="color: var(--text-muted, #aaa);">Group Options</span>
+                    <strong style="color: var(--text-main);">{{ cat.group }}</strong>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <div style="margin-top: 40px; background: var(--glass-bg); border: 1px solid var(--card-border); border-radius: 12px; padding: 25px; text-align: center;">
+        <h3 style="color: var(--text-main); margin-top: 0;">Quick Actions</h3>
+        <p style="color: var(--text-muted); margin-bottom: 20px;">Use the sidebar navigation to manage the fest, assignments, and results.</p>
+        <div style="display: flex; gap: 15px; justify-content: center; flex-wrap: wrap;">
+            {% if 'Admin' in groups or 'Manager' in groups %}
+            <a href="{% url 'program' %}" style="padding: 10px 20px; background: var(--badge-bg); border: 1px solid var(--glass-border-focus); color: var(--text-main); text-decoration: none; border-radius: 8px; font-weight: 500;">Manage Programs</a>
+            <a href="{% url 'settings_admin' %}" style="padding: 10px 20px; background: var(--glass-bg); border: 1px solid var(--glass-border); color: var(--text-main); text-decoration: none; border-radius: 8px; font-weight: 500;">Fest Setup</a>
+            {% else %}
+            <a href="{% url 'program' %}" style="padding: 10px 20px; background: var(--badge-bg); border: 1px solid var(--glass-border-focus); color: var(--text-main); text-decoration: none; border-radius: 8px; font-weight: 500;">View Programs</a>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+
+</div>
+{% endblock %}

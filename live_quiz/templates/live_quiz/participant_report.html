@@ -1,0 +1,82 @@
+{% extends 'live_quiz/base_quiz.html' %}
+
+{% block content %}
+<div class="control_panel">
+    <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--glass-border); padding-bottom: 15px; margin-bottom: 25px;">
+        <h1 style="margin: 0;">Participant Report: {{ participant.display_name }}</h1>
+        <a href="{% url 'live_quiz:session_report' session.id %}" style="text-decoration: none;">
+            <button class="secondary" style="width: auto;">Back to Session</button>
+        </a>
+    </div>
+
+    <div class="quiz-card" style="display: flex; justify-content: space-between; align-items: center; padding: 20px; margin-bottom: 30px;">
+        <div>
+            <h3 style="color: var(--text-muted); font-size: 0.9rem; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 5px;">Total Score</h3>
+            <h2 style="font-size: 2.5rem; color: var(--accent-primary-hover); margin: 0;">{{ participant.total_score }}</h2>
+        </div>
+        <div style="text-align: right;">
+            <p style="color: var(--text-muted); margin-bottom: 5px;">Session PIN: <strong style="color: var(--text-main);">{{ session.join_pin }}</strong></p>
+            <p style="color: var(--text-muted); margin: 0;">Quiz: <strong style="color: var(--text-main);">{{ session.quiz.title|default:session.quiz_title }}</strong></p>
+        </div>
+    </div>
+
+    <h2 style="font-size: 1.5rem; margin-bottom: 20px;">Question Breakdown</h2>
+    
+    <div style="display: flex; flex-direction: column; gap: 20px;">
+        {% for answer in answers %}
+        <div class="quiz-card" style="padding: 20px; border-left: 5px solid {% if answer.points_awarded > 0 %}var(--success){% else %}var(--danger){% endif %} !important;">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px;">
+                <h3 style="font-size: 1.2rem; margin: 0; color: var(--text-main);">Q: {{ answer.question.text }}</h3>
+                <span class="status" style="background: var(--glass-bg); border: 1px solid var(--glass-border);">{{ answer.points_awarded }} Pts</span>
+            </div>
+            
+            <div class="options-grid">
+                <div>
+                    <p style="color: var(--text-muted); font-size: 0.85rem; text-transform: uppercase; font-weight: bold; margin-bottom: 8px;">Their Answer:</p>
+                    <div style="background: rgba(255,255,255,0.05); border: 1px solid var(--glass-border); border-radius: 8px; padding: 12px; color: var(--text-main); min-height: 50px;">
+                        {% if answer.question.question_type in 'MCQ,MULTI,TF' %}
+                            {% if answer.selected_options.all %}
+                                <ul style="margin: 0; padding-left: 20px;">
+                                {% for opt in answer.selected_options.all %}
+                                    <li>{{ opt.text }}</li>
+                                {% endfor %}
+                                </ul>
+                            {% else %}
+                                <em style="color: var(--text-muted);">No options selected</em>
+                            {% endif %}
+                        {% else %}
+                            {% if answer.text_answer %}
+                                {{ answer.text_answer }}
+                            {% else %}
+                                <em style="color: var(--text-muted);">No answer provided</em>
+                            {% endif %}
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <div>
+                    <p style="color: var(--text-muted); font-size: 0.85rem; text-transform: uppercase; font-weight: bold; margin-bottom: 8px;">Correct Answer(s):</p>
+                    <div style="background: rgba(16, 185, 129, 0.1); border: 1px solid var(--success); border-radius: 8px; padding: 12px; color: var(--text-main); min-height: 50px;">
+                        {% if answer.question.question_type in 'MCQ,MULTI,TF' %}
+                            <ul style="margin: 0; padding-left: 20px;">
+                            {% for opt in answer.question.options.all %}
+                                {% if opt.is_correct %}
+                                    <li>{{ opt.text }}</li>
+                                {% endif %}
+                            {% endfor %}
+                            </ul>
+                        {% else %}
+                            <em style="color: var(--text-muted);">Needs manual grading</em>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div style="text-align: center; padding: 40px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 12px;">
+            <p style="color: var(--text-muted); margin: 0;">No answers recorded for this participant.</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

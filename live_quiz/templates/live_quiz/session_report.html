@@ -1,0 +1,92 @@
+{% extends 'live_quiz/base_quiz.html' %}
+
+{% block content %}
+<div class="control_panel">
+    <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--glass-border); padding-bottom: 15px; margin-bottom: 25px;">
+        <h1 style="margin: 0;">Session Report: {{ session.quiz.title|default:session.quiz_title }}</h1>
+        <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+            <a href="{% url 'live_quiz:session_list' %}" style="text-decoration: none;">
+                <button class="secondary" style="width: auto; padding: 8px 16px; font-size: 0.85rem;">← All Sessions</button>
+            </a>
+            <a href="{% url 'live_quiz:export_session_report' session.id %}" style="text-decoration: none;">
+                <button class="secondary" style="width: auto; padding: 8px 16px; font-size: 0.85rem;">⬇️ Export CSV</button>
+            </a>
+            <a href="{% url 'live_quiz:live_grading_desk' session.id %}" style="text-decoration: none;">
+                <button class="btn-action" style="width: auto; padding: 8px 16px; font-size: 0.85rem; background: var(--accent-secondary);">Grade Written Answers</button>
+            </a>
+            {% if session.quiz %}
+            <a href="{% url 'live_quiz:quiz_builder' session.quiz.id %}" style="text-decoration: none;">
+                <button class="secondary" style="width: auto; padding: 8px 16px; font-size: 0.85rem;">🔨 Builder Workspace</button>
+            </a>
+            {% endif %}
+            <a href="{% url 'live_quiz:session_delete' session.id %}" 
+               onclick="return confirm('Are you sure you want to permanently delete this session (PIN: {{ session.join_pin }}) and its entire report history?\n\nThis cannot be undone.')" 
+               style="text-decoration: none;">
+                <button type="button" style="width: auto; padding: 8px 14px; font-size: 0.85rem; background: var(--danger-glow); border: 1px solid var(--danger); color: var(--danger); box-shadow: none;">
+                    🗑️ Delete Session
+                </button>
+            </a>
+        </div>
+    </div>
+
+    <div class="quiz-form-grid">
+        <!-- Summary Box -->
+        <div>
+            <div class="quiz-card" style="text-align: center; margin-bottom: 20px;">
+                <h3 style="color: var(--text-muted); font-size: 0.9rem; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px;">Session PIN</h3>
+                <h2 style="font-size: 2.5rem; color: var(--accent-primary-hover); margin-bottom: 15px;">{{ session.join_pin }}</h2>
+                <div style="border-top: 1px solid var(--glass-border); padding-top: 15px;">
+                    <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 5px;">Hosted on: {{ session.created_at|date:"M d, Y H:i" }}</p>
+                    <p style="color: var(--text-muted); font-size: 0.9rem; margin: 0;">Total Players: {{ participants.count }}</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Leaderboard Table -->
+        <div style="grid-column: span 1;">
+            <h2 style="font-size: 1.5rem; margin-bottom: 15px;">Final Leaderboard</h2>
+            <div style="overflow-x: auto;">
+                <table class="styled-table">
+                    <thead>
+                        <tr>
+                            <th>Rank</th>
+                            <th>Participant</th>
+                            <th>Progress</th>
+                            <th>Score</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in participants %}
+                        <tr>
+                            <td style="font-weight: bold;">#{{ forloop.counter }}</td>
+                            <td>{{ p.display_name }}</td>
+                            <td style="width: 250px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;">
+                                    <span style="font-size: 0.9rem; color: var(--text-muted);">{{ p.completed_count }} / {{ total_questions }}</span>
+                                </div>
+                                <div style="width: 100%; height: 8px; background: rgba(0,0,0,0.1); border-radius: 4px; overflow: hidden; border: 1px solid var(--glass-border);">
+                                    <div style="height: 100%; width: {% if total_questions > 0 %}{% widthratio p.completed_count total_questions 100 %}{% else %}0{% endif %}%; background: var(--success);"></div>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="status" style="background: var(--accent-primary); color: white; padding: 4px 10px; font-size: 0.9rem;">{{ p.total_score }}</span>
+                            </td>
+                            <td>
+                                <a href="{% url 'live_quiz:participant_report' session.id p.id %}" style="text-decoration: none;">
+                                    <button class="secondary" style="padding: 4px 12px; font-size: 0.8rem;">View Answers</button>
+                                </a>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="4" style="text-align: center; padding: 20px; color: var(--text-muted);">No participants found for this session.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

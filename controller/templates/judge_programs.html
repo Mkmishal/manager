@@ -1,0 +1,411 @@
+{% extends 'controller/base_controller.html' %}
+{% load static %}
+{% block content %}
+
+<div class="control_panel" style="max-width: 1100px; margin: 0 auto;">
+  <!-- Header Section -->
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 15px; border-bottom: 1px solid var(--glass-border); padding-bottom: 18px;">
+    <div>
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <a href="{% url 'judging' %}" style="text-decoration: none; color: var(--accent-primary-hover); font-size: 0.9rem; display: inline-flex; align-items: center; gap: 4px;">
+          &larr; Dashboard
+        </a>
+      </div>
+      <h1 style="margin: 6px 0 0 0; font-family: var(--font-display); font-weight: 800; font-size: 2rem; background: linear-gradient(135deg, var(--text-main) 0%, var(--accent-primary-hover) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+        📱 Live Scoring Portal
+      </h1>
+      <p style="color: var(--text-muted); font-size: 0.9rem; margin: 4px 0 0 0;">
+        Scores auto-save instantly as you type. Tap any program to expand details.
+      </p>
+    </div>
+    <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+      {% if fest %}
+        <span style="background: var(--input-bg); padding: 6px 14px; border-radius: 20px; font-weight: 600; border: 1px solid var(--glass-border); font-size: 0.85rem;">
+          Fest: {{ fest.name }}
+        </span>
+      {% endif %}
+      <span class="badge" style="background: rgba(99, 102, 241, 0.15); color: var(--accent-primary-hover); border: 1px solid var(--accent-primary); font-size: 0.85rem; padding: 6px 12px;">
+        {{ total_programs }} Program{{ total_programs|pluralize }}
+      </span>
+    </div>
+  </div>
+
+  <!-- Global Auto-Save Notification Banner (Mobile Sticky) -->
+  <div id="save-toast" style="display: none; position: fixed; bottom: 20px; right: 20px; z-index: 9999; background: rgba(16, 185, 129, 0.95); color: #fff; padding: 10px 18px; border-radius: 30px; font-weight: 600; font-size: 0.88rem; box-shadow: 0 8px 24px rgba(0,0,0,0.4); backdrop-filter: blur(8px); display: flex; align-items: center; gap: 8px; transition: opacity 0.3s ease; opacity: 0; pointer-events: none;">
+    <span>✓</span> <span id="save-toast-msg">Score saved</span>
+  </div>
+
+  <!-- Search Filter -->
+  <div style="margin-bottom: 18px;">
+    <input type="text" id="program-filter-input" placeholder="🔍 Filter assigned programs by name, code, or category..." 
+           style="width: 100%; box-sizing: border-box; padding: 10px 16px; border-radius: 8px; border: 1px solid var(--glass-border); background: var(--glass-bg); color: var(--text-main); font-size: 0.92rem;"
+           oninput="filterAssignedPrograms()">
+  </div>
+
+  <!-- Programs Accordion List -->
+  <div class="accordion-container" id="programs-accordion-container" style="display: flex; flex-direction: column; gap: 16px;">
+    {% for program in programs %}
+    <div class="card program-scoring-card" id="program-card-{{ program.id }}" 
+         data-search="{{ program.name|lower }} {{ program.code|lower|default:'' }} {{ program.category.name|lower|default:'' }} {{ program.section|lower|default:'' }}"
+         style="padding: 0; overflow: hidden; border: 1px solid var(--glass-border); background: var(--card-bg, rgba(17, 24, 39, 0.7)); transition: border-color 0.2s, box-shadow 0.2s;">
+      
+      <!-- Accordion Header -->
+      <div class="accordion-header" onclick="toggleProgramAccordion('{{ program.id }}')"
+           style="padding: 16px 20px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; background: rgba(255, 255, 255, 0.02); user-select: none;">
+        <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+          <span style="font-size: 1.15rem; font-weight: 700; color: var(--text-main); font-family: var(--font-display);">
+            {{ program.name }}
+          </span>
+          {% if program.code %}
+          <span class="badge" style="background: var(--glass-bg); color: var(--text-light); font-size: 0.75rem; padding: 2px 6px;">
+            {{ program.code }}
+          </span>
+          {% endif %}
+          {% if program.category %}
+          <span class="badge" style="background-color: {{ program.category.color|default:'#6366f1' }}20; color: {{ program.category.color|default:'#6366f1' }}; border: 1px solid {{ program.category.color|default:'#6366f1' }}60;">
+            {{ program.category.name }}
+          </span>
+          {% endif %}
+          {% if program.mode %}
+          <span class="badge info">{{ program.mode }}</span>
+          {% endif %}
+          {% if program.section %}
+          <span class="badge warning">{{ program.section }}</span>
+          {% endif %}
+        </div>
+
+        <div style="display: flex; align-items: center; gap: 10px; margin-left: auto;">
+          <span class="badge" style="background: rgba(16, 185, 129, 0.15); color: #10B981; border: 1px solid rgba(16, 185, 129, 0.4); font-size: 0.78rem;">
+            Max Marks: {{ program.max_marks|default:100 }}
+          </span>
+          <span class="badge" id="program-progress-{{ program.id }}" style="background: var(--glass-bg); color: var(--text-muted); font-size: 0.78rem;">
+            {{ program.scored_participants_count }}/{{ program.total_participants_count }} Scored
+          </span>
+          <span class="accordion-arrow" id="arrow-{{ program.id }}" style="font-size: 0.85rem; color: var(--text-muted); transition: transform 0.2s;">▼</span>
+        </div>
+      </div>
+
+      <!-- Accordion Body -->
+      <div class="accordion-body" id="body-{{ program.id }}" style="display: block; padding: 18px 20px; border-top: 1px solid var(--glass-border);">
+        
+        <!-- Concept Note Callout -->
+        {% if program.concept_note %}
+        <div class="concept-note-box" style="margin-bottom: 18px; padding: 12px 16px; background: rgba(99, 102, 241, 0.08); border-left: 4px solid var(--accent-primary); border-radius: 6px;">
+          <div style="font-size: 0.78rem; text-transform: uppercase; font-weight: 700; color: var(--accent-primary-hover); margin-bottom: 4px; display: flex; align-items: center; gap: 6px;">
+            <span>📝</span> Concept Note &amp; Rules
+          </div>
+          <p style="margin: 0; font-size: 0.88rem; color: var(--text-light); line-height: 1.5; white-space: pre-line;">{{ program.concept_note }}</p>
+        </div>
+        {% endif %}
+
+        <!-- Participants Scoring Section -->
+        <h4 style="margin: 0 0 12px 0; font-size: 0.92rem; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted);">
+          Participants &amp; Scores
+        </h4>
+
+        {% if program.prefetched_registrations %}
+        <div class="scoring-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px;">
+          {% for reg in program.prefetched_registrations %}
+          <div class="participant-score-card" id="reg-card-{{ reg.id }}" 
+               style="background: var(--glass-bg, rgba(255, 255, 255, 0.03)); border: 1px solid var(--glass-border); border-radius: 8px; padding: 14px 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;">
+            
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;">
+              <div>
+                <strong style="font-size: 1rem; color: var(--text-main); display: block;">
+                  {{ reg.participant.name|default:"Unknown Participant" }}
+                </strong>
+                <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px;">
+                  {% if reg.display_chest_number %}
+                  <span class="badge" style="background: rgba(99, 102, 241, 0.2); color: #a5b4fc; font-size: 0.75rem; font-weight: 700; padding: 1px 6px; border: 1px solid rgba(99, 102, 241, 0.4);">
+                    Chest: {{ reg.display_chest_number }}
+                  </span>
+                  {% endif %}
+                  {% if reg.participant.adno %}
+                  <span class="badge" style="background: var(--input-bg); color: var(--text-light); font-size: 0.72rem; padding: 1px 5px;">
+                    #{{ reg.participant.adno }}
+                  </span>
+                  {% endif %}
+                  {% if reg.participant.house %}
+                  <span class="badge info" style="font-size: 0.72rem; padding: 1px 5px;">
+                    {{ reg.participant.display_house_name }}
+                  </span>
+                  {% endif %}
+                  {% if reg.participant.grade %}
+                  <span class="badge warning" style="font-size: 0.72rem; padding: 1px 5px;">
+                    Gr: {{ reg.participant.grade }}
+                  </span>
+                  {% endif %}
+                  {% if reg.role and reg.role != 'Participant' %}
+                  <span class="badge success" style="font-size: 0.72rem; padding: 1px 5px;">
+                    {{ reg.role }}
+                  </span>
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+
+            <!-- Score & Remarks Inputs -->
+            <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 4px; padding-top: 10px; border-top: 1px dashed var(--glass-border);">
+              <div style="display: flex; align-items: center; gap: 10px;">
+                <label style="font-size: 0.82rem; font-weight: 600; color: var(--text-muted); white-space: nowrap; min-width: 50px;">
+                  Marks:
+                </label>
+                <div style="position: relative; flex-grow: 1;">
+                  <input type="number" 
+                         class="score-input" 
+                         id="input-reg-{{ reg.id }}"
+                         data-reg-id="{{ reg.id }}" 
+                         data-program-id="{{ program.id }}"
+                         data-last-saved="{{ reg.existing_score|default_if_none:'' }}"
+                         max="{{ program.max_marks|default:100 }}" 
+                         min="0" 
+                         step="0.01" 
+                         value="{{ reg.existing_score|default_if_none:'' }}" 
+                         placeholder="0.00 / {{ program.max_marks|default:100 }}"
+                         style="width: 100%; box-sizing: border-box; padding: 8px 12px; font-size: 1rem; font-weight: 700; color: var(--text-main); background: var(--input-bg); border: 1.5px solid var(--glass-border); border-radius: 6px; transition: all 0.2s; outline: none;">
+                </div>
+                <span class="save-status-badge" id="status-reg-{{ reg.id }}" style="font-size: 0.75rem; color: var(--text-muted); min-width: 55px; text-align: right;">
+                  {% if reg.existing_score is not None %}
+                  <span style="color: #10B981;">✓ Saved</span>
+                  {% else %}
+                  <span>—</span>
+                  {% endif %}
+                </span>
+              </div>
+
+              <div style="display: flex; align-items: center; gap: 10px;">
+                <label style="font-size: 0.82rem; font-weight: 600; color: var(--text-muted); white-space: nowrap; min-width: 50px;">
+                  Remarks:
+                </label>
+                <div style="position: relative; flex-grow: 1;">
+                  <input type="text" 
+                         class="remarks-input" 
+                         id="remarks-reg-{{ reg.id }}"
+                         data-reg-id="{{ reg.id }}" 
+                         data-program-id="{{ program.id }}"
+                         data-last-saved="{{ reg.existing_remarks|default:'' }}"
+                         value="{{ reg.existing_remarks|default:'' }}" 
+                         placeholder="Optional judge remarks / feedback..."
+                         style="width: 100%; box-sizing: border-box; padding: 6px 10px; font-size: 0.85rem; color: var(--text-main); background: var(--input-bg); border: 1px solid var(--glass-border); border-radius: 6px; transition: all 0.2s; outline: none;">
+                </div>
+              </div>
+            </div>
+
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div style="text-align: center; padding: 25px; background: var(--glass-bg); border-radius: 8px; color: var(--text-muted); font-size: 0.88rem;">
+          No participants are currently registered for this program.
+        </div>
+        {% endif %}
+
+      </div>
+    </div>
+    {% empty %}
+    <div class="card" style="text-align: center; padding: 50px 20px; background: var(--glass-bg);">
+      <p style="font-size: 1.2rem; color: var(--text-main); margin-bottom: 6px;">⚖️ No Programs Assigned</p>
+      <p style="color: var(--text-muted); margin: 0; font-size: 0.9rem;">
+        You have not been assigned to judge any programs in this fest yet.
+      </p>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- CSRF Utility -->
+{% csrf_token %}
+
+<script>
+  // CSRF helper
+  function getCSRFToken() {
+    const input = document.querySelector('[name=csrfmiddlewaretoken]');
+    if (input) return input.value;
+    const cookie = document.cookie
+      .split('; ')
+      .find(row => row.startsWith('csrftoken='))
+      ?.split('=')[1];
+    return cookie || '';
+  }
+
+  // Accordion Toggle
+  function toggleProgramAccordion(programId) {
+    const body = document.getElementById(`body-${programId}`);
+    const arrow = document.getElementById(`arrow-${programId}`);
+    if (!body) return;
+
+    if (body.style.display === 'none') {
+      body.style.display = 'block';
+      if (arrow) arrow.style.transform = 'rotate(0deg)';
+    } else {
+      body.style.display = 'none';
+      if (arrow) arrow.style.transform = 'rotate(-90deg)';
+    }
+  }
+
+  // Filter Programs in Accordion
+  function filterAssignedPrograms() {
+    const query = (document.getElementById('program-filter-input')?.value || '').toLowerCase().trim();
+    const cards = document.querySelectorAll('.program-scoring-card');
+
+    cards.forEach(card => {
+      const searchData = card.getAttribute('data-search') || '';
+      if (!query || searchData.includes(query)) {
+        card.style.display = 'block';
+      } else {
+        card.style.display = 'none';
+      }
+    });
+  }
+
+  // Toast Notification
+  let toastTimer = null;
+  function showSaveToast(msg, isSuccess = true) {
+    const toast = document.getElementById('save-toast');
+    const toastMsg = document.getElementById('save-toast-msg');
+    if (!toast || !toastMsg) return;
+
+    toastMsg.textContent = msg;
+    toast.style.background = isSuccess ? 'rgba(16, 185, 129, 0.95)' : 'rgba(239, 68, 68, 0.95)';
+    toast.style.opacity = '1';
+
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      toast.style.opacity = '0';
+    }, 2000);
+  }
+
+  // Auto-Save AJAX Handler (Scores & Remarks)
+  async function handleScoreAutoSave(regId, programId) {
+    const scoreInput = document.getElementById(`input-reg-${regId}`);
+    const remarksInput = document.getElementById(`remarks-reg-${regId}`);
+    const statusSpan = document.getElementById(`status-reg-${regId}`);
+    if (!scoreInput) return;
+
+    const maxVal = parseFloat(scoreInput.getAttribute('max')) || 100;
+    const rawMarks = scoreInput.value.trim();
+    const rawRemarks = remarksInput ? remarksInput.value.trim() : '';
+
+    const lastSavedMarks = scoreInput.dataset.lastSaved || '';
+    const lastSavedRemarks = remarksInput ? (remarksInput.dataset.lastSaved || '') : '';
+
+    // If neither changed, do nothing
+    if (rawMarks === lastSavedMarks && rawRemarks === lastSavedRemarks) {
+      return;
+    }
+
+    if (rawMarks === '') {
+      return;
+    }
+
+    const marksNum = parseFloat(rawMarks);
+    if (isNaN(marksNum) || marksNum < 0) {
+      scoreInput.style.borderColor = '#EF4444';
+      scoreInput.style.boxShadow = '0 0 8px rgba(239, 68, 68, 0.4)';
+      if (statusSpan) statusSpan.innerHTML = '<span style="color: #EF4444;">Invalid</span>';
+      alert("Please enter a valid positive score.");
+      return;
+    }
+
+    if (marksNum > maxVal) {
+      scoreInput.style.borderColor = '#EF4444';
+      scoreInput.style.boxShadow = '0 0 8px rgba(239, 68, 68, 0.4)';
+      if (statusSpan) statusSpan.innerHTML = '<span style="color: #EF4444;">Exceeds max</span>';
+      alert(`Score (${marksNum}) cannot exceed the program maximum of ${maxVal}.`);
+      return;
+    }
+
+    // Indicate saving in progress
+    if (statusSpan) statusSpan.innerHTML = '<span style="color: #F59E0B;">Saving...</span>';
+
+    try {
+      const response = await fetch("{% url 'save_judge_score' %}", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+          "X-CSRFToken": getCSRFToken()
+        },
+        body: new URLSearchParams({
+          "registration_id": regId,
+          "marks": rawMarks,
+          "remarks": rawRemarks
+        })
+      });
+
+      const data = await response.json();
+
+      if (response.ok && data.status === "success") {
+        scoreInput.dataset.lastSaved = rawMarks;
+        if (remarksInput) remarksInput.dataset.lastSaved = rawRemarks;
+
+        scoreInput.style.borderColor = '#10B981';
+        scoreInput.style.boxShadow = '0 0 8px rgba(16, 185, 129, 0.4)';
+        if (remarksInput) {
+          remarksInput.style.borderColor = '#10B981';
+        }
+        if (statusSpan) statusSpan.innerHTML = '<span style="color: #10B981;">✓ Saved</span>';
+        showSaveToast("Score & remarks saved", true);
+
+        setTimeout(() => {
+          scoreInput.style.borderColor = 'var(--glass-border)';
+          scoreInput.style.boxShadow = 'none';
+          if (remarksInput) remarksInput.style.borderColor = 'var(--glass-border)';
+        }, 1500);
+
+        // Update progress badge on card header
+        updateProgramScoredCount(programId);
+      } else {
+        scoreInput.style.borderColor = '#EF4444';
+        scoreInput.style.boxShadow = '0 0 8px rgba(239, 68, 68, 0.4)';
+        if (statusSpan) statusSpan.innerHTML = '<span style="color: #EF4444;">Error</span>';
+        showSaveToast(data.message || "Error saving score", false);
+        alert(data.message || "Failed to save score.");
+      }
+    } catch (err) {
+      scoreInput.style.borderColor = '#EF4444';
+      scoreInput.style.boxShadow = '0 0 8px rgba(239, 68, 68, 0.4)';
+      if (statusSpan) statusSpan.innerHTML = '<span style="color: #EF4444;">Network Error</span>';
+      showSaveToast("Network error saving score", false);
+    }
+  }
+
+  // Recalculate and update the scored progress pill
+  function updateProgramScoredCount(programId) {
+    const card = document.getElementById(`program-card-${programId}`);
+    if (!card) return;
+    const inputs = card.querySelectorAll('.score-input');
+    let scored = 0;
+    inputs.forEach(inp => {
+      if (inp.value.trim() !== '') scored++;
+    });
+    const badge = document.getElementById(`program-progress-${programId}`);
+    if (badge) {
+      badge.textContent = `${scored}/${inputs.length} Scored`;
+    }
+  }
+
+  // Bind blur and change listeners to all score and remarks inputs
+  document.addEventListener('DOMContentLoaded', function () {
+    const scoreInputs = document.querySelectorAll('.score-input');
+    scoreInputs.forEach(input => {
+      input.addEventListener('change', function () {
+        handleScoreAutoSave(this.dataset.regId, this.dataset.programId);
+      });
+      input.addEventListener('blur', function () {
+        handleScoreAutoSave(this.dataset.regId, this.dataset.programId);
+      });
+    });
+
+    const remarksInputs = document.querySelectorAll('.remarks-input');
+    remarksInputs.forEach(input => {
+      input.addEventListener('change', function () {
+        handleScoreAutoSave(this.dataset.regId, this.dataset.programId);
+      });
+      input.addEventListener('blur', function () {
+        handleScoreAutoSave(this.dataset.regId, this.dataset.programId);
+      });
+    });
+  });
+</script>
+
+{% endblock %}

@@ -1,0 +1,66 @@
+{% extends 'controller/base_controller.html' %}
+{% block content %}
+
+<div class="dashboard-wrapper">
+    
+    <!-- Unified Settings Header -->
+    <div style="grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--glass-border); padding-bottom: 15px; margin-bottom: 20px; flex-wrap: wrap; gap: 15px;">
+        <div>
+            <h2 style="font-family: var(--font-display); font-size: 2rem; font-weight: 800; background: linear-gradient(135deg, var(--text-main) 0%, var(--accent-primary-hover) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; margin: 0;">
+                ⚙️ Fest Settings
+            </h2>
+            <p style="color: var(--text-muted); font-size: 0.88rem; margin: 4px 0 0 0;">
+                Configure fest parameters, master lists, auction rules, and participation constraints.
+            </p>
+        </div>
+        
+        {% if fest_setting %}
+        <div style="display: flex; align-items: center; gap: 10px;">
+            <span class="badge" style="background: rgba(99, 102, 241, 0.15); color: var(--accent-primary-hover); border: 1px solid rgba(99, 102, 241, 0.3); font-size: 0.85rem; padding: 6px 14px; border-radius: 20px;">
+                🎉 Active Fest: <strong>{{ fest_setting.name }}</strong>
+            </span>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Settings Sub-Navigation Tabs -->
+    <div style="grid-column: 1 / -1; display: flex; gap: 8px; margin-bottom: 25px; overflow-x: auto; padding-bottom: 4px; border-bottom: 1px solid var(--glass-border);">
+        <a href="{% url 'settings_admin' %}" 
+           style="padding: 9px 18px; border-radius: 8px; font-size: 0.9rem; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s; white-space: nowrap; {% if active_settings_tab == 'admin' %}background: linear-gradient(135deg, var(--accent-primary) 0%, #4f46e5 100%); color: #fff; box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);{% else %}background: var(--glass-bg); color: var(--text-muted); border: 1px solid var(--glass-border);{% endif %}">
+            🏢 Administration
+        </a>
+        <a href="{% url 'settings_master' %}" 
+           style="padding: 9px 18px; border-radius: 8px; font-size: 0.9rem; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s; white-space: nowrap; {% if active_settings_tab == 'master' %}background: linear-gradient(135deg, var(--accent-primary) 0%, #4f46e5 100%); color: #fff; box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);{% else %}background: var(--glass-bg); color: var(--text-muted); border: 1px solid var(--glass-border);{% endif %}">
+            📜 Master Lists
+        </a>
+        <a href="{% url 'settings_auction' %}" 
+           style="padding: 9px 18px; border-radius: 8px; font-size: 0.9rem; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s; white-space: nowrap; {% if active_settings_tab == 'auction' %}background: linear-gradient(135deg, var(--accent-primary) 0%, #4f46e5 100%); color: #fff; box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);{% else %}background: var(--glass-bg); color: var(--text-muted); border: 1px solid var(--glass-border);{% endif %}">
+            🔨 Auction Control
+        </a>
+        <a href="{% url 'settings_registration' %}" 
+           style="padding: 9px 18px; border-radius: 8px; font-size: 0.9rem; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s; white-space: nowrap; {% if active_settings_tab == 'registration' %}background: linear-gradient(135deg, var(--accent-primary) 0%, #4f46e5 100%); color: #fff; box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);{% else %}background: var(--glass-bg); color: var(--text-muted); border: 1px solid var(--glass-border);{% endif %}">
+            📝 Candidate Registration
+        </a>
+        <a href="{% url 'settings_rules' %}" 
+           style="padding: 9px 18px; border-radius: 8px; font-size: 0.9rem; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s; white-space: nowrap; {% if active_settings_tab == 'rules' %}background: linear-gradient(135deg, var(--accent-primary) 0%, #4f46e5 100%); color: #fff; box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);{% else %}background: var(--glass-bg); color: var(--text-muted); border: 1px solid var(--glass-border);{% endif %}">
+            🎯 Program Rules
+        </a>
+        <a href="{% url 'score_rules' %}" 
+           style="padding: 9px 18px; border-radius: 8px; font-size: 0.9rem; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s; white-space: nowrap; {% if active_settings_tab == 'score_rules' %}background: linear-gradient(135deg, var(--accent-primary) 0%, #4f46e5 100%); color: #fff; box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);{% else %}background: var(--glass-bg); color: var(--text-muted); border: 1px solid var(--glass-border);{% endif %}">
+            ⭐ Score Rules
+        </a>
+        <a href="{% url 'content_settings' %}" 
+           style="padding: 9px 18px; border-radius: 8px; font-size: 0.9rem; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s; white-space: nowrap; {% if active_settings_tab == 'content_settings' %}background: linear-gradient(135deg, var(--accent-primary) 0%, #4f46e5 100%); color: #fff; box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);{% else %}background: var(--glass-bg); color: var(--text-muted); border: 1px solid var(--glass-border);{% endif %}">
+            📑 Content Settings
+        </a>
+    </div>
+
+    <!-- Content of specific settings page -->
+    {% block settings_content %}
+    {% endblock %}
+
+</div>
+
+<div id="blur-overlay"></div>
+
+{% endblock %}

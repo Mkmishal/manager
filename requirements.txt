@@ -1,0 +1,17 @@
+Django>=5.1.0,<6.0.0
+daphne>=4.1.0
+channels>=4.1.0
+channels_redis>=4.2.0
+gunicorn>=21.2.0
+psycopg2-binary>=2.9.9
+dj-database-url>=2.1.0
+whitenoise[brotli]>=6.6.0
+python-dotenv>=1.0.0
+Pillow>=10.0.0
+django-import-export>=4.0.0
+django-extensions>=3.2.0
+openpyxl>=3.1.0
+tablib>=3.5.0
+pandas>=2.0.0
+asgiref>=3.8.0
+sqlparse>=0.5.0

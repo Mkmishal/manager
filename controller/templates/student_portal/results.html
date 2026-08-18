@@ -1,0 +1,157 @@
+{% extends 'student_portal/base_student.html' %}
+{% load static %}
+
+{% block content %}
+
+<div class="student-portal-wrapper" style="display: flex; flex-direction: column; width: 100%; max-width: 1100px; margin: 0 auto; gap: 20px; box-sizing: border-box;">
+    
+    <!-- Top Header -->
+    <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--glass-border); padding-bottom: 16px; margin-bottom: 8px; flex-wrap: wrap; gap: 15px;">
+        <div>
+            <h1 style="font-family: var(--font-display); font-size: 1.8rem; font-weight: 800; background: linear-gradient(135deg, var(--text-main) 0%, var(--accent-primary-hover) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin: 0;">
+                🏆 My Results & Scorecard
+            </h1>
+            <p style="color: var(--text-muted); font-size: 0.88rem; margin: 4px 0 0 0;">
+                Official published performance grades, positions, and points earned for <strong>{{ student.name }}</strong>.
+            </p>
+        </div>
+
+        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+            <a href="{% url 'webpage' %}" target="_blank" class="btn-action"
+                style="padding: 8px 16px; border-radius: 8px; font-size: 0.85rem; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; background: rgba(99, 102, 241, 0.15); color: #a5b4fc; border: 1px solid rgba(99, 102, 241, 0.3);">
+                <span>📊</span> Live Fest Leaderboard ↗
+            </a>
+            <a href="{% url 'student_portal_dashboard' %}" class="secondary"
+                style="padding: 8px 16px; border-radius: 8px; font-size: 0.85rem; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">
+                <span>🎓</span> My Dashboard
+            </a>
+        </div>
+    </div>
+
+    <!-- Student Metric Overview -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px;">
+        <div class="card" style="padding: 16px 20px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 12px; margin: 0;">
+            <span style="color: var(--text-muted); font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">Registered Events</span>
+            <h3 style="font-size: 1.8rem; font-weight: 800; color: #fff; margin: 4px 0 0 0;">{{ total_registered }}</h3>
+        </div>
+        <div class="card" style="padding: 16px 20px; background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.25); border-radius: 12px; margin: 0;">
+            <span style="color: #10b981; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">Published Results</span>
+            <h3 style="font-size: 1.8rem; font-weight: 800; color: #10b981; margin: 4px 0 0 0;">{{ total_published }}</h3>
+        </div>
+        <div class="card" style="padding: 16px 20px; background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.25); border-radius: 12px; margin: 0;">
+            <span style="color: #fbbf24; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">Top 3 Positions</span>
+            <h3 style="font-size: 1.8rem; font-weight: 800; color: #fbbf24; margin: 4px 0 0 0;">{{ total_awards }}</h3>
+        </div>
+        <div class="card" style="padding: 16px 20px; background: rgba(99, 102, 241, 0.1); border: 1px solid rgba(99, 102, 241, 0.3); border-radius: 12px; margin: 0;">
+            <span style="color: #a5b4fc; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">Total Points Earned</span>
+            <h3 style="font-size: 1.8rem; font-weight: 800; color: var(--accent-primary-hover); margin: 4px 0 0 0;">{{ total_points }}</h3>
+        </div>
+    </div>
+
+    <!-- Section 1: Published Results -->
+    <div>
+        <h3 style="font-family: var(--font-display); font-size: 1.2rem; font-weight: 700; color: #fff; margin: 0 0 14px 0; display: flex; align-items: center; gap: 8px;">
+            <span>✨</span> Published Event Results ({{ published_items|length }})
+        </h3>
+
+        <div style="display: flex; flex-direction: column; gap: 14px;">
+            {% for item in published_items %}
+            <div class="card" style="padding: 20px 24px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 14px; margin: 0; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
+                
+                <!-- Left: Program Info -->
+                <div style="flex: 2; min-width: 240px;">
+                    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                        <h4 style="margin: 0; font-size: 1.15rem; color: #fff; font-weight: 700;">
+                            {% if item.program.code %}
+                            <span style="color: var(--accent-primary-hover); font-family: monospace;">#{{ item.program.code }}</span>
+                            {% endif %}
+                            {{ item.program.name }}
+                        </h4>
+                        {% if item.program.category %}
+                        <span class="badge" style="background: rgba(99, 102, 241, 0.15); color: #a5b4fc; font-size: 0.72rem; padding: 2px 7px;">{{ item.program.category.name }}</span>
+                        {% endif %}
+                        <span class="badge success" style="font-size: 0.72rem; padding: 2px 8px;">✓ Result Published</span>
+                    </div>
+
+                    {% if item.registration.topic_title %}
+                    <p style="margin: 6px 0 0 0; color: var(--text-muted); font-size: 0.85rem;">
+                        Piece: <em>"{{ item.registration.topic_title }}"</em>
+                    </p>
+                    {% endif %}
+                </div>
+
+                <!-- Right: Scorecard Badges -->
+                <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+                    
+                    <!-- Position Badge -->
+                    {% if item.position %}
+                    <div style="text-align: center; background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.35); padding: 8px 16px; border-radius: 10px;">
+                        <span style="font-size: 0.7rem; color: #fbbf24; text-transform: uppercase; font-weight: 700; display: block;">Position</span>
+                        <strong style="font-size: 1.3rem; color: #fbbf24;">
+                            {% if item.position == 1 %}🥇 1st
+                            {% elif item.position == 2 %}🥈 2nd
+                            {% elif item.position == 3 %}🥉 3rd
+                            {% else %}#{{ item.position }}
+                            {% endif %}
+                        </strong>
+                    </div>
+                    {% endif %}
+
+                    <!-- Grade Badge -->
+                    {% if item.grade %}
+                    <div style="text-align: center; background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.35); padding: 8px 16px; border-radius: 10px;">
+                        <span style="font-size: 0.7rem; color: #34d399; text-transform: uppercase; font-weight: 700; display: block;">Grade</span>
+                        <strong style="font-size: 1.3rem; color: #10b981;">{{ item.grade }}</strong>
+                    </div>
+                    {% endif %}
+
+                    <!-- Points Badge -->
+                    <div style="text-align: center; background: rgba(99, 102, 241, 0.15); border: 1px solid rgba(99, 102, 241, 0.35); padding: 8px 16px; border-radius: 10px;">
+                        <span style="font-size: 0.7rem; color: #a5b4fc; text-transform: uppercase; font-weight: 700; display: block;">Points</span>
+                        <strong style="font-size: 1.3rem; color: var(--accent-primary-hover);">+{{ item.points|default:0 }}</strong>
+                    </div>
+
+                </div>
+
+            </div>
+            {% empty %}
+            <div class="card" style="text-align: center; padding: 35px 20px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 14px; margin: 0;">
+                <span style="font-size: 2.2rem;">⏳</span>
+                <h4 style="margin: 10px 0 4px 0; color: #fff;">No Results Published Yet</h4>
+                <p style="color: var(--text-muted); font-size: 0.85rem; margin: 0;">
+                    Official results for your registered programs will appear here once judging and evaluation are published.
+                </p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Section 2: Pending Programs -->
+    {% if pending_items %}
+    <div style="margin-top: 10px;">
+        <h3 style="font-family: var(--font-display); font-size: 1.1rem; font-weight: 700; color: var(--text-muted); margin: 0 0 12px 0; display: flex; align-items: center; gap: 8px;">
+            <span>⏱️</span> Evaluation Pending ({{ pending_items|length }})
+        </h3>
+
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+            {% for item in pending_items %}
+            <div class="card" style="padding: 14px 20px; background: rgba(15, 23, 42, 0.5); border: 1px solid var(--glass-border); border-radius: 10px; margin: 0; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    {% if item.program.code %}
+                    <span style="color: var(--text-muted); font-family: monospace; font-size: 0.88rem;">#{{ item.program.code }}</span>
+                    {% endif %}
+                    <span style="color: var(--text-main); font-weight: 600; font-size: 0.95rem;">{{ item.program.name }}</span>
+                    {% if item.program.category %}
+                    <span class="badge" style="background: rgba(255,255,255,0.06); font-size: 0.7rem; padding: 2px 6px;">{{ item.program.category.name }}</span>
+                    {% endif %}
+                </div>
+                <span class="badge warning" style="font-size: 0.72rem; padding: 3px 8px;">Evaluation / Result Pending</span>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+</div>
+
+{% endblock %}

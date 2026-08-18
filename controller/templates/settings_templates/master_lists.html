@@ -1,0 +1,392 @@
+{% extends 'settings_templates/base_settings.html' %}
+{% block settings_content %}
+
+<!-- Master Lists Configuration Card -->
+<div class="dashboard-contents-container" style="grid-column: 1 / -1; margin-top: 10px;">
+    <h3 style="font-family: var(--font-display); font-size: 1.25rem; font-weight: 700; color: var(--text-main); margin: 0 0 20px 0; border-bottom: 1px solid var(--glass-border); padding-bottom: 10px;">
+        ⚙️ Master Lists Configuration
+    </h3>
+
+    <!-- Sections Tab Content -->
+    <div id="tab-sections" class="tab-content" style="margin-bottom: 30px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+            <h4 style="margin: 0; color: var(--accent-secondary-hover); font-size: 1.1rem; font-family: var(--font-display);">Sections List</h4>
+            <button type="button" onclick="openAddModal('section')" style="width: auto; padding: 6px 12px; font-size: 0.85rem; height: auto;">+ Add Section</button>
+        </div>
+        <div style="max-height: 350px; overflow-y: auto;">
+            <table class="styled-table" style="margin: 0;">
+                <tbody>
+                    {% for item in settings_sections %}
+                    <tr>
+                        <td style="padding: 12px 16px;">{{ item.value }}</td>
+                        <td style="padding: 12px 16px; text-align: right; width: 120px;">
+                            <div style="display: inline-flex; gap: 8px;">
+                                <a href="#" onclick="openEditModal('{{ item.id }}', 'section', '{{ item.value|escapejs }}'); return false;" style="text-decoration: none; font-size: 1.1rem;" title="Edit">✏️</a>
+                                <form method="POST" action="{% url 'delete_setting' item.id %}" style="display:inline; margin:0;" onsubmit="return confirm('Delete this section?');">
+                                    {% csrf_token %}
+                                    <button type="submit" style="text-decoration: none; font-size: 1.1rem; border:none; background:none; cursor:pointer; padding:0;" title="Delete">🗑️</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="2" style="color: var(--text-muted); text-align: center; padding: 15px;">No sections defined.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Categories Tab Content -->
+    <div id="tab-categories" class="tab-content" style="margin-bottom: 30px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+            <h4 style="margin: 0; color: var(--accent-secondary-hover); font-size: 1.1rem; font-family: var(--font-display);">Categories List</h4>
+            <button type="button" onclick="openAddModal('category')" style="width: auto; padding: 6px 12px; font-size: 0.85rem; height: auto;">+ Add Category</button>
+        </div>
+        <div style="max-height: 350px; overflow-y: auto;">
+            <table class="styled-table" style="margin: 0;">
+                <tbody>
+                    {% for item in categories %}
+                    <tr>
+                        <td style="padding: 12px 16px;">
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                <div style="width: 16px; height: 16px; border-radius: 50%; background-color: {{ item.color }}; border: 1px solid var(--glass-border);"></div>
+                                <span>{{ item.name }}</span>
+                            </div>
+                        </td>
+                        <td style="padding: 12px 16px; text-align: right; width: 120px;">
+                            <div style="display: inline-flex; gap: 8px;">
+                                <a href="#" onclick="openEditModal('{{ item.id }}', 'category', '{{ item.name|escapejs }}', '{{ item.color }}'); return false;" style="text-decoration: none; font-size: 1.1rem;" title="Edit">✏️</a>
+                                <form method="POST" action="{% url 'delete_category' item.id %}" style="display:inline; margin:0;" onsubmit="return confirm('Delete this category?');">
+                                    {% csrf_token %}
+                                    <button type="submit" style="text-decoration: none; font-size: 1.1rem; border:none; background:none; cursor:pointer; padding:0;" title="Delete">🗑️</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="2" style="color: var(--text-muted); text-align: center; padding: 15px;">No categories defined.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Program Types Tab Content -->
+    <div id="tab-types" class="tab-content" style="margin-bottom: 30px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+            <h4 style="margin: 0; color: var(--accent-secondary-hover); font-size: 1.1rem; font-family: var(--font-display);">Program Types List</h4>
+            <button type="button" onclick="openAddModal('type')" style="width: auto; padding: 6px 12px; font-size: 0.85rem; height: auto;">+ Add Type</button>
+        </div>
+        <div style="max-height: 350px; overflow-y: auto;">
+            <table class="styled-table" style="margin: 0;">
+                <tbody>
+                    {% for item in settings_types %}
+                    <tr>
+                        <td style="padding: 12px 16px;">{{ item.value }}</td>
+                        <td style="padding: 12px 16px; text-align: right; width: 120px;">
+                            <div style="display: inline-flex; gap: 8px;">
+                                <a href="#" onclick="openEditModal('{{ item.id }}', 'type', '{{ item.value|escapejs }}'); return false;" style="text-decoration: none; font-size: 1.1rem;" title="Edit">✏️</a>
+                                <form method="POST" action="{% url 'delete_setting' item.id %}" style="display:inline; margin:0;" onsubmit="return confirm('Delete this program type?');">
+                                    {% csrf_token %}
+                                    <button type="submit" style="text-decoration: none; font-size: 1.1rem; border:none; background:none; cursor:pointer; padding:0;" title="Delete">🗑️</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="2" style="color: var(--text-muted); text-align: center; padding: 15px;">No program types defined.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Skills Tab Content -->
+    <div id="tab-skills" class="tab-content" style="margin-bottom: 30px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+            <h4 style="margin: 0; color: var(--accent-secondary-hover); font-size: 1.1rem; font-family: var(--font-display);">Skills List</h4>
+            <button type="button" onclick="openAddModal('skill')" style="width: auto; padding: 6px 12px; font-size: 0.85rem; height: auto;">+ Add Skill</button>
+        </div>
+        <div style="max-height: 350px; overflow-y: auto;">
+            <table class="styled-table" style="margin: 0;">
+                <tbody>
+                    {% for item in settings_skills %}
+                    <tr>
+                        <td style="padding: 12px 16px;">{{ item.value }}</td>
+                        <td style="padding: 12px 16px; text-align: right; width: 120px;">
+                            <div style="display: inline-flex; gap: 8px;">
+                                <a href="#" onclick="openEditModal('{{ item.id }}', 'skill', '{{ item.value|escapejs }}'); return false;" style="text-decoration: none; font-size: 1.1rem;" title="Edit">✏️</a>
+                                <form method="POST" action="{% url 'delete_setting' item.id %}" style="display:inline; margin:0;" onsubmit="return confirm('Delete this skill?');">
+                                    {% csrf_token %}
+                                    <button type="submit" style="text-decoration: none; font-size: 1.1rem; border:none; background:none; cursor:pointer; padding:0;" title="Delete">🗑️</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="2" style="color: var(--text-muted); text-align: center; padding: 15px;">No skills defined.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Houses Tab Content -->
+    <div id="tab-houses" class="tab-content" style="margin-bottom: 30px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+            <h4 style="margin: 0; color: var(--accent-secondary-hover); font-size: 1.1rem; font-family: var(--font-display);">Houses List</h4>
+            <button type="button" onclick="openAddModal('house')" style="width: auto; padding: 6px 12px; font-size: 0.85rem; height: auto;">+ Add House</button>
+        </div>
+        <div style="max-height: 350px; overflow-y: auto;">
+            <table class="styled-table" style="margin: 0;">
+                <tbody>
+                    {% for item in settings_houses %}
+                    <tr>
+                        <td style="padding: 12px 16px;">{{ item.value }}</td>
+                        <td style="padding: 12px 16px; text-align: right; width: 120px;">
+                            <div style="display: inline-flex; gap: 8px;">
+                                <a href="#" onclick="openEditModal('{{ item.id }}', 'house', '{{ item.value|escapejs }}'); return false;" style="text-decoration: none; font-size: 1.1rem;" title="Edit">✏️</a>
+                                <form method="POST" action="{% url 'delete_setting' item.id %}" style="display:inline; margin:0;" onsubmit="return confirm('Delete this house?');">
+                                    {% csrf_token %}
+                                    <button type="submit" style="text-decoration: none; font-size: 1.1rem; border:none; background:none; cursor:pointer; padding:0;" title="Delete">🗑️</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="2" style="color: var(--text-muted); text-align: center; padding: 15px;">No houses defined.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Modes Tab Content -->
+    <div id="tab-modes" class="tab-content" style="margin-bottom: 30px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+            <h4 style="margin: 0; color: var(--accent-secondary-hover); font-size: 1.1rem; font-family: var(--font-display);">Modes List</h4>
+            <button type="button" onclick="openAddModal('mode')" style="width: auto; padding: 6px 12px; font-size: 0.85rem; height: auto;">+ Add Mode</button>
+        </div>
+        <div style="max-height: 350px; overflow-y: auto;">
+            <table class="styled-table" style="margin: 0;">
+                <tbody>
+                    {% for item in settings_modes %}
+                    <tr>
+                        <td style="padding: 12px 16px;">{{ item.value }}</td>
+                        <td style="padding: 12px 16px; text-align: right; width: 120px;">
+                            <div style="display: inline-flex; gap: 8px;">
+                                <a href="#" onclick="openEditModal('{{ item.id }}', 'mode', '{{ item.value|escapejs }}'); return false;" style="text-decoration: none; font-size: 1.1rem;" title="Edit">✏️</a>
+                                <form method="POST" action="{% url 'delete_setting' item.id %}" style="display:inline; margin:0;" onsubmit="return confirm('Delete this mode?');">
+                                    {% csrf_token %}
+                                    <button type="submit" style="text-decoration: none; font-size: 1.1rem; border:none; background:none; cursor:pointer; padding:0;" title="Delete">🗑️</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="2" style="color: var(--text-muted); text-align: center; padding: 15px;">No modes defined.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Custom Keys Tab Content -->
+    <div id="tab-keys" class="tab-content" style="margin-bottom: 30px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+            <h4 style="margin: 0; color: var(--accent-secondary-hover); font-size: 1.1rem; font-family: var(--font-display);">Custom Key-Values List</h4>
+            <button type="button" onclick="openAddModal('key_value')" style="width: auto; padding: 6px 12px; font-size: 0.85rem; height: auto;">+ Add Key-Value</button>
+        </div>
+        <div style="max-height: 350px; overflow-y: auto;">
+            <table class="styled-table" style="margin: 0;">
+                <tbody>
+                    {% for item in settings_keys %}
+                    <tr>
+                        <td style="padding: 12px 16px;">
+                            <strong>{{ item.key }}:</strong> {{ item.value }}
+                        </td>
+                        <td style="padding: 12px 16px; text-align: right; width: 120px;">
+                            <div style="display: inline-flex; gap: 8px;">
+                                <a href="#" onclick="openEditModal('{{ item.id }}', 'key_value', '{{ item.key|escapejs }}', '{{ item.value|escapejs }}'); return false;" style="text-decoration: none; font-size: 1.1rem;" title="Edit">✏️</a>
+                                <form method="POST" action="{% url 'delete_setting' item.id %}" style="display:inline; margin:0;" onsubmit="return confirm('Delete this setting?');">
+                                    {% csrf_token %}
+                                    <button type="submit" style="text-decoration: none; font-size: 1.1rem; border:none; background:none; cursor:pointer; padding:0;" title="Delete">🗑️</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="2" style="color: var(--text-muted); text-align: center; padding: 15px;">No key-values defined.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<!-- Modal for Add/Edit Settings -->
+<div id="settingModal" class="modal">
+    <div class="modal-content">
+        <span class="close" onclick="closeSettingModal()">&times;</span>
+        <h2 id="modal-title" style="font-family: var(--font-display); margin-bottom: 20px;">Add Setting</h2>
+        <form id="settingForm" method="POST" action="{% url 'add_setting' %}">
+            {% csrf_token %}
+            <input type="hidden" name="setting_type_field" id="setting_type_field" value="">
+
+            <div id="field_group_key_value" style="display: none;">
+                <div class="form-group">
+                    <label>Key:</label>
+                    <input type="text" name="key" id="setting_key">
+                </div>
+                <div class="form-group">
+                    <label>Value:</label>
+                    <input type="text" name="value" id="setting_value">
+                </div>
+            </div>
+
+            <div id="field_group_section" style="display: none;">
+                <div class="form-group">
+                    <label>Section Name:</label>
+                    <input type="text" name="section" id="setting_section">
+                </div>
+            </div>
+
+            <div id="field_group_category" style="display: none;">
+                <div class="form-group">
+                    <label>Category Name:</label>
+                    <input type="text" name="name" id="setting_category">
+                </div>
+                <div class="form-group">
+                    <label>Category Color:</label>
+                    <input type="color" name="color" id="setting_category_color" value="#4f46e5" style="height: 45px; padding: 2px; cursor: pointer; width: 100%; border-radius: 6px; border: 1px solid var(--glass-border); background: var(--glass-bg);">
+                </div>
+            </div>
+
+            <div id="field_group_type" style="display: none;">
+                <div class="form-group">
+                    <label>Program Type:</label>
+                    <input type="text" name="type" id="setting_type">
+                </div>
+            </div>
+
+            <div id="field_group_skill" style="display: none;">
+                <div class="form-group">
+                    <label>Skill Name:</label>
+                    <input type="text" name="skill" id="setting_skill">
+                </div>
+            </div>
+
+            <div id="field_group_house" style="display: none;">
+                <div class="form-group">
+                    <label>House Name:</label>
+                    <input type="text" name="house" id="setting_house">
+                </div>
+            </div>
+
+            <div id="field_group_mode" style="display: none;">
+                <div class="form-group">
+                    <label>Mode Name:</label>
+                    <input type="text" name="mode" id="setting_mode">
+                </div>
+            </div>
+
+            <button type="submit" class="btn-submit" style="margin-top: 15px; width: 100%;">Save Setting</button>
+        </form>
+    </div>
+</div>
+
+<script>
+    function openAddModal(typeField) {
+        document.getElementById('modal-title').textContent = 'Add ' + formatTypeLabel(typeField);
+        document.getElementById('settingForm').action = "{% url 'add_setting' %}";
+        document.getElementById('setting_type_field').value = typeField;
+
+        hideAllFieldGroups();
+
+        if (typeField === 'key_value') {
+            document.getElementById('field_group_key_value').style.display = 'block';
+            document.getElementById('setting_key').value = '';
+            document.getElementById('setting_value').value = '';
+        } else {
+            document.getElementById('field_group_' + typeField).style.display = 'block';
+            document.getElementById('setting_' + typeField).value = '';
+        }
+
+        document.getElementById('settingModal').style.display = 'block';
+        document.getElementById('blur-overlay').style.display = 'block';
+    }
+
+    function openEditModal(id, typeField, val1, val2) {
+        document.getElementById('modal-title').textContent = 'Edit ' + formatTypeLabel(typeField);
+        
+        if (typeField === 'category') {
+            document.getElementById('settingForm').action = `/category/edit/${id}/`;
+        } else {
+            document.getElementById('settingForm').action = `/admin-settings/edit/${id}/`;
+        }
+        
+        document.getElementById('setting_type_field').value = typeField;
+
+        hideAllFieldGroups();
+
+        if (typeField === 'key_value') {
+            document.getElementById('field_group_key_value').style.display = 'block';
+            document.getElementById('setting_key').value = val1;
+            document.getElementById('setting_value').value = val2;
+        } else if (typeField === 'category') {
+            document.getElementById('field_group_category').style.display = 'block';
+            document.getElementById('setting_category').value = val1;
+            document.getElementById('setting_category_color').value = val2 || '#4f46e5';
+        } else {
+            document.getElementById('field_group_' + typeField).style.display = 'block';
+            document.getElementById('setting_' + typeField).value = val1;
+        }
+
+        document.getElementById('settingModal').style.display = 'block';
+        document.getElementById('blur-overlay').style.display = 'block';
+    }
+
+    function hideAllFieldGroups() {
+        const groups = ['key_value', 'section', 'category', 'type', 'skill', 'house', 'mode'];
+        groups.forEach(g => {
+            const el = document.getElementById('field_group_' + g);
+            if (el) el.style.display = 'none';
+        });
+    }
+
+    function formatTypeLabel(typeField) {
+        switch (typeField) {
+            case 'key_value': return 'Key-Value Setting';
+            case 'section': return 'Section';
+            case 'category': return 'Category';
+            case 'type': return 'Program Type';
+            case 'skill': return 'Skill';
+            case 'house': return 'House';
+            case 'mode': return 'Mode';
+            default: return 'Setting';
+        }
+    }
+
+    function closeSettingModal() {
+        document.getElementById('settingModal').style.display = 'none';
+        document.getElementById('blur-overlay').style.display = 'none';
+    }
+</script>
+
+{% endblock %}

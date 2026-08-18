@@ -1,77 +1,198 @@
-{% extends 'dashboard.html' %}
+{% extends 'controller/base_controller.html' %}
 {% load static %}
 {% block content %}
 
+<style>
+.dropdown-check-list {
+  display: inline-block;
+  position: relative;
+  width: 100%;
+}
+.dropdown-check-list .anchor {
+  position: relative;
+  cursor: pointer;
+  display: inline-block;
+  padding: 8px 50px 8px 10px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  width: 100%;
+  box-sizing: border-box;
+  background: #fff;
+  color: #333;
+}
+.dropdown-check-list .anchor:after {
+  position: absolute;
+  content: "";
+  border-left: 2px solid #555;
+  border-top: 2px solid #555;
+  padding: 4px;
+  right: 15px;
+  top: 35%;
+  transform: rotate(-135deg);
+}
+.dropdown-check-list ul.items {
+  padding: 2px;
+  display: none;
+  margin: 0;
+  border: 1px solid #ccc;
+  border-top: none;
+  border-radius: 0 0 4px 4px;
+  position: absolute;
+  background: #fff;
+  z-index: 99;
+  width: 100%;
+  box-sizing: border-box;
+  max-height: 150px;
+  overflow-y: auto;
+}
+.dropdown-check-list ul.items li {
+  list-style: none;
+  padding: 5px 10px;
+}
+.dropdown-check-list ul.items li label {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+.dropdown-check-list.visible .anchor {
+  color: #0094ff;
+}
+.dropdown-check-list.visible .items {
+  display: block;
+}
+</style>
 
 <body>
   <div class="control_panel">
-  <h1>Users Panel</h1>
-    <div class="users">
-        <div class="adduser">
-            <button id="openModalBtn">Add User</button>
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 15px; border-bottom: 1px solid var(--glass-border); padding-bottom: 15px;">
+      <h1 style="margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 2.2rem; background: linear-gradient(135deg, var(--text-main) 0%, var(--accent-primary-hover) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+        Users Panel
+      </h1>
+
+      <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+        <!-- Import & Template Group -->
+        <div style="display: flex; gap: 8px; background: var(--glass-bg); border: 1px solid var(--glass-border); padding: 5px; border-radius: 10px; align-items: center; height: 42px; box-sizing: border-box;">
+          <a href="/api/import/sample/users/"
+            style="text-decoration: none; background: transparent; color: var(--text-muted); padding: 8px 14px; border: none; border-radius: 6px; font-size: 0.85rem; font-weight: 500; transition: all 0.2s; display: inline-flex; align-items: center; height: 32px; box-sizing: border-box; line-height: 1;"
+            onmouseover="this.style.color='#fff'" onmouseout="this.style.color='var(--text-muted)'">
+            📥 Sample Template
+          </a>
+          <button type="button" onclick="openImportWizard('users')"
+            style="background: rgba(99, 102, 241, 0.15); border: 1px solid rgba(99, 102, 241, 0.4); color: var(--accent-primary-hover); padding: 8px 14px; border-radius: 6px; font-size: 0.85rem; font-weight: 600; cursor: pointer; transition: all 0.2s; display: inline-flex; align-items: center; gap: 6px; height: 32px; box-sizing: border-box; line-height: 1;">
+            📥 Import Users
+          </button>
         </div>
-        <form id="importForm" style="display: flex; gap: 12px; align-items: center; width: auto;" enctype="multipart/form-data" method="post">
-            {% csrf_token %}
-            <label class="custom-file-label"><span id="file-name-display-users">Upload Excel</span><input type="file" name="excel_file" accept=".xlsx" style="width: auto; margin: 0;" required></label>
-            <button type="submit" style="width: auto; margin: 0;">Import Users</button>
-        </form>
-        <form action="{% url 'dummy_export_excel' %}" method="get" style="width: auto;">
-            <button type="submit" style="width: auto; margin: 0;">Download Template</button>
-        </form>
+
+        <!-- Add User Button -->
+        <button id="openModalBtn" type="button"
+          style="background: linear-gradient(135deg, var(--accent-primary) 0%, #4f46e5 100%); border: none; color: var(--text-main); padding: 10px 20px; border-radius: 8px; font-size: 0.9rem; font-weight: 600; cursor: pointer; transition: all 0.2s; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 4px 12px rgba(99, 102, 241, 0.2); height: 42px; box-sizing: border-box;">
+          ➕ Add User
+        </button>
+      </div>
     </div>
-            <p id="importResult" style="color: var(--danger); font-weight: 500; margin-top: 10px;"></p>
 
-    <table class="styled-table">
-        <tr>
-            <th>No</th>
-            <th>Code</th>
-            <th>Name</th>
-            <th>Contact</th>
-            <th>House</th>
-            <th>Amount</th>
-            <th>Group</th>
-            <th>Edit</th>
-            <th>Delete</th>
-        </tr>
-          {% for user in users %}
-        <tr>
-          <td>{{forloop.counter}}</td>
-          <td>{{user.username}}</td>
-          <td>{{user.first_name}}</td> 
-          <td>{{user.last_name}}</td>
-          <td>{{user.student.house|default_if_none:""}}</td>
-          <td>{{user.student.amount|default_if_none:""}}</td>
-          <td>
-              {% with user.groups.first as group %}
-                  {% if group %}
-                      {{ group.name }}
-                  {% else %}
-                      No group assigned
-                  {% endif %}
-              {% endwith %}
-          </td>
+    <!-- Search / Filter Bar -->
+    <div style="display: flex; gap: 10px; align-items: center; margin-bottom: 15px;">
+      <input type="text" id="userSearchInput" onkeyup="filterUserCards()"
+        placeholder="Search users by name, username, role, or house..."
+        style="flex-grow: 1; max-width: 400px; padding: 10px 15px; border-radius: 8px; border: 1px solid var(--glass-border); background: var(--glass-bg); color: var(--text-main);" />
+      <p id="importResult" style="color: var(--danger); font-weight: 500; margin: 0; margin-left: 10px;"></p>
+    </div>
 
+    <div class="card-grid" id="usersCardGrid">
+        {% for user in users %}
+        <div class="card user-card" data-username="{{ user.username|lower }}" data-name="{{ user.first_name|lower }} {{ user.last_name|lower }}" data-group="{% for g in user.groups.all %}{{ g.name|lower }} {% endfor %}">
+            <div class="card-header">
+                <h3 title="{{ user.first_name }} {{ user.last_name }}">{{ user.first_name }} {{ user.last_name }}</h3>
+                <span class="badge" style="background: var(--glass-bg); color: var(--text-light); font-size: 0.75rem; padding: 2px 6px;">@{{ user.username }}</span>
+            </div>
+            <div class="card-body">
+                <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+                    {% with user.groups.first as group %}
+                        {% if group.name == 'Admin' %}
+                            <span class="badge danger">{{ group.name }}</span>
+                        {% elif group.name == 'Manager' %}
+                            <span class="badge warning">{{ group.name }}</span>
+                        {% elif group.name == 'Teacher' %}
+                            <span class="badge success">{{ group.name }}</span>
+                        {% elif group.name == 'Controller' %}
+                            <span class="badge info">{{ group.name }}</span>
+                        {% elif group.name == 'Leader' %}
+                            <span class="badge" style="background: rgba(139, 92, 246, 0.2); color: var(--accent-primary-hover);">{{ group.name }}</span>
+                        {% elif group %}
+                            <span class="badge info">{{ group.name }}</span>
+                        {% else %}
+                            <span class="badge" style="background: rgba(255,255,255,0.05); color: var(--text-muted);">No group</span>
+                        {% endif %}
+                    {% endwith %}
+                    {% if user.groups.first.name == 'Leader' and user.leader_profiles.first.house %}
+                        <span class="badge info">House: {{ user.leader_profiles.first.house }}</span>
+                    {% endif %}
+                </div>
+                
+                <div style="font-size: 0.82rem; color: var(--text-muted); display: flex; flex-direction: column; gap: 2px; margin-top: 2px;">
+                    <div>
+                        <strong style="color: var(--text-light);">Fest:</strong>
+                        {% if user.groups.first.name == 'Leader' %}
+                            {{ user.leader_profiles.first.fest.name|default:"No Fest" }}
+                        {% elif user.groups.first.name == 'Manager' %}
+                            {% for f in user.managed_fests.all %}
+                                {{ f.name }}{% if not forloop.last %}, {% endif %}
+                            {% empty %}
+                                -
+                            {% endfor %}
+                        {% elif user.groups.first.name == 'Controller' or user.groups.first.name == 'Teacher' %}
+                            {% for profile in user.controller_profiles.all %}
+                                {{ profile.fest.name }}
+                                {% if profile.section %}(Sec: {{ profile.section }}){% endif %}
+                                {% if not forloop.last %}, {% endif %}
+                            {% empty %}
+                                -
+                            {% endfor %}
+                        {% else %}
+                            -
+                        {% endif %}
+                    </div>
+                </div>
 
-          <td>
-              <a href="#" style="text-decoration: none;" class="edit-btn"
-                  data-id="{{ user.id }}"
-                  data-username="{{ user.username }}"
-                  data-email="{{ user.email }}"
-                  data-first_name="{{ user.first_name }}"
-                  data-last_name="{{ user.last_name }}"
-                  data-house="{{ user.student.house|default_if_none:"" }}"
-                  data-amount="{{ user.student.amount|default_if_none:"" }}"
-                  data-is_active="{{ user.is_active }}"
-                  data-is_staff="{{ user.is_staff }}"
-                  data-is_superuser="{{ user.is_superuser }}"
-                  data-groups="{% for g in user.groups.all %}{{ g.name }}{% if not forloop.last %}, {% endif %}{% endfor %}">✏️</a>
-          </td>
-          <td>
-              <a href="{% url 'delete_user' user.id %}" style="text-decoration: none;" onclick="return confirm('Are you sure you want to delete {{user.first_name}}?');">🗑️</a>
-          </td>
-        </tr>
-      {% endfor %}
-    </table>
+                {% if user.groups.first.name == 'Leader' and user.leader_profiles.first.amount %}
+                <div style="margin-top: 2px; background: var(--glass-bg); padding: 6px 10px; border-radius: 6px; border: 1px solid var(--glass-border); font-size: 0.82rem;">
+                    <span style="color: var(--text-muted); display: block; font-size: 0.68rem; text-transform: uppercase; font-weight: 600;">Amount</span>
+                    <strong style="color: var(--text-main);">{{ user.leader_profiles.first.amount }}</strong>
+                </div>
+                {% endif %}
+            </div>
+            
+            <div class="card-footer">
+                <button class="secondary edit-btn" style="padding: 5px 12px; font-size: 0.8rem; height: auto;"
+                    data-id="{{ user.id }}"
+                    data-username="{{ user.username }}"
+                    data-email="{{ user.email }}"
+                    data-first_name="{{ user.first_name }}"
+                    data-last_name="{{ user.last_name }}"
+                    data-fest="{% if user.groups.first.name == 'Leader' %}{{ user.leader_profiles.first.fest.id|default:'' }}{% elif user.groups.first.name == 'Manager' %}{{ user.managed_fests.first.id|default:'' }}{% elif user.groups.first.name == 'Controller' or user.groups.first.name == 'Teacher' %}{{ user.controller_profiles.first.fest.id|default:'' }}{% endif %}"
+                    data-house="{% if user.groups.first.name == 'Leader' %}{{ user.leader_profiles.first.house|default_if_none:'' }}{% endif %}"
+                    data-amount="{% if user.groups.first.name == 'Leader' %}{{ user.leader_profiles.first.amount|default_if_none:'' }}{% endif %}"
+                    data-section="{% if user.groups.first.name == 'Controller' %}{{ user.controller_profiles.first.section|default_if_none:'' }}{% elif user.groups.first.name == 'Leader' %}{{ user.leader_profiles.first.section|default_if_none:'' }}{% endif %}"
+                    data-is_active="{{ user.is_active }}"
+                    data-is_staff="{{ user.is_staff }}"
+                    data-groups="{% for g in user.groups.all %}{{ g.name }}{% if not forloop.last %}, {% endif %}{% endfor %}">
+                    Edit
+                </button>
+                <form method="POST" action="{% url 'delete_user' user.id %}" style="display:inline; margin:0;" onsubmit="return confirm('Are you sure you want to delete {{user.first_name}}?');">
+                    {% csrf_token %}
+                    <button type="submit" class="btn-danger" style="padding: 5px 12px; font-size: 0.8rem; height: auto;">Delete</button>
+                </form>
+            </div>
+        </div>
+        {% empty %}
+        <div class="card" style="grid-column: 1 / -1; text-align: center; padding: 40px; background: var(--glass-bg);">
+            <p style="color: var(--text-muted); margin-bottom: 0;">No users found.</p>
+        </div>
+        {% endfor %}
+    </div>
 
   </div>
 
@@ -99,15 +220,29 @@
                         <input type="email" name="email">
                     </div>
            
-                    <div class="form-group">
+                    <div class="form-group" id="create_house_group">
                         <label>House:</label>
                         <input type="text" name="house">
                     </div>
 
-                    <div class="form-group">
+                    <div class="form-group" id="create_amount_group">
                         <label>Amount:</label>
                         <input type="number" name="amount">
                     </div>
+                    
+                    <div class="form-group" id="create_section_group" style="display: none;">
+                        <label>Section:</label>
+                        <div id="create_section_dropdown" class="dropdown-check-list" tabindex="100">
+                            <span class="anchor">Select Sections</span>
+                            <ul class="items">
+                                {% for sec in sections_list %}
+                                <li><label><input type="checkbox" name="section" value="{{ sec }}" /> {{ sec }}</label></li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    </div>
+
+
 
                     <div class="form-group">
                         <label>Mobile:</label>
@@ -123,6 +258,16 @@
                             {% endfor %}
                         </select>
                     </div>
+                    
+                    <div class="form-group">
+                        <label>Fest:</label>
+                        <select name="fest">
+                            <option value="">-- Select Fest --</option>
+                            {% for fest in fests %}
+                                <option value="{{ fest.id }}">{{ fest.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
                 </div>
 
                 <button type="submit" style="margin-top: 15px;">Save User</button>
@@ -133,6 +278,7 @@
 
 
 
+<div id="blur-overlay"></div>
 
 <!-- edit form container -->
     <div id="edit-form-container" style="display: none;" class="modal modal-lg">
@@ -156,17 +302,29 @@
                         <label>Name:</label>
                         <input type="text" id="edit_first_name" name="first_name">
                     </div>
-                    <div class="form-group">
+                    <div class="form-group" id="edit_house_group">
                         <label>House:</label>
                         <input type="text" id="edit_house" name="house">
                     </div>
-                    <div class="form-group">
+                    <div class="form-group" id="edit_amount_group">
                         <label>Amount:</label>
                         <input type="number" id="edit_amount" name="amount">
                     </div>
+                    <div class="form-group" id="edit_section_group" style="display: none;">
+                        <label>Section:</label>
+                        <div id="edit_section_dropdown" class="dropdown-check-list" tabindex="100">
+                            <span class="anchor">Select Sections</span>
+                            <ul class="items">
+                                {% for sec in sections_list %}
+                                <li><label><input type="checkbox" name="section" value="{{ sec }}" /> {{ sec }}</label></li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    </div>
+
                     <div class="form-group">
                         <label>Mobile:</label>
-                        <input type="text" id="edit_last_name" name="last_name">
+                        <input type="text" id="edit_last_name" name="number">
                     </div>
                     
                     <div class="form-group form-grid-full">
@@ -178,18 +336,25 @@
                             <label style="display: inline-flex; align-items: center; gap: 8px; margin: 0; cursor: pointer;">
                                 <input type="checkbox" id="edit_is_staff" name="is_staff"> Staff
                             </label>
-                            <label style="display: inline-flex; align-items: center; gap: 8px; margin: 0; cursor: pointer;">
-                                <input type="checkbox" id="edit_is_superuser" name="is_superuser"> Superuser
-                            </label>
                         </div>
                     </div>
                     
                     <div class="form-group">
                         <label>Group:</label>  
-                        <select id="edit_groups" name="groups">
+                        <select id="edit_groups" name="group">
                             <option value="">-- Select Group --</option> 
                             {% for group in user_groups %}
                                 <option value="{{ group }}">{{ group }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Fest:</label>
+                        <select id="edit_fest" name="fest">
+                            <option value="">-- Select Fest --</option>
+                            {% for fest in fests %}
+                                <option value="{{ fest.id }}">{{ fest.name }}</option>
                             {% endfor %}
                         </select>
                     </div>
@@ -211,6 +376,26 @@
 
 <!-- ✅ AJAX SCRIPT FOR ADDING USER -->
 <script>
+/* Custom dropdown logic */
+document.querySelectorAll('.dropdown-check-list .anchor').forEach(anchor => {
+    anchor.onclick = function(e) {
+        let parent = this.parentElement;
+        if (parent.classList.contains('visible')) {
+            parent.classList.remove('visible');
+        } else {
+            document.querySelectorAll('.dropdown-check-list.visible').forEach(d => d.classList.remove('visible'));
+            parent.classList.add('visible');
+        }
+    }
+});
+
+// Close dropdowns when clicking outside
+document.addEventListener('click', function(e) {
+    if (!e.target.closest('.dropdown-check-list')) {
+        document.querySelectorAll('.dropdown-check-list.visible').forEach(d => d.classList.remove('visible'));
+    }
+});
+
 function getCSRFToken() {
   const csrfInput = document.querySelector('[name=csrfmiddlewaretoken]');
   if (csrfInput) {
@@ -256,8 +441,7 @@ document.getElementById('createUserForm').addEventListener('submit', function(e)
     if (data.success) {
       this.reset();
       setTimeout(() => {
-        document.getElementById('userModal').style.display = 'none';
-        document.getElementById('blur-overlay').style.display = 'none';
+        document.getElementById('create_section_group').style.display = 'none';
         document.getElementById('responseMessage').textContent = '';
         location.reload();
       }, 1000);
@@ -265,13 +449,33 @@ document.getElementById('createUserForm').addEventListener('submit', function(e)
   });
 });
 
-
-
+document.querySelector('select[name="group"]').addEventListener('change', function(e) {
+    const val = e.target.value;
+    document.getElementById('create_section_group').style.display = (val === 'Controller' || val === 'Leader') ? 'block' : 'none';
+});
 
 /* for import export */
-document.getElementById('importForm').addEventListener('submit', function(e) {
+function handleUserExcelUpload(input) {
+  if (input.files && input.files[0]) {
+    const labelDisplay = document.getElementById('file-name-display-users');
+    if (labelDisplay) labelDisplay.textContent = input.files[0].name;
+    input.form.requestSubmit();
+  }
+}
+
+document.getElementById('importForm')?.addEventListener('submit', function(e) {
   e.preventDefault();
   const formData = new FormData(this);
+  const resultEl = document.getElementById('importResult');
+  const labelDisplay = document.getElementById('file-name-display-users');
+  
+  if (labelDisplay) {
+    labelDisplay.textContent = 'Importing...';
+  }
+  if (resultEl) {
+    resultEl.style.color = 'var(--text-muted)';
+    resultEl.textContent = 'Processing file, please wait...';
+  }
 
   fetch("{% url 'import_users' %}", {
     method: 'POST',
@@ -282,8 +486,29 @@ document.getElementById('importForm').addEventListener('submit', function(e) {
   })
   .then(res => res.json())
   .then(data => {
-    document.getElementById('importResult').textContent = data.message;
-    location.reload();
+    if (data.success) {
+      if (resultEl) {
+        resultEl.style.color = 'var(--success)';
+        resultEl.textContent = data.message;
+      }
+      if (labelDisplay) labelDisplay.textContent = 'Done!';
+      setTimeout(() => location.reload(), 800);
+    } else {
+      if (resultEl) {
+        resultEl.style.color = 'var(--danger)';
+        resultEl.textContent = data.message || 'Import failed.';
+      }
+      alert(data.message || 'Import failed.');
+      if (labelDisplay) labelDisplay.textContent = 'Upload Excel';
+    }
+  })
+  .catch(err => {
+    if (resultEl) {
+      resultEl.style.color = 'var(--danger)';
+      resultEl.textContent = 'Network error or timeout occurred.';
+    }
+    alert('Import request failed or timed out. Please check file format.');
+    if (labelDisplay) labelDisplay.textContent = 'Upload Excel';
   });
 });
 
@@ -301,15 +526,20 @@ document.querySelectorAll('.edit-btn').forEach(btn => {
       email: this.dataset.email,
       first_name: this.dataset.first_name,
       last_name: this.dataset.last_name,
+      fest: this.dataset.fest,
       house: this.dataset.house,
-      amount: this.dataset.amount,
       is_active: this.dataset.is_active === 'True' || this.dataset.is_active === 'true',
       is_staff: this.dataset.is_staff === 'True' || this.dataset.is_staff === 'true',
-      is_superuser: this.dataset.is_superuser === 'True' || this.dataset.is_superuser === 'true',
-      groups: this.dataset.groups.split(',').map(g => g.trim())
+      groups: this.dataset.groups.split(',').map(g => g.trim()),
+      section: this.dataset.section,
+      amount: this.dataset.amount
     };
 
-    openEditForm(user);
+    try {
+        openEditForm(user);
+    } catch (err) {
+        alert("JS Error in openEditForm: " + err.message + "\nLine: " + err.lineNumber);
+    }
   });
 });
 
@@ -326,13 +556,34 @@ function openEditForm(user) {
   document.getElementById('edit_first_name').value = user.first_name;
   document.getElementById('edit_last_name').value = user.last_name;
   document.getElementById('edit_house').value = user.house; 
-  document.getElementById('edit_amount').value = user.amount || "";
+  
+  // reset checkboxes
+  document.querySelectorAll('#edit_section_dropdown input[type="checkbox"]').forEach(cb => cb.checked = false);
+  
+  if (user.section) {
+      let sections = user.section.split(',').map(s => s.trim());
+      sections.forEach(sec => {
+          let cb = document.querySelector(`#edit_section_dropdown input[value="${sec}"]`);
+          if (cb) cb.checked = true;
+      });
+  }
   
   document.getElementById('edit_is_active').checked = user.is_active;
   document.getElementById('edit_is_staff').checked = user.is_staff;
-  document.getElementById('edit_is_superuser').checked = user.is_superuser;
-  document.getElementById('edit_groups').value = user.groups[0] || "";  
+  
+  const group = user.groups[0] || "";
+  document.getElementById('edit_groups').value = group;  
+  document.getElementById('edit_amount').value = user.amount || "";
+  document.getElementById('edit_fest').value = user.fest || "";
+  
+  
+  document.getElementById('edit_section_group').style.display = (group === 'Controller' || group === 'Leader') ? 'block' : 'none';
 }
+
+document.getElementById('edit_groups').addEventListener('change', function(e) {
+    const val = e.target.value;
+    document.getElementById('edit_section_group').style.display = (val === 'Controller' || val === 'Leader') ? 'block' : 'none';
+});
 
 
 function cancelEdit() {
@@ -340,5 +591,23 @@ function cancelEdit() {
     document.getElementById('blur-overlay').style.display = 'none';
 }
 
+function filterUserCards() {
+    const input = document.getElementById('userSearchInput');
+    const filter = input.value.toLowerCase().trim();
+    const cards = document.querySelectorAll('.user-card');
+
+    cards.forEach(card => {
+        const username = card.getAttribute('data-username') || '';
+        const name = card.getAttribute('data-name') || '';
+        const group = card.getAttribute('data-group') || '';
+        const text = card.textContent.toLowerCase();
+
+        if (username.includes(filter) || name.includes(filter) || group.includes(filter) || text.includes(filter)) {
+            card.style.display = 'flex';
+        } else {
+            card.style.display = 'none';
+        }
+    });
+}
 </script>
 {% endblock %}
