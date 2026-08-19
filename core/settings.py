@@ -103,13 +103,48 @@ WSGI_APPLICATION = 'core.wsgi.application'
 # Database Configuration (Supabase PostgreSQL / SQLite fallback)
 # https://docs.djangoproject.com/en/5.1/ref/settings/#databases
 
+
+
+
+# DATABASES = {
+#     'default': dj_database_url.config(
+#         default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}",
+#         conn_max_age=600,
+#         conn_health_checks=True,
+#     )
+# }
+
+
+
 DATABASES = {
-    'default': dj_database_url.config(
-        default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}",
-        conn_max_age=600,
-        conn_health_checks=True,
-    )
+'default': {
+'ENGINE': 'django.db.backends.postgresql',
+'NAME': 'postgres',
+'USER': 'postgres',
+'PASSWORD': 'FTJxtrtbtUBKj6QB',
+
+'HOST': 'aws-0-ap-northeast-1.pooler.supabase.com',
+'PORT': '6543',        # <-- CHANGED: Transaction Pooler Port
+'CONN_MAX_AGE': 0,     # <-- CRUCIAL: Releases connection instantly
+'OPTIONS': {
+'options': 'reference=yxqyatgobjzqyuthhnlm',
 }
+}
+}
+
+# DATABASES = {
+#     'default': {
+#         'ENGINE': 'django.db.backends.postgresql',
+#         'NAME': 'postgres',
+#         'USER': 'postgres',  
+#         'PASSWORD': 'FTJxtrtbtUBKj6QB',     
+#         'HOST': 'aws-0-ap-south-1.pooler.supabase.com',
+#         'PORT': '5432',
+#         'OPTIONS': {
+#             'options': 'reference=yxqyatgobjzqyuthhnlm',  # <--- THIS BYPASSES THE SNI ERROR
+#         }
+#     }
+# }
 
 
 # Password validation
